@@ -1,3 +1,5 @@
+<!--node e2e.mjs testing1/demo-site.html-->
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -21,7 +23,7 @@
     .hero { background: #e8f0fe; padding: 40px 24px; text-align: center; }
 
     /* PROBLEM 8: low contrast hero text */
-    .hero p { color: #595959; font-size: 18px; line-height: 1.5; }
+    .hero p { color: #444444; font-size: 18px; line-height: 1.5; }
 
     .content { max-width: 800px; margin: 0 auto; padding: 24px; }
 
@@ -59,7 +61,7 @@
   <div class="logo-wrap">
     <!-- PROBLEM 3: image no alt -->
     <a href="index.html">
-      <img src="logo.png" width="100" height="40" alt="Tech Solutions">
+      <img src="logo.png" alt="Tech Solutions" width="100" height="40">
     </a>
     <span class="site-name">Tech Solutions</span>
   </div>
@@ -73,7 +75,7 @@
     <a href="#">Home</a>
     <a href="#">Services</a>
     <!-- PROBLEM 6: link no text -->
-    <a href="#contact">Contact</a>
+    <a href="#contact" aria-label="Contact"></a>
     <a href="#">About</a>
   </nav>
 </header>
@@ -129,7 +131,7 @@
   </div>
 
   <!-- PROBLEM 3: another image no alt -->
-  <img src="team.jpg" width="400" height="200" style="margin-top:20px;max-width:100%" alt="Tech Solutions team">
+  <img src="team.jpg" alt="Tech Solutions team" width="400" height="200" style="margin-top:20px;max-width:100%">
 
 </div>
 

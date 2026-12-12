@@ -96,21 +96,44 @@ function renderHeader(s) {
   });
 }
 
-function renderHero(s) {
-  const parts = [heading(s.heading, 1, { align: "center", fontSize: "xx-large" })];
-  if (s.subheading) parts.push(paragraph(s.subheading, { align: "center", textColor: "secondary", fontSize: "large" }));
-  if (s.buttons?.length) {
-    const btns = s.buttons.map((b, i) => {
-      const label = esc(b.label);
-      const href = b.url ? ` href="${esc(b.url)}"` : "";
-      const r = TOKENS.borderRadius;
-      return i === 0
-        ? block("button", { backgroundColor: "primary", textColor: "base", style: { border: { radius: r } }, ...(b.url && { url: b.url }) },
-            `<div class="wp-block-button"><a class="wp-block-button__link has-base-color has-primary-background-color has-text-color has-background wp-element-button"${href} style="border-radius:${r}">${label}</a></div>`)
-        : block("button", { className: "is-style-outline", style: { border: { radius: r } }, ...(b.url && { url: b.url }) },
-            `<div class="wp-block-button is-style-outline"><a class="wp-block-button__link wp-element-button"${href} style="border-radius:${r}">${label}</a></div>`);
-    });
-    parts.push(block("buttons", { layout: { type: "flex", justifyContent: "center" } }, `<div class="wp-block-buttons">\n${btns.join("\n")}\n</div>`));
+// A row of buttons: first one filled, the rest outlined. onDark: outline text uses the light colour.
+function buttonsRow(list, onDark) {
+  const r = TOKENS.borderRadius;
+  const btns = list.map((b, i) => {
+    const label = esc(b.text);
+    const href = b.href ? ` href="${esc(b.href)}"` : "";
+    return i === 0
+      ? block("button", { backgroundColor: "primary", textColor: "base", style: { border: { radius: r } }, ...(b.href && { url: b.href }) },
+          `<div class="wp-block-button"><a class="wp-block-button__link has-base-color has-primary-background-color has-text-color has-background wp-element-button"${href} style="border-radius:${r}">${label}</a></div>`)
+      : block("button", { className: "is-style-outline", ...(onDark && { textColor: "base" }), style: { border: { radius: r } }, ...(b.href && { url: b.href }) },
+          `<div class="wp-block-button is-style-outline"><a class="wp-block-button__link${onDark ? " has-base-color has-text-color" : ""} wp-element-button"${href} style="border-radius:${r}">${label}</a></div>`);
+  });
+  return block("buttons", { layout: { type: "flex", justifyContent: "center" } }, `<div class="wp-block-buttons">\n${btns.join("\n")}\n</div>`);
+}
+
+function imageBlock(image, img) {
+  const url = img(image.src);
+  const r = TOKENS.cardRadius;
+  return block("image", { sizeSlug: "large", linkDestination: "none", style: { border: { radius: r } } },
+    `<figure class="wp-block-image size-large has-custom-border"><img src="${url}" alt="${esc(image.alt)}" style="border-radius:${r}"/></figure>`);
+}
+
+function renderHero(s, img) {
+  const cover = !!s.image;
+  const onImg = cover ? "base" : undefined; // text sits on a dark overlay when there is an image
+  const parts = [heading(s.heading, 1, { align: "center", fontSize: "xx-large", textColor: onImg })];
+  if (s.subheading) parts.push(paragraph(s.subheading, { align: "center", textColor: onImg || "secondary", fontSize: "large" }));
+  if (s.buttons?.length) parts.push(buttonsRow(s.buttons, cover));
+  if (cover) {
+    // wp:cover with the page's hero image behind a dark overlay
+    const url = img(s.image.src);
+    const pad = { top: SP(70), bottom: SP(70), left: SP(40), right: SP(40) };
+    const attrs = { url, dimRatio: 60, overlayColor: "contrast", isUserOverlayColor: true, align: "full", style: { spacing: { padding: pad } }, layout: { type: "constrained" } };
+    const padCss = Object.entries(pad).map(([k, v]) => `padding-${k}:${cssVal(v)}`).join(";");
+    return block("cover", attrs,
+      `<div class="wp-block-cover alignfull" style="${padCss}"><span aria-hidden="true" class="wp-block-cover__background has-contrast-background-color has-background-dim-60 has-background-dim"></span>` +
+      `<img class="wp-block-cover__image-background" alt="${esc(s.image.alt)}" src="${url}" data-object-fit="cover"/>` +
+      `<div class="wp-block-cover__inner-container">\n${parts.join("\n")}\n</div></div>`);
   }
   return group({
     tag: "section",
@@ -122,7 +145,7 @@ function renderHero(s) {
   });
 }
 
-function renderCards(s, anchor) {
+function renderCards(s, anchor, img) {
   const parts = [];
   if (s.heading) parts.push(heading(s.heading, 2));
   if (s.intro) parts.push(paragraph(s.intro, { textColor: "secondary" }));
@@ -133,7 +156,7 @@ function renderCards(s, anchor) {
       radius: TOKENS.cardRadius,
       padding: { top: SP(30), bottom: SP(30), left: SP(30), right: SP(30) },
       layout: { type: "constrained" },
-      inner: [heading(item.title, 3, { fontSize: "large" }), item.text ? paragraph(item.text, { fontSize: "small", textColor: "secondary" }) : null].filter(Boolean).join("\n"),
+      inner: [item.image ? imageBlock(item.image, img) : null, heading(item.title, 3, { fontSize: "large" }), item.text ? paragraph(item.text, { fontSize: "small", textColor: "secondary" }) : null].filter(Boolean).join("\n"),
     })
   );
   parts.push(group({ align: "wide", layout: { type: "grid", columnCount: 3, minimumColumnWidth: "16rem" }, inner: cards.join("\n") }));
@@ -221,7 +244,8 @@ function renderForm(s, anchor) {
 }
 
 // ---- front-page ----------------------------------------------------------------------------------------
-export function generateFrontPage(sections) {
+// opts.img(src) maps an image path written in the source HTML to the URL used in the markup.
+export function generateFrontPage(sections, { img = (src) => src } = {}) {
   const notes = { generatedNames: [], skipped: [] };
 
   // "#contact" style nav links point at a section: give the matching section that id
@@ -238,8 +262,9 @@ export function generateFrontPage(sections) {
   for (const s of sections) {
     switch (s.kind) {
       case "header": header = renderHeader(s); break;
-      case "hero": body.push(renderHero(s)); break;
-      case "cards": body.push(renderCards(s, anchorFor(s))); break;
+      case "hero": body.push(renderHero(s, img)); break;
+      case "buttons": body.push(buttonsRow(s.buttons, false)); break;
+      case "cards": body.push(renderCards(s, anchorFor(s), img)); break;
       case "prose": { const m = renderProse(s, anchorFor(s)); if (m) body.push(m); break; }
       case "note": body.push(renderNote(s)); break;
       case "callout": body.push(renderCallout(s)); break;
@@ -274,7 +299,53 @@ export async function generateAdaptiveTheme(htmlPath, themeDir, { style = "moder
 
   // everything except the front page (theme.json, style.css, parts, other templates, fonts) comes from themegen
   const base = generateTheme(style, { slug, name, colorMode: "brand", brandCss: css }, outDir);
-  const { markup, notes } = generateFrontPage(sections);
+
+  // Images: copy every file the page references into assets/images/ so the theme is self-contained.
+  // Templates (.html) cannot compute a theme URL, so when images are used the page content lives in
+  // patterns/front-page.php (get_theme_file_uri) and templates/front-page.html just includes it.
+  const srcDir = dir;
+  const assetsDir = path.join(base.dir, "assets", "images");
+  fs.rmSync(path.join(base.dir, "assets"), { recursive: true, force: true });
+  fs.rmSync(path.join(base.dir, "patterns"), { recursive: true, force: true });
+  const copied = new Map(); // src as written -> token
+  const taken = new Map(); // theme file name -> source file
+  const images = { copied: [], missing: [] };
+  const img = (src) => {
+    if (copied.has(src)) return copied.get(src);
+    const rel = decodeURIComponent(src.split(/[?#]/)[0]);
+    let out = src;
+    if (!/^([a-z][a-z0-9+.-]*:|\/\/)/i.test(rel)) {
+      const from = path.resolve(srcDir, rel);
+      if (fs.existsSync(from) && fs.statSync(from).isFile()) {
+        const clean = path.basename(from).replace(/[^A-Za-z0-9._-]+/g, "-");
+        let name = clean;
+        for (let n = 2; taken.has(name) && taken.get(name) !== from; n++) name = clean.replace(/(\.[^.]*)?$/, `-${n}$1`);
+        if (!taken.has(name)) {
+          fs.mkdirSync(assetsDir, { recursive: true });
+          fs.copyFileSync(from, path.join(assetsDir, name));
+          taken.set(name, from);
+          images.copied.push(`${src} -> assets/images/${name}`);
+        }
+        out = `@@THEME_IMG:assets/images/${name}@@`;
+      } else images.missing.push(src);
+    } else images.missing.push(`${src} (remote, left as is)`);
+    copied.set(src, out);
+    return out;
+  };
+
+  const { markup: raw, notes } = generateFrontPage(sections, { img });
+  notes.images = images;
+  let markup = raw;
+  if (raw.includes("@@THEME_IMG:")) {
+    const cut = raw.lastIndexOf("<!-- wp:template-part");
+    const content = raw.slice(0, cut).replace(/@@THEME_IMG:([^@]+)@@/g, "<?php echo esc_url( get_theme_file_uri( '$1' ) ); ?>");
+    fs.mkdirSync(path.join(base.dir, "patterns"), { recursive: true });
+    fs.writeFileSync(
+      path.join(base.dir, "patterns", "front-page.php"),
+      `<?php\n/**\n * Title: Front page\n * Slug: ${slug}/front-page\n * Inserter: no\n */\n?>\n${content}`
+    );
+    markup = `<!-- wp:pattern {"slug":"${slug}/front-page"} /-->\n${raw.slice(cut)}`;
+  }
   fs.writeFileSync(path.join(base.dir, "templates", "front-page.html"), markup);
   const zip = await zipTheme(slug, outDir);
   return { ...base, zip, sections, notes, frontPage: path.join(base.dir, "templates", "front-page.html") };
@@ -294,6 +365,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     console.log(`Front page: ${r.frontPage} (${fs.statSync(r.frontPage).size} bytes)`);
     console.log(`Zip:        ${r.zip}`);
     if (r.notes.generatedNames.length) console.log(`Form field names generated (the source had none): ${r.notes.generatedNames.join("; ")}`);
+    if (r.notes.images.copied.length) console.log(`Images copied into the theme:\n  ${r.notes.images.copied.join("\n  ")}`);
+    if (r.notes.images.missing.length) console.log(`Images NOT copied (missing file or remote): ${r.notes.images.missing.join("; ")}`);
     if (r.notes.skipped.length) console.log(`Skipped section kinds: ${r.notes.skipped.join(", ")}`);
   } catch (e) {
     console.error("templategen failed:", e.message);

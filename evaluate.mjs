@@ -25,12 +25,21 @@ export function evaluate(issues) {
   return { score, totalWeight, passedWeight, issues: sorted };
 }
 
+// A render timeout is sometimes transient (on large pages about 1 run in 15 stalls before the page
+// finishes loading, and passes when run again), so retry that one failure once.
 export function runAnalyzer(file) {
   const dir = path.dirname(fileURLToPath(import.meta.url));
-  const r = spawnSync(process.execPath, [path.join(dir, 'analyze.mjs'), file], {
-    cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
-  });
-  if (r.status !== 0) throw new Error(`analyze.mjs failed: ${r.stderr}`);
+  let r;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    r = spawnSync(process.execPath, [path.join(dir, 'analyze.mjs'), file], {
+      cwd: dir, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024,
+    });
+    if (r.status === 0 || !(r.stdout || '').includes('RENDER_TIMEOUT')) break;
+  }
+  if (r.status !== 0) {
+    // analyze.mjs reports its failures as JSON on stdout (stderr is usually empty)
+    throw new Error(`analyze.mjs failed (exit ${r.status}): ${(r.stderr || '').trim() || (r.stdout || '').trim().slice(0, 500)}`);
+  }
   return JSON.parse(r.stdout);
 }
 

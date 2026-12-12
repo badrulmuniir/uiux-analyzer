@@ -44,6 +44,15 @@ function detectInPage() {
       .map((a) => ({ label: clean(a.textContent) || clean(a.getAttribute("aria-label")), url: a.getAttribute("href") }))
       .filter((l) => l.label);
 
+  const imgOf = (root) => {
+    const im = root && root.querySelector("img");
+    return im && im.getAttribute("src") ? { src: im.getAttribute("src"), alt: im.getAttribute("alt") || "" } : null;
+  };
+  // a link styled as a button: class has button/btn/cta, or it sits inside a "...buttons..." container
+  const isBtn = (a) =>
+    a.tagName === "A" && !!accName(a) && (/button|btn|(^|[\s_-])cta([\s_-]|$)/i.test(a.className) || !!a.closest('[class*="buttons"]'));
+  const btnItem = (a) => ({ text: accName(a), href: a.getAttribute("href") });
+
   // ---- header and footer ---------------------------------------------------------------------
   let headerEl = [...document.querySelectorAll("header")].find((h) => !h.closest("article, section, main, aside"));
   if (!headerEl) {
@@ -140,7 +149,8 @@ function detectInPage() {
     } else if (!text) {
       text = clean(full.replace(title, ""));
     }
-    return { title, text };
+    const image = imgOf(item);
+    return image ? { title, text, image } : { title, text };
   };
 
   // ---- note / callout detection ------------------------------------------------------------------
@@ -176,6 +186,15 @@ function detectInPage() {
     el.tagName === "SMALL" ||
     /(^|[\s_-])(muted|note|small|caption|meta|updated|disclaimer|fine-?print|hint)([\s_-]|$)/i.test(el.className) ||
     parseFloat(getComputedStyle(el).fontSize) <= bodyFont * 0.9;
+  // a container (e.g. div.promo-box > p) is a callout when computed style (inline OR linked CSS) gives it a
+  // background/border, or its class says so. No headings, images or form controls inside.
+  const CALLOUT_CLASS = /(^|[\s_-])(promo|callout|notice|highlight|alert)([\s_-]|$)|promo|callout/i;
+  const isCalloutBox = (el) => {
+    const t = textOf(el);
+    if (!t || t.length > 200 || !standalone(el)) return false;
+    if (el.querySelector("h1, h2, h3, h4, h5, h6, form, img, ul, ol, table") || controlsWithin(el).length) return false;
+    return hasBox(el) || CALLOUT_CLASS.test(el.className);
+  };
   // callout: short, standalone, with its own background or border. note: short and visually muted.
   const classify = (el, text) => {
     if (text.length <= 200 && standalone(el) && hasBox(el)) return "callout";
@@ -197,6 +216,27 @@ function detectInPage() {
       return;
     }
     if (isControl(el) || el.tagName === "BUTTON") return;
+    // buttons: a "...buttons..." container, or a lone link styled as a button
+    if (el !== body && /buttons/i.test(el.className)) {
+      const items = [...el.querySelectorAll("a")].filter((a) => accName(a)).map(btnItem);
+      if (items.length) {
+        atoms.push({ t: "buttons", items, el });
+        return;
+      }
+    }
+    if (el.tagName === "A" && isBtn(el)) {
+      atoms.push({ t: "buttons", items: [btnItem(el)], el });
+      return;
+    }
+    const anchors = [...el.querySelectorAll("a")];
+    if (anchors.length && anchors.every(isBtn) && textOf(el) === clean(anchors.map((a) => a.textContent).join(" "))) {
+      atoms.push({ t: "buttons", items: anchors.map(btnItem), el });
+      return;
+    }
+    if (el !== body && isCalloutBox(el)) {
+      atoms.push({ t: "callout", text: textOf(el), el });
+      return;
+    }
     const hasBlockChild = [...el.children].some((c) => BLOCK.test(c.tagName) && !hidden(c));
     if (!hasBlockChild) {
       const t = textOf(el);
@@ -225,23 +265,39 @@ function detectInPage() {
   const sections = [];
   const buttonLike = (b) => {
     if (b.tagName === "BUTTON" || b.getAttribute("role") === "button") return !!accName(b);
-    return b.tagName === "A" && /(^|[\s_-])(btn|button|cta)([\s_-]|$)/i.test(b.className) && !!accName(b);
+    return isBtn(b);
   };
-  const HERO_HINT = /hero|banner|jumbotron|masthead|splash|intro/i;
+  const HERO_HINT = /hero|cover|banner|jumbotron|masthead|splash|intro/i;
+  const headingsIn = (e) => e.querySelectorAll("h1, h2, h3, h4, h5, h6").length;
   let i = 0;
   const firstAtom = atoms[0];
   if (firstAtom?.t === "heading") {
     const box = firstAtom.el.parentElement;
-    const heroish = firstAtom.level === 1 || (firstAtom.level <= 3 && box && HERO_HINT.test(box.className + " " + box.id));
-    if (heroish) {
-      const next = atoms[1];
+    // outermost ancestor whose class/id says cover/hero and that holds only this one heading
+    let container = null;
+    for (let e = box; e && e !== body; e = e.parentElement) {
+      if (HERO_HINT.test(String(e.className) + " " + e.id) && headingsIn(e) <= 1) container = e;
+    }
+    const next = atoms[1];
+    // first block after the header: a heading plus a short paragraph, nothing else in its block
+    const headPlusShort = firstAtom.level <= 3 && next?.t === "para" && next.text.length <= 160 && box && box !== body && headingsIn(box) === 1;
+    if (firstAtom.level === 1 || container || headPlusShort) {
+      const root = container || (box && box !== body ? box : null);
       const sub = next?.t === "para" && next.text.length <= 300 ? next.text : null;
-      const buttons =
-        box && box !== body
-          ? [...box.querySelectorAll("a, button, [role=button]")].filter(buttonLike).map((b) => ({ label: accName(b), url: b.getAttribute("href") }))
-          : [];
-      sections.push({ kind: "hero", heading: firstAtom.text, subheading: sub, buttons, _el: firstAtom.el });
       i = sub ? 2 : 1;
+      const buttons = [];
+      const addBtn = (x) => {
+        if (x.text && !buttons.some((y) => y.text === x.text && y.href === x.href)) buttons.push(x);
+      };
+      while (atoms[i]?.t === "buttons") {
+        atoms[i].items.forEach(addBtn);
+        i++;
+      }
+      if (root) [...root.querySelectorAll("a, button, [role=button]")].filter(buttonLike).forEach((b) => addBtn(btnItem(b)));
+      const hero = { kind: "hero", heading: firstAtom.text, subheading: sub, buttons, _el: firstAtom.el };
+      const image = imgOf(root);
+      if (image) hero.image = image;
+      sections.push(hero);
     }
   }
   let pending = null; // { heading, paragraphs, els, el }
@@ -274,6 +330,9 @@ function detectInPage() {
       if (!pending) pending = { heading: null, paragraphs: [], els: [], el: a.el };
       pending.paragraphs.push(a.text);
       pending.els.push(a.el);
+    } else if (a.t === "buttons") {
+      flush();
+      sections.push({ kind: "buttons", buttons: a.items, _el: a.el });
     } else if (a.t === "note" || a.t === "callout") {
       sections.push({ kind: a.t, text: a.text, _el: a.el }); // standalone, never merged into prose
     } else if (a.t === "cards") {
@@ -289,8 +348,13 @@ function detectInPage() {
   // ---- header / footer sections ------------------------------------------------------------------
   if (headerEl) {
     const nav = headerEl.tagName === "NAV" ? headerEl : headerEl.querySelector("nav");
+    const inner = (el) => clean(el?.querySelector("a")?.textContent) || clean(el?.textContent);
+    const shortP = [...headerEl.querySelectorAll("p")].find((p) => !p.closest("nav") && clean(p.textContent) && clean(p.textContent).length <= 60);
     const siteTitle =
+      inner(headerEl.querySelector(".wp-block-site-title")) ||
       clean(headerEl.querySelector(".site-name, .site-title, .logo-text, [class*=brand]")?.textContent) ||
+      clean(headerEl.querySelector("h1")?.textContent) ||
+      clean(shortP?.textContent) ||
       clean(headerEl.querySelector("img[alt]")?.getAttribute("alt")) ||
       clean(document.title) ||
       clean(document.querySelector("h1")?.textContent);
@@ -336,14 +400,17 @@ function describe(s) {
       return [
         `hero     ${q(s.heading)}`,
         `    subheading: ${q(s.subheading)}`,
-        `    buttons: ${s.buttons.length ? s.buttons.map((b) => `${q(b.label)} -> ${b.url ?? "(button)"}`).join(", ") : "none"}`,
+        `    buttons: ${s.buttons.length ? s.buttons.map((b) => `${q(b.text)} -> ${b.href ?? "(button)"}`).join(", ") : "none"}`,
+        `    image: ${s.image ? `${s.image.src} (alt ${q(s.image.alt)})` : "none"}`,
       ];
+    case "buttons":
+      return [`buttons  ${plural(s.buttons.length, "button")}`, ...s.buttons.map((b) => `    - ${q(b.text)} -> ${b.href ?? "(button)"}`)];
     case "prose":
       return [`prose    ${q(s.heading)}: ${plural(s.paragraphs.length, "paragraph")}`, ...s.paragraphs.map((p) => `    - ${p.length > 70 ? p.slice(0, 67) + "..." : p}`)];
     case "cards":
       return [
         `cards    ${q(s.heading)}: ${plural(s.items.length, "item")}${s.intro ? `, intro ${q(s.intro)}` : ""}`,
-        ...s.items.map((i) => `    - ${i.title}${i.text ? `: ${i.text.slice(0, 60)}` : ""}`),
+        ...s.items.map((i) => `    - ${i.title}${i.text ? `: ${i.text.slice(0, 60)}` : ""}${i.image ? ` [image ${i.image.src}]` : ""}`),
       ];
     case "form":
       return [
@@ -373,7 +440,8 @@ export function summarize(sections) {
       : s.kind === "form" ? `form: ${plural(s.fields.length, "field")}`
       : s.kind === "footer" ? `footer: ${plural(s.links.length, "link")}`
       : s.kind === "note" || s.kind === "callout" ? s.kind
-      : s.kind === "hero" ? `hero: ${plural(s.buttons.length, "button")}`
+      : s.kind === "hero" ? `hero: ${plural(s.buttons.length, "button")}${s.image ? ", image" : ""}`
+      : s.kind === "buttons" ? `buttons: ${plural(s.buttons.length, "button")}`
       : s.kind
     )
     .join(" | ");

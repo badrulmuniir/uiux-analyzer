@@ -1,0 +1,57 @@
+(function( $ ) {
+
+	$( document ).ready(
+		function(){
+			xpro_floating();
+		}
+	);
+
+	$( '.fl-builder-content' ).on(
+		'fl-builder.layout-rendered',
+		function() {
+			xpro_floating();
+		}
+	);
+
+	function xpro_floating() {
+		$( '.xpro-floating-effect' ).each(
+			function () {
+
+				let float_translate_x_start  = $( this ).attr( 'data-xpro-floating-x-start' ),
+				float_translate_x_end        = $( this ).attr( 'data-xpro-floating-x-end' ),
+				float_translate_y_start      = $( this ).attr( 'data-xpro-floating-y-start' ),
+				float_translate_y_end        = $( this ).attr( 'data-xpro-floating-y-end' ),
+				float_translate_rotate_start = $( this ).attr( 'data-xpro-floating-rotate-start' ),
+				float_translate_rotate_end   = $( this ).attr( 'data-xpro-floating-rotate-end' ),
+				float_translate_scale_start  = $( this ).attr( 'data-xpro-floating-scale-start' ),
+				float_translate_scale_end    = $( this ).attr( 'data-xpro-floating-scale-end' ),
+				float_duration               = $( this ).attr( 'data-xpro-floating-duration' ),
+				float_delay                  = $( this ).attr( 'data-xpro-floating-delay' );
+
+				anime(
+					{
+						targets: $( this )[0],
+						direction: 'alternate',
+						easing: 'easeInOutSine',
+						loop: true,
+						duration: float_duration * 1000 || 1000,
+						delay: float_delay * 1000 || 0,
+						translateX: {
+							value: [ float_translate_x_start || 0, float_translate_x_end || 0 ]
+						},
+						translateY: {
+							value: [ float_translate_y_start || 0, float_translate_y_end || 0 ]
+						},
+						rotateZ: {
+							value: [ float_translate_rotate_start || 0, float_translate_rotate_end || 0 ]
+						},
+						scale: {
+							value: [ float_translate_scale_start || 1, float_translate_scale_end || 1 ]
+						},
+					}
+				);
+			}
+		);
+	}
+
+}( jQuery ));

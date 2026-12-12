@@ -306,12 +306,19 @@ async function analyze(file) {
     });
 
     const work = (async () => {
+      const t0 = Date.now();
+      const phase = (n) => { if (process.env.ANALYZE_DEBUG) console.error(`[analyze] ${n} +${Date.now() - t0}ms`); };
       await page.goto(url, { waitUntil: 'load' });
+      phase('loaded');
       const axe = await new AxeBuilder({ page }).withRules(AXE_RULES).analyze();
+      phase('axe');
       await page.evaluate(installHelpers);
       const staticChecks = await page.evaluate(runStaticChecks);
+      phase('static');
       const focus = await checkFocusVisible(page);
+      phase('focus');
       const spacing = await checkTextSpacing(page); // last: it injects CSS
+      phase('spacing');
       const custom = [...staticChecks, ...focus, ...spacing].map((c) =>
         makeResult(c.id, 'custom', c.impact, c.help, c.nodes));
       return [...axe.violations.map(fromAxe), ...custom];
