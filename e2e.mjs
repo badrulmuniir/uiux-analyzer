@@ -2,7 +2,8 @@
 //   accessibility pipeline (Agents 1-4) -> preview -> brand colour -> theme -> zip -> validation -> content preview
 // Agent 5 (theme + content) consumes the pipeline's FIXED output in candidate/. If the pipeline was
 // rejected or produced nothing, it falls back to the original and says so.
-// Usage: node e2e.mjs [folder] [entry]      (default: testing1/ demo-site.html)
+// Usage: node e2e.mjs [folder] [entry] [--preset] [--no-serve] [--no-playground]   (default: testing1/ demo-site.html)
+//   --no-playground: skip the steps that need WordPress Playground (activation, rendered score, content preview)
 import fs from "node:fs";
 import path from "node:path";
 import { pipeline } from "./pipeline.mjs";
@@ -15,6 +16,8 @@ import { generateAdaptiveTheme } from "./templategen.mjs";
 import { validateAll } from "./validate-theme.mjs";
 import { previewWithContent } from "./content-import.mjs";
 import { serveAll, printRows } from "./serve-all.mjs";
+import { validateStatic } from "./validate-theme.mjs";
+import { buildStaticPreview } from "./staticpreview.mjs";
 
 // Arguments: [folder] [entry]  or a single path to the html file; flag --preset = legacy Agent 5 v1.
 const argv = process.argv.slice(2);
@@ -26,6 +29,7 @@ if (positional[0] && !positional[1] && fs.existsSync(positional[0]) && fs.statSy
   folder = path.dirname(positional[0]); // a single html file was given
   entry = path.basename(positional[0]);
 }
+const NO_PLAYGROUND = argv.includes("--no-playground"); // skip every Playground-dependent step
 const STYLE = "modern";
 const SLUG = PRESET ? "modern-brand" : "adaptive-demo";
 const MODE = PRESET ? "preset (v1, --preset)" : "adaptive (v2, default)";
@@ -183,10 +187,18 @@ await step(6, "theme zip", async () => {
   results.download = `generated/${SLUG}.zip (${Math.round(size / 1024)} KB)`;
 });
 
-// 7 ---------------------------------------------------------------------------
-await step(7, "validation (all 7 checks, live WordPress Playground)", async () => {
+// 6b: self-contained static preview (no WordPress needed) ----------------------------
+await step("6b", "static HTML preview (no WordPress)", async () => {
   if (!themeResult) throw new Error("no theme was generated");
-  const v = await validateAll(themeResult.dir, SLUG);
+  const r = buildStaticPreview(themeResult.dir, path.join("previews", `${SLUG}-static.html`));
+  console.log(`  ${r.file} (${(r.bytes / 1024).toFixed(1)} KB, site title "${r.siteTitle}", ${r.navLinks} nav links)`);
+  results.staticPreview = `previews/${SLUG}-static.html (${Math.round(r.bytes / 1024)} KB)`;
+});
+
+// 7 ---------------------------------------------------------------------------
+await step(7, NO_PLAYGROUND ? "validation (5 static checks; Playground checks skipped by --no-playground)" : "validation (all 7 checks, live WordPress Playground)", async () => {
+  if (!themeResult) throw new Error("no theme was generated");
+  const v = NO_PLAYGROUND ? await validateStatic(themeResult.dir) : await validateAll(themeResult.dir, SLUG);
   for (const c of v.checks) {
     console.log(`  ${c.id} ${c.name.padEnd(17)} ${c.passed ? "PASS" : "FAIL"}  ${c.detail}`);
   }
@@ -198,6 +210,7 @@ await step(7, "validation (all 7 checks, live WordPress Playground)", async () =
 
 // 8 ---------------------------------------------------------------------------
 await step(8, `content preview from ${source.label}`, async () => {
+  if (NO_PLAYGROUND) return console.log("  skipped (--no-playground)");
   if (!themeResult) throw new Error("no theme was generated");
   const htmlPath = path.join(source.dir, source.entry);
   console.log(`  importing content from: ${path.resolve(htmlPath)}`);
@@ -220,7 +233,9 @@ row("Accessibility fix", results.fix, `original -> ${source.fixed ? "candidate/"
 row("Preview", results.preview, source.fixed ? "original + candidate/" : "original");
 row("Brand colour", results.brand, source.label);
 row("Theme generated", results.theme, PRESET ? `preset template, colour from ${source.label}` : `sections + colour from ${source.label}`);
-row("Content preview", results.content, source.label);
+row("Static preview", results.staticPreview, "generated theme");
+if (NO_PLAYGROUND) console.log("  Skipped (--no-playground): activation, rendered-score, content preview");
+else row("Content preview", results.content, source.label);
 row("Validation", results.validation);
 row("Download ready", results.download);
 if (!source.fixed && issuesFound !== 0 || !pipelineAccepted) {
@@ -236,7 +251,7 @@ const exitCode = failures.length ? 1 : 0;
 
 // Validation passed: start the three live-preview servers (same as serve-all.mjs) for the theme just
 // generated, and keep them running until Ctrl+C. --no-serve skips this (CI, scripts).
-if (validationPassed && themeResult && !argv.includes("--no-serve")) {
+if (validationPassed && themeResult && !NO_PLAYGROUND && !argv.includes("--no-serve")) {
   console.log("\n=== Live preview ===");
   console.log("Validation passed, starting the preview servers (pass --no-serve to skip)...");
   let running = null;
