@@ -4,3 +4,4 @@ out.tmp.json
 candidate/
 previews/
 jobs/
+dist/
