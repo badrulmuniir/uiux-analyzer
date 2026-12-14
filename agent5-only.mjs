@@ -12,19 +12,23 @@ import { formatReport } from "./structure.mjs";
 import { generateAdaptiveTheme } from "./templategen.mjs";
 import { validateStatic, validateAll } from "./validate-theme.mjs";
 import { serveAll, printRows } from "./serve-all.mjs";
+import { parseJobArgs } from "./jobkit.mjs";
 
-const args = process.argv.slice(2);
+// --workdir <dir>: the theme (and zip) go to <dir>/generated;  --input <file>: the page to build from
+const job = parseJobArgs(process.argv.slice(2));
+const args = job.rest;
 const full = args.includes("--full");
 const preview = args.includes("--preview");
 const slug = args.find((a) => a.startsWith("--slug="))?.slice(7) || "adaptive-demo";
-const [folder = "candidate", entry] = args.filter((a) => !a.startsWith("--"));
+let [folder = job.paths.candidate, entry] = args.filter((a) => !a.startsWith("--"));
+if (job.input) { folder = path.dirname(path.resolve(job.input)); entry = path.basename(job.input); }
 let originalDir = args.find((a) => a.startsWith("--original="))?.slice(11) || "testing1/";
 const file = path.resolve(folder, entry || fs.readdirSync(folder).find((f) => f.endsWith(".html")) || "");
 if (!fs.existsSync(file) || !fs.statSync(file).isFile()) {
-  console.error("Usage: node agent5-only.mjs <candidateFolder> <entryFile> [--full] [--slug=name]\nnot found: " + file);
+  console.error("Usage: node agent5-only.mjs <candidateFolder> <entryFile> [--full] [--slug=name] [--workdir <dir>] [--input <file>]\nnot found: " + file);
   process.exit(1);
 }
-const outDir = path.resolve("generated");
+const outDir = job.paths.generated;
 
 console.log(`Agent 5 only (no API calls, no Agents 1-4)\ninput: ${file}\n`);
 const t = await generateAdaptiveTheme(file, path.join(outDir, slug));

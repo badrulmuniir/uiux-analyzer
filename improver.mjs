@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import { evaluate, runAnalyzer } from './evaluate.mjs';
+import { parseJobArgs } from './jobkit.mjs';
 
 const MODEL = process.env.MODEL || 'claude-sonnet-5-5';
 
@@ -182,8 +183,10 @@ export async function improveAll(issues, files, feedback = '') {
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const dir = process.argv[2] || 'sample/';
-  const entryName = process.argv[3] || 'index.html';
+  // output is JSON on stdout only (nothing written to disk), so --workdir is accepted but has no effect
+  const job = parseJobArgs(process.argv.slice(2));
+  let [dir = 'sample/', entryName = 'index.html'] = job.rest;
+  if (job.input) { dir = path.dirname(path.resolve(job.input)); entryName = path.basename(job.input); }
   const { issues } = evaluate(runAnalyzer(path.join(dir, entryName)));
   const files = {};
   const walk = (d) => {

@@ -5,6 +5,7 @@ import { Annotation, StateGraph, START, END } from '@langchain/langgraph';
 import { runAnalyzer, evaluate } from './evaluate.mjs';
 import { improveAll } from './improver.mjs';
 import { validate } from './validator.mjs';
+import { parseJobArgs } from './jobkit.mjs';
 
 const replace = (_, b) => b;
 
@@ -18,6 +19,7 @@ const State = Annotation.Root({
   accepted: Annotation({ reducer: replace, default: () => false }),
   feedback: Annotation({ reducer: replace, default: () => '' }),
   attempts: Annotation({ reducer: replace, default: () => 0 }),
+  candidateDir: Annotation({ reducer: replace, default: () => 'candidate' }), // where the fixed copy is written
 });
 
 const MAX_ATTEMPTS = 3;
@@ -54,7 +56,7 @@ async function improverNode(state) {
 }
 
 async function validatorNode(state) {
-  const r = validate(state.edits, state.dir, state.entry);
+  const r = validate(state.edits, state.dir, state.entry, state.candidateDir);
   return { accepted: r.accepted, scoreAfter: r.scoreAfter, feedback: r.reason };
 }
 
@@ -76,17 +78,18 @@ const graph = new StateGraph(State)
 export const pipeline = graph.compile();
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const s = await pipeline.invoke({
-    dir: process.argv[2] || 'sample/',
-    entry: process.argv[3] || 'index.html',
-  });
+  // usage: node pipeline.mjs [dir] [entry] [--workdir <dir>] [--input <file>]
+  const job = parseJobArgs(process.argv.slice(2));
+  let [dir = 'sample/', entry = 'index.html'] = job.rest;
+  if (job.input) { dir = path.dirname(path.resolve(job.input)); entry = path.basename(job.input); }
+  const s = await pipeline.invoke({ dir, entry, candidateDir: job.paths.candidate });
   console.log(`scoreBefore: ${s.scoreBefore}`);
   console.log(`scoreAfter: ${s.scoreAfter}`);
   console.log(`accepted: ${s.accepted}`);
   console.log(`attempts: ${s.attempts}`);
   console.log(`issues found: ${s.issues.length}`);
-  if (fs.existsSync(path.join('candidate', s.entry))) {
-    const left = evaluate(runAnalyzer(path.join('candidate', s.entry))).issues;
+  if (fs.existsSync(path.join(job.paths.candidate, s.entry))) {
+    const left = evaluate(runAnalyzer(path.join(job.paths.candidate, s.entry))).issues;
     console.log(`issues still present (${left.length}): ${[...new Set(left.map((i) => i.id))].join(', ')}`);
   }
 }

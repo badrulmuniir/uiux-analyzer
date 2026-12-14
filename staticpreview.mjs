@@ -17,7 +17,6 @@ const parseAttrs = (s) => {
   if (!s) return {};
   try { return JSON.parse(s); } catch { return {}; }
 };
-const COMMENT = String.raw`<!--\s*wp:([a-z0-9-]+(?:\/[a-z0-9-]+)?)(?:\s+(\{[\s\S]*?\}))?\s*(\/)?-->`;
 
 // ---- CSS variables from theme.json ----------------------------------------------------------
 function themeVars(json) {
