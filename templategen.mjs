@@ -24,14 +24,14 @@ const block = (name, attrs, html) => {
   return html === undefined ? `<!-- wp:${name}${a} /-->` : `<!-- wp:${name}${a} -->\n${html}\n<!-- /wp:${name} -->`;
 };
 
-function heading(text, level, { fontSize, align, textColor } = {}) {
+function heading(text, level, { fontSize, align, textColor, html } = {}) {
   const attrs = {};
   if (align) attrs.textAlign = align;
   if (level !== 2) attrs.level = level;
   if (textColor) attrs.textColor = textColor;
   if (fontSize) attrs.fontSize = fontSize;
   const cls = ["wp-block-heading", align && `has-text-align-${align}`, textColor && `has-${textColor}-color has-text-color`, fontSize && `has-${fontSize}-font-size`].filter(Boolean).join(" ");
-  return block("heading", attrs, `<h${level} class="${cls}">${esc(text)}</h${level}>`);
+  return block("heading", attrs, `<h${level} class="${cls}">${html ?? esc(text)}</h${level}>`);
 }
 
 function paragraph(text, { fontSize, textColor, align, html, weight } = {}) {
@@ -78,7 +78,7 @@ function group({ tag = "div", className, anchor, align, bg, text, borderColor, b
   return block("group", attrs, `${open}\n${inner}\n</${tag}>`);
 }
 
-const sectionPad = { top: SP(60), bottom: SP(60) };
+const sectionPad = { top: SP(80), bottom: SP(80) }; // 6rem = --space-2xl; never less than --space-xl
 
 // ---- section renderers -------------------------------------------------------------------------------
 function renderHeader(s) {
@@ -96,20 +96,57 @@ function renderHeader(s) {
   });
 }
 
-// A row of buttons: first one filled, the rest outlined. onDark: outline text uses the light colour.
+// A row of buttons. Every button is a pill with a 2px brand-colour outline that fills on hover; the colours
+// come from style.css (primary = the site's contrast-checked brand colour), so none are set here.
+// onDark: the row sits on a dark cover image, so style.css uses the light colour instead.
 function buttonsRow(list, onDark) {
-  const r = TOKENS.borderRadius;
-  const btns = list.map((b, i) => {
+  const btns = list.map((b) => {
     const label = esc(b.text);
     const href = b.href ? ` href="${esc(b.href)}"` : "";
-    return i === 0
-      ? block("button", { backgroundColor: "primary", textColor: "base", style: { border: { radius: r } }, ...(b.href && { url: b.href }) },
-          `<div class="wp-block-button"><a class="wp-block-button__link has-base-color has-primary-background-color has-text-color has-background wp-element-button"${href} style="border-radius:${r}">${label}</a></div>`)
-      : block("button", { className: "is-style-outline", ...(onDark && { textColor: "base" }), style: { border: { radius: r } }, ...(b.href && { url: b.href }) },
-          `<div class="wp-block-button is-style-outline"><a class="wp-block-button__link${onDark ? " has-base-color has-text-color" : ""} wp-element-button"${href} style="border-radius:${r}">${label}</a></div>`);
+    return block("button", { className: "is-style-outline", ...(b.href && { url: b.href }) },
+      `<div class="wp-block-button is-style-outline"><a class="wp-block-button__link wp-element-button"${href}>${label}</a></div>`);
   });
-  return block("buttons", { layout: { type: "flex", justifyContent: "center" } }, `<div class="wp-block-buttons">\n${btns.join("\n")}\n</div>`);
+  return block("buttons", { className: onDark ? "on-dark" : undefined, layout: { type: "flex", justifyContent: "center" } },
+    `<div class="wp-block-buttons${onDark ? " on-dark" : ""}">\n${btns.join("\n")}\n</div>`);
 }
+
+// Split one long headline over 2-3 lines at natural phrase breaks (punctuation first, else balanced by words).
+export function splitHeadline(text) {
+  const t = String(text ?? "").trim();
+  let parts = t.split(/(?<=[:;,\u2013\u2014|])\s+|\s+[\u2013\u2014|-]\s+/).map((x) => x.trim()).filter(Boolean);
+  const words = t.split(/\s+/);
+  if (parts.length < 2 && words.length >= 4) {
+    const n = words.length >= 9 ? 3 : 2;
+    const size = Math.ceil(words.length / n);
+    parts = Array.from({ length: n }, (_, i) => words.slice(i * size, (i + 1) * size).join(" ")).filter(Boolean);
+  }
+  while (parts.length > 3) { // merge the two shortest neighbours
+    let k = 0, best = Infinity;
+    for (let i = 0; i < parts.length - 1; i++) { const l = parts[i].length + parts[i + 1].length; if (l < best) { best = l; k = i; } }
+    parts.splice(k, 2, `${parts[k]} ${parts[k + 1]}`);
+  }
+  return parts.length ? parts : [t];
+}
+
+// Simple outline icons (24x24, stroke = currentColor) picked from the card's own words.
+const ICONS = [
+  [/web|code|develop|software|app dev|engineer|api/i, '<polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/>'],
+  [/mobile|phone|ios|android|\bapps?\b/i, '<rect x="7" y="2" width="10" height="20" rx="2"/><line x1="12" y1="18" x2="12" y2="18.01"/>'],
+  [/cloud|hosting|infrastructure|server|devops/i, '<path d="M18 10h-1.3A6 6 0 1 0 5 16h13a3 3 0 0 0 0-6z"/>'],
+  [/data|analytic|report|metric|chart|insight|growth|seo/i, '<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'],
+  [/secur|privacy|safe|protect|compliance|access/i, '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'],
+  [/mail|contact|support|message|newsletter/i, '<rect x="2" y="4" width="20" height="16" rx="2"/><polyline points="22 6 12 13 2 6"/>'],
+  [/team|people|community|client|customer|about|consult/i, '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'],
+  [/design|brand|creative|ui|ux|art/i, '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'],
+  [/price|cost|pay|billing|plan|offer/i, '<line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>'],
+];
+const DEFAULT_ICON = '<circle cx="12" cy="12" r="10"/><polyline points="8 12.5 11 15.5 16 9"/>';
+export const iconFor = (item) => (ICONS.find(([re]) => re.test(`${item.title} ${item.text ?? ""}`)) ?? [, DEFAULT_ICON])[1];
+const badge = (item) =>
+  block("html", {}, `<div class="card-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">${iconFor(item)}</svg></div>`);
+
+// Thin brand-colour gradient line between major sections.
+const divider = () => block("separator", { className: "section-divider" }, `<hr class="wp-block-separator has-alpha-channel-opacity section-divider"/>`);
 
 function imageBlock(image, img) {
   const url = img(image.src);
@@ -121,13 +158,14 @@ function imageBlock(image, img) {
 function renderHero(s, img) {
   const cover = !!s.image;
   const onImg = cover ? "base" : undefined; // text sits on a dark overlay when there is an image
-  const parts = [heading(s.heading, 1, { align: "center", fontSize: "xx-large", textColor: onImg })];
+  const lines = splitHeadline(s.heading);
+  const parts = [heading(s.heading, 1, { align: "center", fontSize: "xx-large", textColor: onImg, html: lines.map(esc).join("<br>") })];
   if (s.subheading) parts.push(paragraph(s.subheading, { align: "center", textColor: onImg || "secondary", fontSize: "large" }));
   if (s.buttons?.length) parts.push(buttonsRow(s.buttons, cover));
   if (cover) {
     // wp:cover with the page's hero image behind a dark overlay
     const url = img(s.image.src);
-    const pad = { top: SP(70), bottom: SP(70), left: SP(40), right: SP(40) };
+    const pad = { top: SP(80), bottom: SP(80), left: SP(40), right: SP(40) };
     const attrs = { url, dimRatio: 60, overlayColor: "contrast", isUserOverlayColor: true, align: "full", style: { spacing: { padding: pad } }, layout: { type: "constrained" } };
     const padCss = Object.entries(pad).map(([k, v]) => `padding-${k}:${cssVal(v)}`).join(";");
     return block("cover", attrs,
@@ -139,7 +177,7 @@ function renderHero(s, img) {
     tag: "section",
     align: "full",
     bg: "accent",
-    padding: { top: SP(70), bottom: SP(70), left: SP(40), right: SP(40) },
+    padding: { top: SP(80), bottom: SP(80), left: SP(40), right: SP(40) },
     layout: { type: "constrained" },
     inner: parts.join("\n"),
   });
@@ -154,12 +192,14 @@ function renderCards(s, anchor, img) {
       className: "adaptive-card",
       bg: "accent",
       radius: TOKENS.cardRadius,
-      padding: { top: SP(30), bottom: SP(30), left: SP(30), right: SP(30) },
+      padding: { top: SP(40), bottom: SP(40), left: SP(40), right: SP(40) },
       layout: { type: "constrained" },
-      inner: [item.image ? imageBlock(item.image, img) : null, heading(item.title, 3, { fontSize: "large" }), item.text ? paragraph(item.text, { fontSize: "small", textColor: "secondary" }) : null].filter(Boolean).join("\n"),
+      inner: [item.image ? imageBlock(item.image, img) : badge(item), heading(item.title, 3, { fontSize: "large" }), item.text ? paragraph(item.text, { fontSize: "small", textColor: "secondary" }) : null].filter(Boolean).join("\n"),
     })
   );
-  parts.push(group({ align: "wide", layout: { type: "grid", columnCount: 3, minimumColumnWidth: "16rem" }, inner: cards.join("\n") }));
+  // 1 column on mobile; 2-3 on desktop depending on the card count (style.css reads cols-N)
+  const cols = s.items.length <= 1 ? 1 : s.items.length === 2 || s.items.length === 4 ? 2 : 3;
+  parts.push(group({ className: `adaptive-cards cols-${cols}`, align: "wide", layout: { type: "grid", columnCount: cols, minimumColumnWidth: "16rem" }, inner: cards.join("\n") }));
   return group({ tag: "section", anchor, align: "wide", padding: sectionPad, layout: { type: "constrained" }, inner: parts.join("\n") });
 }
 
@@ -229,10 +269,10 @@ function renderForm(s, anchor) {
     } else {
       input = `<input id="${id}" name="${esc(f.name)}" type="${esc(f.type)}" style="${control}">`;
     }
-    return `<div style="margin-bottom:1.25rem">${label}${input}</div>`;
+    return `<div class="field field-${f.type}" style="margin-bottom:1.25rem">${label}${input}</div>`;
   });
   const submit = esc(s.submitLabel || "Send");
-  const form = `<form class="adaptive-form" action="#" method="post">\n${rows.join("\n")}\n<button type="submit" class="wp-element-button">${submit}</button>\n</form>`;
+  const form = `<form class="adaptive-form${fields.length >= 4 ? " two-col" : ""}" action="#" method="post">\n${rows.join("\n")}\n<button type="submit" class="wp-element-button">${submit}</button>\n</form>`;
   const parts = [];
   if (s.heading) parts.push(heading(s.heading, 2));
   if (s.intro) parts.push(paragraph(s.intro, { textColor: "secondary" }));
@@ -241,6 +281,153 @@ function renderForm(s, anchor) {
     markup: group({ tag: "section", anchor, align: "wide", padding: sectionPad, layout: { type: "constrained" }, inner: parts.join("\n") }),
     generatedNames: fields.filter((f) => f.generatedName).map((f) => `${f.label || f.type} -> ${f.name}`),
   };
+}
+
+// ---- design system (style.css, theme.json, functions.php) ---------------------------------------------
+// Only the adaptive flow uses this; themegen.mjs (and --preset) keep their original files. Colours are only
+// ever the palette slugs, i.e. the site's own extracted, contrast-checked brand colour (colors.mjs, unchanged):
+//   primary = brand (>= 4.5:1 on base and accent), base = page colour. Outline button text = primary on base,
+//   hover = base on primary, badge icon = base on primary: all the same pair, so all pass.
+const FONT_SIZES = [
+  // [slug, name, min, preferred, max]  (~1.25 ratio steps on desktop, 1.2 on mobile)
+  ["small", "Small", "0.875rem", "0.84rem + 0.12vw", "0.9375rem"],
+  ["medium", "Medium", "1rem", "0.95rem + 0.2vw", "1.125rem"],
+  ["large", "Large", "1.25rem", "1.1rem + 0.5vw", "1.5rem"],
+  ["x-large", "Extra Large", "1.563rem", "1.2rem + 1.2vw", "2.25rem"],
+  ["xx-large", "Extra Extra Large", "2.25rem", "1.2rem + 3.4vw", "4rem"],
+];
+
+const DESIGN_CSS = `
+/* ---- tokens ---------------------------------------------------------------------------------------- */
+:root {
+  --space-xs: 8px;
+  --space-sm: 16px;
+  --space-md: 24px;
+  --space-lg: 40px;
+  --space-xl: 64px;
+  --space-2xl: 96px;
+  --brand: var(--wp--preset--color--primary);
+  --on-brand: var(--wp--preset--color--base);
+  --radius-card: ${TOKENS.cardRadius};
+  --fs-small: clamp(0.875rem, 0.84rem + 0.12vw, 0.9375rem);
+  --fs-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  --fs-h3: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --fs-h2: clamp(1.563rem, 1.2rem + 1.2vw, 2.25rem);
+  --fs-h1: clamp(2.25rem, 1.2rem + 3.4vw, 4rem);
+}
+
+/* ---- header ---------------------------------------------------------------------------------------- */
+.site-header { border-bottom: 1px solid color-mix(in srgb, var(--wp--preset--color--contrast) 12%, transparent); }
+.wp-block-navigation-item__content, .site-header a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---- hero ------------------------------------------------------------------------------------------ */
+h1.wp-block-heading { font-size: var(--fs-h1); line-height: 1.08; text-wrap: balance; }
+.wp-block-cover h1, .wp-block-group h1 { margin-bottom: var(--space-md); }
+.wp-block-cover .wp-block-cover__inner-container > p { margin-bottom: var(--space-lg); }
+
+/* ---- section dividers: 3px brand gradient fading out -------------------------------------------------- */
+hr.section-divider {
+  height: 3px; border: 0; margin: 0 auto; opacity: 0.55;
+  width: min(calc(100% - 2 * var(--space-lg)), ${TOKENS.wideSize ?? "1200px"});
+  background: linear-gradient(90deg, var(--brand), transparent);
+}
+
+/* ---- cards ----------------------------------------------------------------------------------------- */
+.wp-block-group.adaptive-cards.adaptive-cards { display: grid; grid-template-columns: 1fr; gap: var(--space-md); }
+@media (min-width: 782px) {
+  .wp-block-group.adaptive-cards.adaptive-cards.cols-2, .wp-block-group.adaptive-cards.adaptive-cards.cols-3 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1000px) {
+  .wp-block-group.adaptive-cards.adaptive-cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+}
+.adaptive-card {
+  border: 1px solid color-mix(in srgb, var(--wp--preset--color--contrast) 10%, transparent);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+}
+.adaptive-card h3 { font-size: var(--fs-h3); margin-top: 0; }
+.card-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 56px; height: 56px; border-radius: 14px;
+  background: var(--brand); color: var(--on-brand);
+  margin-bottom: var(--space-sm);
+}
+
+/* ---- buttons: pill, outline, fills on hover --------------------------------------------------------- */
+.wp-block-button .wp-block-button__link, .wp-element-button, .adaptive-form button[type="submit"] {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px; box-sizing: border-box;
+  padding: 0.7rem 1.75rem; border-radius: 999px;
+  border: 2px solid var(--brand); background: transparent; color: var(--brand);
+  font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.wp-block-button .wp-block-button__link:hover, .wp-element-button:hover, .adaptive-form button[type="submit"]:hover {
+  background: var(--brand); color: var(--on-brand);
+}
+.wp-block-buttons.on-dark .wp-block-button__link { border-color: var(--on-brand); color: var(--on-brand); }
+.wp-block-buttons.on-dark .wp-block-button__link:hover { background: var(--on-brand); color: var(--wp--preset--color--contrast); }
+.wp-block-buttons { gap: var(--space-sm); }
+
+:where(a, button, input, select, textarea, .wp-element-button):focus-visible {
+  outline: 3px solid var(--brand); outline-offset: 3px; border-radius: inherit;
+}
+.wp-block-buttons.on-dark .wp-block-button__link:focus-visible { outline-color: var(--on-brand); }
+
+/* ---- form ------------------------------------------------------------------------------------------ */
+.adaptive-form input, .adaptive-form select, .adaptive-form textarea { min-height: 44px; }
+.adaptive-form.two-col { display: grid; grid-template-columns: 1fr; column-gap: var(--space-md); }
+@media (min-width: 782px) {
+  .adaptive-form.two-col { grid-template-columns: 1fr 1fr; }
+  .adaptive-form.two-col .field-textarea, .adaptive-form.two-col button[type="submit"] { grid-column: 1 / -1; }
+  .adaptive-form.two-col button[type="submit"] { justify-self: start; }
+}
+
+/* ---- footer: dark band, light text; columns on desktop, stacked on mobile ---------------------------- */
+.site-footer .wp-block-group.alignwide { gap: var(--space-md); }
+@media (max-width: 781px) { .site-footer .wp-block-group.alignwide { flex-direction: column; align-items: flex-start; } }
+
+/* ---- motion: only for people who have not asked for less --------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .adaptive-card { transition: transform 200ms ease, box-shadow 200ms ease; }
+  .adaptive-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px color-mix(in srgb, var(--wp--preset--color--contrast) 10%, transparent); }
+  .wp-block-button .wp-block-button__link, .wp-element-button { transition: background-color 180ms ease, color 180ms ease; }
+}
+
+/* ---- breakpoints: 782px (single column below) and 1000px ---------------------------------------------- */
+@media (min-width: 1000px) {
+  .wp-block-cover .wp-block-cover__inner-container { max-width: 900px; margin-inline: auto; }
+}
+`;
+
+function applyDesignSystem(themeRoot, themeName) {
+  // style.css: keep the generated header comment, replace the body
+  const stylePath = path.join(themeRoot, "style.css");
+  const header = fs.readFileSync(stylePath, "utf8").match(/^\/\*[\s\S]*?\*\//)[0];
+  fs.writeFileSync(stylePath, `${header}\n${DESIGN_CSS}`);
+
+  // theme.json: fluid clamp() type scale, 8/16/24/40/64/96 spacing aliases, pill/outline button element
+  const tjPath = path.join(themeRoot, "theme.json");
+  const tj = JSON.parse(fs.readFileSync(tjPath, "utf8"));
+  tj.settings.typography.fluid = false;
+  tj.settings.typography.fontSizes = FONT_SIZES.map(([slug, name, min, mid, max]) => ({ slug, name, size: `clamp(${min}, ${mid}, ${max})`, fluid: false }));
+  tj.settings.custom = { space: { xs: "8px", sm: "16px", md: "24px", lg: "40px", xl: "64px", "2xl": "96px" } };
+  const el = tj.styles.elements;
+  el.button = {
+    color: { background: "transparent", text: "var(--wp--preset--color--primary)" },
+    border: { radius: "999px", width: "2px", style: "solid", color: "var(--wp--preset--color--primary)" },
+    spacing: { padding: { top: "0.7rem", bottom: "0.7rem", left: "1.75rem", right: "1.75rem" } },
+    typography: { fontWeight: "600" },
+    ":hover": { color: { background: "var(--wp--preset--color--primary)", text: "var(--wp--preset--color--base)" } },
+    ":focus": { color: { background: "var(--wp--preset--color--primary)", text: "var(--wp--preset--color--base)" } },
+  };
+  tj.styles.spacing.blockGap = "1.75rem";
+  fs.writeFileSync(tjPath, JSON.stringify(tj, null, 2) + "\n");
+
+  // Block themes do not load style.css on their own: enqueue it (front end and editor).
+  fs.writeFileSync(
+    path.join(themeRoot, "functions.php"),
+    `<?php\n/** ${themeName}: load style.css (design system) on the front end and in the editor. */\nadd_action( 'wp_enqueue_scripts', function () {\n\twp_enqueue_style( 'theme-design', get_stylesheet_uri(), array(), wp_get_theme()->get( 'Version' ) );\n} );\nadd_action( 'after_setup_theme', function () {\n\tadd_editor_style( 'style.css' );\n} );\n`
+  );
 }
 
 // ---- front-page ----------------------------------------------------------------------------------------
@@ -259,7 +446,11 @@ export function generateFrontPage(sections, { img = (src) => src } = {}) {
 
   const body = [];
   let header = "";
+  const MAJOR = new Set(["hero", "cards", "prose", "form", "callout"]);
+  let lastMajor = false;
   for (const s of sections) {
+    if (MAJOR.has(s.kind) && lastMajor && !(s.kind === "prose" && !(s.heading || s.paragraphs?.length))) body.push(divider());
+    if (MAJOR.has(s.kind)) lastMajor = true;
     switch (s.kind) {
       case "header": header = renderHeader(s); break;
       case "hero": body.push(renderHero(s, img)); break;
@@ -299,6 +490,8 @@ export async function generateAdaptiveTheme(htmlPath, themeDir, { style = "moder
 
   // everything except the front page (theme.json, style.css, parts, other templates, fonts) comes from themegen
   const base = generateTheme(style, { slug, name, colorMode: "brand", brandCss: css }, outDir);
+
+  applyDesignSystem(base.dir, name);
 
   // Images: copy every file the page references into assets/images/ so the theme is self-contained.
   // Templates (.html) cannot compute a theme URL, so when images are used the page content lives in

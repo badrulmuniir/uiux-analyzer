@@ -43,7 +43,7 @@
       ]
     },
     "typography": {
-      "fluid": true,
+      "fluid": false,
       "fontFamilies": [
         {
           "slug": "inter",
@@ -66,47 +66,32 @@
         {
           "slug": "small",
           "name": "Small",
-          "size": "0.9375rem",
-          "fluid": {
-            "min": "0.875rem",
-            "max": "0.9375rem"
-          }
+          "size": "clamp(0.875rem, 0.84rem + 0.12vw, 0.9375rem)",
+          "fluid": false
         },
         {
           "slug": "medium",
           "name": "Medium",
-          "size": "1.0625rem",
-          "fluid": {
-            "min": "1rem",
-            "max": "1.0625rem"
-          }
+          "size": "clamp(1rem, 0.95rem + 0.2vw, 1.125rem)",
+          "fluid": false
         },
         {
           "slug": "large",
           "name": "Large",
-          "size": "1.5rem",
-          "fluid": {
-            "min": "1.25rem",
-            "max": "1.5rem"
-          }
+          "size": "clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem)",
+          "fluid": false
         },
         {
           "slug": "x-large",
           "name": "Extra Large",
-          "size": "2.25rem",
-          "fluid": {
-            "min": "1.75rem",
-            "max": "2.25rem"
-          }
+          "size": "clamp(1.563rem, 1.2rem + 1.2vw, 2.25rem)",
+          "fluid": false
         },
         {
           "slug": "xx-large",
           "name": "Extra Extra Large",
-          "size": "3.5rem",
-          "fluid": {
-            "min": "2.25rem",
-            "max": "3.5rem"
-          }
+          "size": "clamp(2.25rem, 1.2rem + 3.4vw, 4rem)",
+          "fluid": false
         }
       ]
     },
@@ -152,6 +137,16 @@
           "size": "6rem"
         }
       ]
+    },
+    "custom": {
+      "space": {
+        "xs": "8px",
+        "sm": "16px",
+        "md": "24px",
+        "lg": "40px",
+        "xl": "64px",
+        "2xl": "96px"
+      }
     }
   },
   "styles": {
@@ -165,7 +160,7 @@
       "lineHeight": "1.7"
     },
     "spacing": {
-      "blockGap": "1.5rem"
+      "blockGap": "1.75rem"
     },
     "elements": {
       "link": {
@@ -183,19 +178,37 @@
       },
       "button": {
         "color": {
-          "background": "var(--wp--preset--color--primary)",
-          "text": "var(--wp--preset--color--base)"
+          "background": "transparent",
+          "text": "var(--wp--preset--color--primary)"
+        },
+        "border": {
+          "radius": "999px",
+          "width": "2px",
+          "style": "solid",
+          "color": "var(--wp--preset--color--primary)"
         },
         "spacing": {
           "padding": {
-            "top": "0.75rem",
-            "bottom": "0.75rem",
-            "left": "1.5rem",
-            "right": "1.5rem"
+            "top": "0.7rem",
+            "bottom": "0.7rem",
+            "left": "1.75rem",
+            "right": "1.75rem"
           }
         },
-        "border": {
-          "radius": "8px"
+        "typography": {
+          "fontWeight": "600"
+        },
+        ":hover": {
+          "color": {
+            "background": "var(--wp--preset--color--primary)",
+            "text": "var(--wp--preset--color--base)"
+          }
+        },
+        ":focus": {
+          "color": {
+            "background": "var(--wp--preset--color--primary)",
+            "text": "var(--wp--preset--color--base)"
+          }
         }
       },
       "h1": {
