@@ -2,5 +2,5 @@ node_modules/
 out.tmp.json
 .env
 candidate/
-previews/jobs/*
-!jobs/.gitkeep
+previews/
+jobs/
