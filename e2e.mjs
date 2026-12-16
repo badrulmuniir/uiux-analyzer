@@ -127,6 +127,8 @@ let scoreBeforeVal;
 let scoreAfterVal;
 let issuesFound = 0;
 let fixedIds = [];
+let issuesDetail = []; // per-issue record for the report (result.json "issues"); added in v1.1
+
 let remainingIds = [];
 let attemptsVal = 0;
 let source = { dir: folder, entry, label: "original", fixed: false };
@@ -186,15 +188,28 @@ await step(2, SKIP_FIX ? "analyze (--skip-fix: no fix agents)" : "accessibility 
   issuesFound = before.length;
   const scoreAfter = scoreAfterVal; // equals scoreBefore when there was nothing to fix
   let remaining = [];
+  let afterIssues = null; // issue objects of the fixed copy (null when there is no fixed copy)
   if (SKIP_FIX) {
     remaining = before;
   } else if (fs.existsSync(path.join(CAND, entry))) {
-    remaining = ids(evaluate(runAnalyzer(path.join(CAND, entry))).issues);
+    afterIssues = evaluate(runAnalyzer(path.join(CAND, entry))).issues;
+    remaining = ids(afterIssues);
   } else if (!s.accepted) {
     remaining = before;
   }
   const fixed = before.filter((id) => !remaining.includes(id));
   fixedIds = fixed;
+  const trim = (n) => ({ target: String(n.target ?? "").slice(0, 200), html: String(n.html ?? "").slice(0, 300), detail: String(n.detail ?? "").split("\n").slice(0, 3).join(" ").slice(0, 300) });
+  issuesDetail = [...new Map(s.issues.map((i) => [i.id, i])).values()].map((i) => {
+    const same = s.issues.filter((x) => x.id === i.id);
+    const nodesBefore = same.flatMap((x) => x.nodes ?? []);
+    const after = afterIssues ? afterIssues.filter((x) => x.id === i.id).flatMap((x) => x.nodes ?? []) : null;
+    return {
+      id: i.id, impact: i.impact ?? null, wcag: i.wcag ?? null, help: i.help ?? null, source: i.source ?? null,
+      nodesBefore: nodesBefore.length, nodesAfter: after ? after.length : null, // null = no fixed copy was analysed
+      samplesBefore: nodesBefore.slice(0, 3).map(trim), samplesAfter: after ? after.slice(0, 3).map(trim) : null,
+    };
+  });
   remainingIds = remaining;
 
   console.log(`  scoreBefore: ${s.scoreBefore}`);
@@ -442,6 +457,7 @@ if (JOB) {
     issuesFound,
     issuesFixed: fixedIds,
     issuesRemaining: remainingIds,
+    issues: issuesDetail,
     themeZip: themeZipPath ? rel(themeZipPath) : null,
     fixedSiteZip: fixedZipPath ? rel(fixedZipPath) : null,
     fixedSiteIsOriginal: !source.fixed, // true when no accepted fix exists, so the zip is the uploaded site

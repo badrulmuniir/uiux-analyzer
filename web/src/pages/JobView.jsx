@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { downloadUrl, getJob, previewUrl } from "../api.js";
 import { scoreColor } from "../util.js";
+import { ArrowIcon, BoxIcon, CheckIcon, DownloadIcon, FileIcon, ImageIcon, ListIcon } from "../icons.jsx";
 
 const STEPS = [
   ["Upload received", (j) => `Zip extracted, entry page found: ${j.meta.entry}`],
@@ -53,26 +54,28 @@ export default function JobView() {
   if (problem?.fatal) return <Failure title="Job not found" message={problem.message} />;
   if (!job) {
     return (
-      <main id="main" className="job" aria-busy={!problem}>
+      <main id="main" className="page"><div className="job" aria-busy={!problem}>
         <h1 className="h" style={{ fontSize: 24 }}>Job</h1>
         {problem ? <p className="err" role="alert">{problem.message}</p> : <p className="muted" role="status">Loading…</p>}
-      </main>
+      </div></main>
     );
   }
   const st = job.status || { state: "error", error: "No status available" };
   const [tagText, tagCls] = STATE_TAG[st.state] || STATE_TAG.error;
 
+  if (st.state === "done") return <Done id={id} job={job} problem={problem} />;
   return (
-    <main id="main" className="job">
-      <div className="job-head">
-        <h1 className="h">{job.meta.originalName}</h1>
-        <span className={`tag ${tagCls}`}>{tagText}</span>
+    <main id="main" className="page">
+      <div className="job">
+        <div className="job-head">
+          <h1 className="h">{job.meta.originalName}</h1>
+          <span className={`tag ${tagCls}`}>{tagText}</span>
+        </div>
+        {problem && <p className="err" role="alert">{problem.message} Retrying…</p>}
+        {st.state === "queued" && <Queued />}
+        {st.state === "running" && <Running job={job} />}
+        {st.state === "error" && <Failed st={st} />}
       </div>
-      {problem && <p className="err" role="alert">{problem.message} Retrying…</p>}
-      {st.state === "queued" && <Queued />}
-      {st.state === "running" && <Running job={job} />}
-      {st.state === "done" && <Done id={id} job={job} />}
-      {st.state === "error" && <Failed st={st} />}
     </main>
   );
 }
@@ -115,7 +118,7 @@ function Running({ job }) {
               <li key={title} className={state}>
                 {state === "done" && (
                   <span className="ic ic-done">
-                    <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10" /></svg>
+                    <CheckIcon />
                   </span>
                 )}
                 {state === "cur" && <span className="ic ic-spin" aria-hidden="true" />}
@@ -133,95 +136,196 @@ function Running({ job }) {
   );
 }
 
-function Done({ id, job }) {
+const SEV = { critical: "tag-bad", serious: "tag-warn", moderate: "tag-accent", minor: "tag-muted" };
+const SEV_ORDER = { critical: 0, serious: 1, moderate: 2, minor: 3 };
+const TABS = [["before", "Before"], ["after", "After fix"], ["theme", "With theme"]];
+
+// The problems table comes from result.issues (added in v1.1). Jobs made before that only have rule ids:
+// those rows show "Not recorded" for severity, WCAG and counts instead of guessing.
+function buildRows(r) {
+  const fixed = new Set(r.issuesFixed || []);
+  const detail = new Map((r.issues || []).map((i) => [i.id, i]));
+  const ids = [...new Set([...(r.issuesFixed || []), ...(r.issuesRemaining || [])])];
+  const rows = ids.map((id) => {
+    const d = detail.get(id);
+    return {
+      id, sev: d?.impact ?? null, wcag: d?.wcag ?? null, help: d?.help ?? null,
+      before: d?.nodesBefore ?? null,
+      after: d ? (d.nodesAfter ?? (fixed.has(id) ? 0 : d.nodesBefore)) : null,
+      fixed: fixed.has(id),
+    };
+  });
+  return rows.sort((a, b) => (SEV_ORDER[a.sev] ?? 4) - (SEV_ORDER[b.sev] ?? 4));
+}
+const NR = "Not recorded";
+
+function Done({ id, job, problem }) {
   const { status: st, result: r } = job;
-  const [afterBroken, setAfterBroken] = useState(false);
-  if (!r) return <p className="err" role="alert">The job finished but has no result file.</p>;
+  const [tab, setTab] = useState("before");
+  const [outs, setOuts] = useState(true);
+  const [all, setAll] = useState(false);
+  const [broken, setBroken] = useState({});
+  const tabRefs = useRef([]);
+
+  const hasAfter = !!r && !r.fixSkipped && r.scoreAfter != null && !broken["after.png"];
+  const tabs = TABS.filter(([k]) => k !== "after" || hasAfter);
+
+  if (!r) return <main id="main" className="page"><p className="err" role="alert">The job finished but has no result file.</p></main>;
 
   const fixApplied = !r.fixSkipped && r.scoreAfter != null;
-  const fixed = r.issuesFixed || [];
-  const remaining = r.issuesRemaining || [];
+  const fixedN = (r.issuesFixed || []).length;
+  const remainingN = (r.issuesRemaining || []).length;
+  const found = r.issuesFound ?? fixedN + remainingN;
   const attempts = r.attempts ?? 0;
+  const rows = buildRows(r);
+  const shown = all ? rows : rows.slice(0, 6);
   const warnings = st.warnings || [];
 
+  function onTabKey(e, i) {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    let n = i;
+    if (d) n = (i + d + tabs.length) % tabs.length;
+    else if (e.key === "Home") n = 0;
+    else if (e.key === "End") n = tabs.length - 1;
+    else return;
+    e.preventDefault();
+    setTab(tabs[n][0]);
+    tabRefs.current[n]?.focus();
+  }
+
+  const cur = tabs.some(([k]) => k === tab) ? tab : "before";
+  const frameUrl = cur === "theme" ? "preview / theme.html" : cur === "after" ? "preview / after.png" : "preview / before.png";
+  const chip = cur === "before" ? [`${found} problem${found === 1 ? "" : "s"}`, "tag-bad"] : cur === "after" ? [`${remainingN} problem${remainingN === 1 ? "" : "s"}`, remainingN ? "tag-warn" : "tag-ok"] : ["Theme applied", "tag-ok"];
+  const note = cur === "before"
+    ? "Your original site as it was uploaded."
+    : cur === "after"
+      ? "Same site after the AI fixes."
+      : `The WordPress theme built from ${r.fixedSiteIsOriginal ? "your original" : "your fixed"} site. ${r.sectionsDetected?.count ?? 0} section${r.sectionsDetected?.count === 1 ? "" : "s"} detected, ${r.brandColour ? `brand colour ${r.brandColour}` : "no brand colour found (default palette)"}${r.themeChecks ? `, checks ${r.themeChecks.summary}` : ""}.`;
+
   return (
-    <>
-      <section className="card summary" aria-label="Summary">
-        <div>
-          {fixApplied ? (
-            <>
-              <h2 className="h">Your site is ready</h2>
-              <p>Fixes accepted on attempt {attempts}. {fixed.length} issue{fixed.length === 1 ? "" : "s"} fixed, {remaining.length} remaining.</p>
-            </>
-          ) : (
-            <>
-              <h2 className="h">No fix was applied</h2>
-              <p>{r.fixSkipped
-                ? "The fix step was skipped for this job. The score below is the original site, and the theme was built from your original pages."
-                : `No acceptable fix was found${attempts ? ` after ${attempts} attempt${attempts === 1 ? "" : "s"}` : ""}. The theme was built from your original pages.`}</p>
-            </>
-          )}
+    <div className="done">
+      <main id="main" className="page done-main">
+        <div className="done-head">
+          <h1 className="h title">{job.meta.originalName}</h1>
+          <button type="button" className="iconb iconb-lg" onClick={() => setOuts((o) => !o)} aria-pressed={outs} aria-controls="outputs-panel"
+            aria-label={outs ? "Hide outputs" : "Show outputs"} title={outs ? "Hide outputs" : "Show outputs"}><ListIcon /></button>
         </div>
-        <div className="scores">
-          <div><small>{fixApplied ? "Before" : "Score"}</small><div className="h" style={{ color: scoreColor(r.scoreBefore) }}>{r.scoreBefore ?? "–"}</div></div>
-          {fixApplied && (
-            <>
-              <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="M13 6l6 6-6 6" /></svg>
-              <div><small>After</small><div className="h" style={{ color: scoreColor(r.scoreAfter) }}>{r.scoreAfter}</div></div>
-            </>
-          )}
-        </div>
-      </section>
+        {problem && <p className="err" role="alert">{problem.message}</p>}
 
-      {warnings.length > 0 && (
-        <aside className="notice" aria-label="Notices">
-          <strong>Notice</strong>
-          <ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul>
-        </aside>
-      )}
-
-      <div className="cols">
-        <div className="col-a card">
-          <h2 className="h">{fixed.length > 0 ? "Issues fixed" : "Issues found"}</h2>
-          {fixed.length > 0 && <div className="chips">{fixed.map((x) => <span className="chip" key={x}>{x}</span>)}</div>}
-          {fixed.length === 0 && remaining.length > 0 && <div className="chips">{remaining.map((x) => <span className="chip" key={x}>{x}</span>)}</div>}
-          {fixed.length === 0 && remaining.length === 0 && <p className="facts">No issues were found.</p>}
-          {fixed.length > 0 && remaining.length > 0 && (
-            <>
-              <h3 className="h" style={{ fontSize: 15 }}>Still open</h3>
-              <div className="chips">{remaining.map((x) => <span className="chip" key={x}>{x}</span>)}</div>
-            </>
-          )}
-          <h3 className="h" style={{ fontSize: 15 }}>{fixApplied ? "Before and after" : "Original page"}</h3>
-          <div className="shots">
-            <figure className="shot">
-              <img src={previewUrl(id, "before.png")} alt="Screenshot of the original page" loading="lazy" />
-              <figcaption>Before</figcaption>
-            </figure>
-            {fixApplied && !afterBroken && (
-              <figure className="shot">
-                <img src={previewUrl(id, "after.png")} alt="Screenshot of the page after the fixes" loading="lazy" onError={() => setAfterBroken(true)} />
-                <figcaption>After</figcaption>
-              </figure>
+        <section className="card summary" aria-label="Summary">
+          <div>
+            {fixApplied ? (
+              <>
+                <div className="h">Your site is ready</div>
+                <p>Fixes accepted on attempt {attempts}. {fixedN} problem{fixedN === 1 ? "" : "s"} fixed, {remainingN} remaining.</p>
+              </>
+            ) : (
+              <>
+                <div className="h">No fix was applied</div>
+                <p>{r.fixSkipped
+                  ? "The fix step was skipped for this job. The score is the original site and the theme was built from your original pages."
+                  : `No acceptable fix was found${attempts ? ` after ${attempts} attempt${attempts === 1 ? "" : "s"}` : ""}. The theme was built from your original pages.`}</p>
+              </>
             )}
           </div>
-        </div>
-
-        <div className="col-b card">
-          <h2 className="h">WordPress theme</h2>
-          <iframe className="frame" sandbox="" title="Preview of the generated WordPress theme" src={previewUrl(id, "theme.html")} />
-          <p className="facts">
-            {r.sectionsDetected?.count ?? 0} section{r.sectionsDetected?.count === 1 ? "" : "s"} detected.{" "}
-            {r.brandColour ? `Brand colour ${r.brandColour}.` : "No brand colour found, a default palette was used."}
-            {r.themeChecks && <><br />Theme checks: {r.themeChecks.summary}.</>}
-          </p>
-          <div className="dl">
-            <a className="btn btn-w" href={downloadUrl(id, "theme")} download>Download theme (.zip)</a>
-            <a className="btn" href={downloadUrl(id, "fixed-site")} download>{r.fixedSiteIsOriginal ? "Original site (.zip)" : "Download fixed site (.zip)"}</a>
+          <div className="scores">
+            <div><small>{fixApplied ? "Score before" : "Score"}</small><div className="h" style={{ color: scoreColor(r.scoreBefore) }}>{r.scoreBefore ?? "–"}</div></div>
+            {fixApplied && (
+              <>
+                <span style={{ color: "var(--muted)" }}><ArrowIcon /></span>
+                <div><small>Score after</small><div className="h" style={{ color: scoreColor(r.scoreAfter) }}>{r.scoreAfter}</div></div>
+              </>
+            )}
           </div>
-        </div>
-      </div>
-    </>
+        </section>
+
+        {warnings.length > 0 && (
+          <aside className="notice" aria-label="Notices"><strong>Notice</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></aside>
+        )}
+
+        <section className="card sec" aria-labelledby="pv-h">
+          <div className="sec-head">
+            <h2 className="h" id="pv-h">Live preview</h2>
+            <div className="tabs" role="tablist" aria-label="Preview version">
+              {tabs.map(([k, label], i) => (
+                <button key={k} type="button" role="tab" id={`tab-${k}`} aria-selected={cur === k} aria-controls="pv-panel" tabIndex={cur === k ? 0 : -1}
+                  ref={(el) => (tabRefs.current[i] = el)} className="tabb" onClick={() => setTab(k)} onKeyDown={(e) => onTabKey(e, i)}>{label}</button>
+              ))}
+            </div>
+          </div>
+          <div className="frame-box">
+            <div className="frame-bar">
+              <span className="dots" aria-hidden="true"><i /><i /><i /></span>
+              <span className="url">{frameUrl}</span>
+              <span className={`tag ${chip[1]}`}>{chip[0]}</span>
+            </div>
+            <div className="frame-view" id="pv-panel" role="tabpanel" aria-labelledby={`tab-${cur}`} tabIndex={0}>
+              {cur === "before" && <img src={previewUrl(id, "before.png")} alt="Screenshot of the original page before any fix" onError={() => setBroken((b) => ({ ...b, "before.png": true }))} />}
+              {cur === "after" && <img src={previewUrl(id, "after.png")} alt="Screenshot of the page after the accessibility fixes" onError={() => setBroken((b) => ({ ...b, "after.png": true }))} />}
+              {cur === "theme" && <iframe sandbox="" title="Preview of the generated WordPress theme" src={previewUrl(id, "theme.html")} />}
+            </div>
+          </div>
+          <p className="frame-note">{note}</p>
+        </section>
+
+        <section className="card sec" aria-labelledby="pb-h">
+          <h2 className="h" id="pb-h">Problems: before and after</h2>
+          <div className="stats">
+            <div className="stat"><small>Problems found</small><div className="h" style={{ color: found ? "var(--bad)" : undefined }}>{found}</div></div>
+            <div className="stat"><small>Problems fixed</small><div className="h" style={{ color: fixedN ? "var(--ok)" : undefined }}>{fixedN}</div></div>
+            <div className="stat"><small>Remaining</small><div className="h">{remainingN}</div></div>
+          </div>
+          {rows.length === 0 ? <p className="frame-note">No problems were found.</p> : (
+            <div className="tbl-scroll">
+              <table className="ptable">
+                <caption className="sr">Problems found and their status</caption>
+                <thead><tr><th scope="col">Problem</th><th scope="col">WCAG</th><th scope="col" className="num">Before</th><th scope="col" className="num">After</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                  {shown.map((x) => (
+                    <tr key={x.id}>
+                      <td><div style={{ fontWeight: 500 }}>{x.id}</div><span className={`tag ${SEV[x.sev] || "tag-muted"}`}>{x.sev ?? NR}</span></td>
+                      <td className="rule">{x.wcag ?? NR}</td>
+                      <td className="num" style={{ fontWeight: 600, color: "var(--bad)" }}>{x.before ?? "–"}</td>
+                      <td className="num" style={{ fontWeight: 600, color: x.after === 0 ? "var(--ok)" : undefined }}>{r.fixSkipped ? "–" : x.after ?? "–"}</td>
+                      <td><span className={`tag ${x.fixed ? "tag-ok" : "tag-warn"}`}>{x.fixed ? "Fixed" : r.fixSkipped ? "Found" : "Open"}</span></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {rows.length > 6 && (
+            <div><button type="button" className="btn btn-sm" onClick={() => setAll((a) => !a)} aria-expanded={all}>{all ? "Show fewer" : `Show all ${rows.length} problems`}</button></div>
+          )}
+        </section>
+      </main>
+
+      <aside id="outputs-panel" className="outs" aria-label="Outputs" hidden={!outs}>
+        <h2>Outputs</h2>
+        <a className="out" href={downloadUrl(id, "report")} download>
+          <span className="ico ico-pdf"><FileIcon /></span>
+          <span className="tx"><b>Accessibility report</b><span>PDF</span></span><DownloadIcon />
+        </a>
+        <a className="out" href={downloadUrl(id, "theme")} download>
+          <span className="ico ico-zip"><BoxIcon /></span>
+          <span className="tx"><b>WordPress theme</b><span>ZIP</span></span><DownloadIcon />
+        </a>
+        <a className="out" href={downloadUrl(id, "fixed-site")} download>
+          <span className="ico ico-zip"><BoxIcon /></span>
+          <span className="tx"><b>{r.fixedSiteIsOriginal ? "Original site" : "Fixed site"}</b><span>ZIP{r.fixedSiteIsOriginal ? " · no fix was applied" : ""}</span></span><DownloadIcon />
+        </a>
+        <a className="out" href={previewUrl(id, "before.png")} download={`before-${id}.png`}>
+          <span className="ico"><ImageIcon /></span>
+          <span className="tx"><b>Before screenshot</b><span>PNG</span></span><DownloadIcon />
+        </a>
+        {hasAfter && (
+          <a className="out" href={previewUrl(id, "after.png")} download={`after-${id}.png`}>
+            <span className="ico"><ImageIcon /></span>
+            <span className="tx"><b>After screenshot</b><span>PNG</span></span><DownloadIcon />
+          </a>
+        )}
+      </aside>
+    </div>
   );
 }
 
@@ -239,10 +343,10 @@ function Failed({ st }) {
 function Failure({ title, message }) {
   const navigate = useNavigate();
   return (
-    <main id="main" className="job">
+    <main id="main" className="page"><div className="job">
       <h1 className="h" style={{ fontSize: 24 }}>{title}</h1>
       <p className="err" role="alert">{message}</p>
       <div><button type="button" className="btn btn-w" onClick={() => navigate("/app")}>Try another site</button></div>
-    </main>
+    </div></main>
   );
 }
