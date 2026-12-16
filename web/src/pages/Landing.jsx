@@ -1,16 +1,20 @@
 import { useEffect } from "react";
 import { Link } from "react-router-dom";
+import { useTheme } from "../theme.jsx";
+import { MoonIcon, SidebarIcon, SunIcon } from "../icons.jsx";
 
-const MOCK_LABEL = (t) => ({ role: "img", "aria-label": t });
-
+// The illustrations on this page (job names, scores, issue lists) are an example of the app, not real data.
 export default function Landing() {
+  const { resolved, setChoice } = useTheme();
+  const light = resolved === "light";
   useEffect(() => { document.title = "ArcWise: fix accessibility, get a modern theme"; }, []);
+
   return (
     <>
       <a className="skip" href="#main">Skip to content</a>
       <header className="l-header">
         <div className="wrap">
-          <Link to="/" className="brand h" aria-label="ArcWise home">
+          <Link to="/" className="brand l-brand h" aria-label="ArcWise home">
             <span className="brand-mark"><img src="/logo-white.png" alt="" /></span>
             <span className="wordmark">ArcWise</span>
           </Link>
@@ -18,7 +22,9 @@ export default function Landing() {
             <a href="#features">Features</a>
             <a href="#pipeline">Pipeline</a>
             <a href="#faq">FAQ</a>
-            <Link to="/app" className="btn btn-w">Open app</Link>
+            <button type="button" className="themeb" onClick={() => setChoice(light ? "dark" : "light")} aria-pressed={light}>
+              {light ? <MoonIcon /> : <SunIcon />}{light ? "Dark mode" : "Light mode"}
+            </button>
           </nav>
         </div>
       </header>
@@ -26,22 +32,25 @@ export default function Landing() {
       <main id="main">
         <section className="wrap hero">
           <h1 className="h">Fix accessibility.<br />Get a modern theme.</h1>
-          <p>Upload a static WordPress export. AI agents find the problems, repair them, verify every fix, then build a block theme from your own brand colour.</p>
+          <p>Upload a static WordPress export. AI agents find the problems, repair them, verify every fix, then pick your favourite block theme.</p>
           <div className="hero-cta">
-            <Link to="/app" className="btn btn-w btn-lg">Open app</Link>
-            <a href="#pipeline" className="btn btn-lg">See how it works</a>
+            <Link to="/app" className="btn btn-w">Open app</Link>
+            <a href="#pipeline" className="btn">See how it works</a>
           </div>
         </section>
 
         <section className="wrap" style={{ paddingBottom: 24 }} aria-label="Example of the app">
-          <div className="win" {...MOCK_LABEL("Example of the app: a job list with demo-site.zip improved from score 19 to 100, and a task list at 5 of 7 steps")}>
-            <div className="bar"><span className="dot" /><span className="dot" /><span className="dot" /><span className="bar-t">improver.app</span></div>
+          <div className="win" role="img" aria-label="Example of the app: a job list on the left and a task list at 5 of 7 steps on the right">
+            <div className="bar"><span className="dot" /><span className="dot" /><span className="dot" /><span className="bar-t">arcwise.app</span></div>
             <div className="mock">
               <div className="mock-side">
+                <div className="mock-brand"><span><img src="/logo-pink.png" alt="" /><span className="wordmark">ArcWise</span></span><SidebarIcon size={16} /></div>
                 <div className="mock-label">JOBS</div>
-                <div className="mock-job">demo-site.zip<small>19 to 100</small></div>
-                <div className="muted" style={{ padding: "9px 10px" }}>school-portal.zip</div>
-                <div className="muted" style={{ padding: "9px 10px" }}>cafe-menu.zip</div>
+                <div className="mock-new">+ New job</div>
+                <div className="mock-job">demo-site.zip</div>
+                <div className="mock-job dim">school-portal.zip</div>
+                <div className="mock-job dim">cafe-menu.zip</div>
+                <div className="mock-set">Settings</div>
               </div>
               <div className="mock-main">
                 <div className="bubble">Improve demo-site.zip and build a theme.</div>
@@ -59,7 +68,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section id="features" className="wrap" aria-label="Features">
+        <section id="features" className="wrap">
           <div className="feat">
             <div className="feat-t">
               <h2 className="h">Find every issue<br />before users do</h2>
@@ -67,15 +76,13 @@ export default function Landing() {
               <div><div className="li"><i />Image descriptions and link names</div><div className="li"><i />Colour contrast and tap size</div><div className="li"><i />Headings, labels and focus outlines</div></div>
               <Link to="/app" className="more">Analyze a site ›</Link>
             </div>
-            <div className="feat-m">
-              <div className="win panel-pad" {...MOCK_LABEL("Example score of 19 with issues: image-alt critical, button-name critical, color-contrast serious, document-title moderate")}>
-                <div className="score-row"><span className="muted" style={{ fontSize: 13 }}>Accessibility score</span><span className="h">19</span></div>
-                <div className="row"><span>image-alt</span><span className="tag tag-bad">critical</span></div>
-                <div className="row"><span>button-name</span><span className="tag tag-bad">critical</span></div>
-                <div className="row"><span>color-contrast</span><span className="tag tag-warn">serious</span></div>
-                <div className="row"><span>document-title</span><span className="tag tag-accent">moderate</span></div>
-              </div>
-            </div>
+            <div className="feat-m"><div className="win panel-demo" role="img" aria-label="Example: an accessibility score of 19 and four issues with their severity">
+              <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginBottom: 6 }}><span className="muted" style={{ fontSize: 12 }}>Accessibility score</span><span className="h" style={{ fontSize: 30 }}>19</span></div>
+              <div className="row"><span>image-alt</span><span className="tag tag-bad">critical</span></div>
+              <div className="row"><span>button-name</span><span className="tag tag-bad">critical</span></div>
+              <div className="row"><span>color-contrast</span><span className="tag tag-warn">serious</span></div>
+              <div className="row"><span>document-title</span><span className="tag tag-accent">moderate</span></div>
+            </div></div>
           </div>
 
           <div className="feat rev">
@@ -85,33 +92,32 @@ export default function Landing() {
               <div><div className="li"><i />HTML pass, then CSS pass</div><div className="li"><i />Re-scored on every attempt</div><div className="li"><i />Up to 3 retries with the reason</div></div>
               <a href="#pipeline" className="more">See the loop ›</a>
             </div>
-            <div className="feat-m">
-              <div className="win panel-pad" style={{ gap: 12 }} {...MOCK_LABEL("Example fix loop: HTML pass with 6 edits, CSS pass with 7 edits, re-score from 19 to 100, no new critical issue, accepted")}>
-                <div className="row"><span>Pass 1 · HTML</span><span className="muted">6 edits</span></div>
-                <div className="row"><span>Pass 2 · CSS</span><span className="muted">7 edits</span></div>
-                <div className="row"><span>Re-score the copy</span><span className="muted">19 to 100</span></div>
-                <div className="row ok"><span>No new critical issue</span><span className="tag tag-ok">Accepted</span></div>
-              </div>
-            </div>
+            <div className="feat-m"><div className="win panel-demo" role="img" aria-label="Example: the fix loop with an HTML pass, a CSS pass, a re-score and an accepted result">
+              <div className="row"><span>Pass 1 · HTML</span><span className="muted">6 edits</span></div>
+              <div className="row"><span>Pass 2 · CSS</span><span className="muted">7 edits</span></div>
+              <div className="row"><span>Re-score the copy</span><span className="muted">19 to 100</span></div>
+              <div className="row" style={{ borderColor: "var(--ok)" }}><span>No new critical issue</span><span className="tag tag-ok">Accepted</span></div>
+            </div></div>
           </div>
 
           <div className="feat">
             <div className="feat-t">
-              <h2 className="h">A theme built from<br />your own site</h2>
-              <p>The builder reads your page structure and brand colour, then generates a WordPress block theme. Sections you do not have are not added.</p>
-              <div><div className="li"><i />Header, hero, cards, form, footer</div><div className="li"><i />Your brand colour, contrast-checked</div><div className="li"><i />Download as a .zip</div></div>
+              {/* TODO(copy ahead of feature): the app builds ONE block theme today, from the page's brand colour.
+                  "Pick your favourite block theme" and "Your favourite style" describe a theme choice that does not exist yet.
+                  Kept as in the design on purpose; reword or build the feature before launch. */}
+              <h2 className="h">Pick your favourite<br />block theme</h2>
+              <p>Choose the look you like. The builder reads your page structure, then generates a WordPress block theme in that style. Sections you do not have are not added.</p>
+              <div><div className="li"><i />Header, hero, cards, form, footer</div><div className="li"><i />Your favourite style, contrast-checked</div><div className="li"><i />Download as a .zip</div></div>
               <Link to="/app" className="more">Build a theme ›</Link>
             </div>
-            <div className="feat-m">
-              <div className="win" {...MOCK_LABEL("Example theme preview: Tech Solutions home page with a heading, an outline button and three cards")}>
-                <div className="bar"><span className="dot" /><span className="dot" /><span className="dot" /><span className="bar-t">Theme preview</span></div>
-                <div className="tp">
-                  <div className="tp-nav"><b>Tech Solutions</b><span>Home · Services · Contact</span></div>
-                  <div className="tp-hero"><b>Welcome to<br />Tech Solutions</b><div className="tp-btn">Contact us</div></div>
-                  <div className="tp-cards"><div className="tp-card"><i />Web</div><div className="tp-card"><i />Mobile</div><div className="tp-card"><i />Cloud</div></div>
-                </div>
+            <div className="feat-m"><div className="win" role="img" aria-label="Example: a theme preview with a header, a hero with a button and three cards">
+              <div className="bar"><span className="dot" /><span className="dot" /><span className="dot" /><span className="bar-t">Theme preview</span></div>
+              <div className="theme-demo">
+                <div className="a"><b>Tech Solutions</b><span>Home · Services · Contact</span></div>
+                <div className="b"><div>Welcome to<br />Tech Solutions</div><div>Contact us</div></div>
+                <div className="c"><div><i />Web</div><div><i />Mobile</div><div><i />Cloud</div></div>
               </div>
-            </div>
+            </div></div>
           </div>
         </section>
 
@@ -131,16 +137,9 @@ export default function Landing() {
           </div>
         </section>
 
-        <section id="faq" className="wrap faq" aria-label="Frequently asked questions">
+        <section id="faq" className="wrap faq" aria-label="FAQ">
           <div className="win"><h3 className="h">Is my site changed?</h3><p>No. Fixes happen on a copy. Your original stays as uploaded.</p></div>
-          <div className="win"><h3 className="h">What do I get?</h3><p>A fixed copy of your site, before and after scores, and a WordPress theme (.zip).</p></div>
-        </section>
-
-        <section className="wrap cta" aria-label="Get started">
-          <div className="win">
-            <h2 className="h">Try it on your own site</h2>
-            <Link to="/app" className="btn btn-w btn-lg" style={{ padding: "0 32px" }}>Open app</Link>
-          </div>
+          <div className="win"><h3 className="h">What do I get?</h3><p>A fixed copy of your site, before and after scores, an accessibility report (PDF) and a WordPress theme (.zip).</p></div>
         </section>
       </main>
     </>
