@@ -53,7 +53,7 @@ img{max-width:100%}
 .err{color:var(--bad);margin:0;font-size:13px}
 
 /* ---- app shell: 100dvh, only the main column scrolls ---- */
-.shell{display:flex;height:100dvh;background:var(--bg);overflow:hidden}
+.shell{position:relative;display:flex;height:100dvh;background:var(--bg);overflow:hidden}
 .side{width:272px;flex:none;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;padding:16px;gap:14px}
 .side[hidden]{display:none}
 .rail{width:64px;flex:none;border-right:1px solid var(--line);background:var(--panel);padding:20px 0;display:flex;justify-content:center;align-items:flex-start}
@@ -77,7 +77,7 @@ img{max-width:100%}
 .guest{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;font-size:12px;color:var(--muted)}
 .guest span{width:24px;height:24px;border-radius:99px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text)}
 .content{flex:1;min-width:0;min-height:0;display:flex}
-.page{flex:1;min-width:0;overflow:auto;padding:28px 36px}
+.page{position:relative;flex:1;min-width:0;overflow:auto;padding:28px 36px}
 
 /* ---- upload view ---- */
 .new{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}

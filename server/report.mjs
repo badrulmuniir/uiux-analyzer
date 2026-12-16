@@ -44,8 +44,8 @@ function lineDiff(a, b) {
   let i = 0, j = 0;
   while (i < n || j < m) {
     if (i < n && j < m && a[i] === b[j]) { i++; j++; }
-    else if (j < m && (i >= n || t[i * w + j + 1] >= t[(i + 1) * w + j])) out.push(["+", j + 1, b[j++]]);
-    else out.push(["-", i + 1, a[i++]]);
+    else if (i < n && (j >= m || t[(i + 1) * w + j] >= t[i * w + j + 1])) out.push(["-", i + 1, a[i++]]);
+    else out.push(["+", j + 1, b[j++]]);
   }
   return out;
 }
@@ -148,8 +148,8 @@ function buildHtml({ id, meta, status, result: r, jobDir }) {
   } else {
     const fixedRows = (issues || []).filter((i) => fixedIds.has(i.id));
     const tbl = fixedRows.length
-      ? `<table class="grid sans"><thead><tr><th>No.</th><th>Rule</th><th>Elements before</th><th>Elements after</th><th>File</th></tr></thead><tbody>${fixedRows.map((i, k) => `<tr><td>${k + 1}</td><td><code>${esc(i.id)}</code></td><td class="r">${i.nodesBefore ?? NR}</td><td class="r">${i.nodesAfter ?? NR}</td><td>${NR}</td></tr>`).join("")}</tbody></table>
-<p class="small" style="margin-top:4px">The file in which each rule was fixed is not recorded. The line changes of every file are listed below.</p>`
+      ? `<table class="grid sans"><thead><tr><th>No.</th><th>Rule</th><th class="r">Elements before</th><th class="r">Elements after</th></tr></thead><tbody>${fixedRows.map((i, k) => `<tr><td>${k + 1}</td><td><code>${esc(i.id)}</code></td><td class="r">${i.nodesBefore ?? NR}</td><td class="r">${i.nodesAfter ?? NR}</td></tr>`).join("")}</tbody></table>
+<p class="small" style="margin-top:4px">The file in which each rule was fixed is not recorded (the analyzer does not store it). The line changes of every file are listed below.</p>`
       : `<p>${NR}: the list of fixed rules is ${NR.toLowerCase()} for this job.</p>`;
     const fc = fileChanges(jobDir);
     let files;
@@ -158,7 +158,7 @@ function buildHtml({ id, meta, status, result: r, jobDir }) {
     else files = fc.changes.map((c) => {
       if (c.kind !== "text") return `<div class="item"><div class="t"><code>${esc(c.name)}</code> <span>(${c.kind === "added" ? "new file" : c.kind === "binary" ? "binary file changed" : "too large to compare"})</span></div></div>`;
       const lines = c.diff.slice(0, 80).map(([s, n, text]) => `${s} ${String(n).padStart(4)}  ${esc(text.slice(0, 160))}`).join("\n");
-      return `<div class="item"><div class="t"><code>${esc(c.name)}</code> <span>(${c.diff.filter((d) => d[0] === "-").length} lines removed, ${c.diff.filter((d) => d[0] === "+").length} lines added${c.diff.length > 80 ? "; first 80 changes shown" : ""})</span></div><pre>${lines || "(no line changes)"}</pre></div>`;
+      return `<div class="item diff"><div class="t"><code>${esc(c.name)}</code> <span>(${c.diff.filter((d) => d[0] === "-").length} lines removed, ${c.diff.filter((d) => d[0] === "+").length} lines added${c.diff.length > 80 ? "; first 80 changes shown" : ""})</span></div><pre>${lines || "(no line changes)"}</pre></div>`;
     }).join("");
     appendix = tbl + `<h2 style="margin-top:10px">Line changes</h2><p class="small">"-" lines were removed from the original, "+" lines were added. Numbers are line numbers in the original (-) or the fixed file (+).</p>` + files;
   }
@@ -250,7 +250,7 @@ ${themeSection}
 <h2 style="margin-top:0">Appendix A. Changes applied</h2>
 ${appendix}
 `;
-  return { html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Accessibility Assessment Report ${esc(no)}</title><style>${css}\n.item pre{max-height:none}</style></head><body>${body}</body></html>`, no };
+  return { html: `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Accessibility Assessment Report ${esc(no)}</title><style>${css}\n.item.diff{page-break-inside:auto}</style></head><body>${body}</body></html>`, no };
 }
 
 export async function buildReportPdf(job) {
