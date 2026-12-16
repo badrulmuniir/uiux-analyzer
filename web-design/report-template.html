@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Accessibility Assessment Report</title>
+<style>
+@page { size: A4; margin: 20mm 20mm 20mm 20mm; }
+*{box-sizing:border-box}
+body{margin:0;font-family:"Liberation Serif","Times New Roman",Georgia,serif;color:#111;font-size:10.5pt;line-height:1.45}
+h1{font-size:19pt;font-weight:700;margin:0 0 2px;letter-spacing:0}
+h2{font-size:11.5pt;font-weight:700;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid #111;padding-bottom:2px}
+p{margin:0 0 6px;text-align:justify}
+.sans{font-family:Inter,Arial,sans-serif}
+.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:12px}
+.org{display:flex;align-items:center;gap:8px;font:600 10pt Inter,Arial,sans-serif;letter-spacing:.02em}
+.org img{height:22px}
+.doc{font:8.5pt Inter,Arial,sans-serif;text-align:right;color:#333}
+.sub{font-size:11pt;color:#333;margin:0 0 10px}
+table{width:100%;border-collapse:collapse}
+table.info td{padding:2.5px 0;border:0;font-size:10pt;vertical-align:top}
+table.info td:first-child{width:28%;font-weight:700}
+table.grid th{font:600 8pt Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em;text-align:left;padding:4px 5px;border-top:1.2px solid #111;border-bottom:1px solid #111}
+table.grid td{padding:2.5px 5px;border-bottom:.5px solid #999;vertical-align:top;font-size:9.5pt}
+table.grid tr:last-child td{border-bottom:1.2px solid #111}
+.r{text-align:right} .c{text-align:center}
+table.grid th.r{text-align:right}
+h2{page-break-after:avoid}
+code,pre{font-family:"DejaVu Sans Mono",Consolas,monospace;font-size:8pt}
+tr{page-break-inside:avoid}
+.item{margin-bottom:5px;page-break-inside:avoid}
+.item .t{font-weight:700;font-size:10pt}
+.item .t span{font-weight:400;color:#333}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:3px}
+.cmp b{font:600 7.5pt Inter,Arial,sans-serif;text-transform:uppercase;letter-spacing:.04em}
+pre{margin:1px 0 0;padding:3px 6px;border:.5px solid #888;background:#F5F5F5;white-space:pre-wrap;word-break:break-all}
+.small{font-size:8.5pt;color:#333}
+.pb{page-break-before:always}
+ol{margin:3px 0 0;padding-left:18px} li{margin:2px 0}
+</style></head><body>
+
+<div class="head">
+ <div><div class="org"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAABtCAYAAABeBmTmAAAWu0lEQVR4Xu2dA6wsSxrHv7e2rbe2bdtm1tZbG1lkzbe27axtZG1v1rat/Cb1m3y3bndP93T3zLn3vH9yMnMGXVWfUV1zwIEnO2k04ID0Gs8PHRH/ilg8/195Lz/fDYAGrvlQEfHfiPjP2IVzoTYwWGaEE/BxtwGCI3zQDBqALvr1QtcFGIQ/BkX6BVx3IrsNSv0/I+IIUyy+jQFKP8Q+YURcOiIOV9ROzjOZ3QSEDrqcNiKOGRF/TfRYG00M0OxAfIh8yYh4U0S8MiKuHBGHL6/XJqr+f3+DtLplRDyrCCaQXtlc90YTA+Q0j0j9VSPiyBFxxYh4RUS8OCLOX0bARB022cW1JrEPgfUdPyKuHRGvjYhzF3OsuR68/jYNgPhI/4ERcb4yCBeH2NcrGvGYiDhB8Q+HKZIw2intYLi2o0csfABC+OqIuHyhFUyADoNo0KYBennMz4nLADref0fEsSLinhHx1iINYn/2C5jkI0YsGIBlgAmnLBYBjfhHIYJhei90cYvBcL7GvJnIEJoJnKlM4OCIOO4UTmkHAwtw7GL7szAeIyKeExF3iFgI52gGMBBh56ki4kJJ+gWSIOP4LGp3u4h4fURcoiJgG4MH28odAITuZIUJCB9Wgtf4w0c+MSIOqkzQynV2RUHnLQ6HAbiQCUh2uoCJwBRsIkxAEvwMzDFxywnMyontMDhfhBITZFJmlQCpJzrEL96pzJ2184e5akWXD0CaeZ+/ujTRBJjA5JCEJ0XE0YqZcrJMUtXd13wF80aQLlgezYm0ALyH+YEJj4iIG5f/1ZDBDCDUOldSMZ3yKpg73DEiXlSipJw1y4x9Edh/GKCNZy1ZgPWLaP8TIuJyxTIY1jeizUafpdg7pb+vxCIRTuRKEfHyiDh5pbKDnNQOwlnLWtRkCG2ZBjpls4v2PzVi8Z3Ogl3NAE0N9hzHwpe1/33A9cwJ+C5hLIkb0ZL+Yl/JmGs/xVqkCdA88ygjcoX4NMUcH6+qIO+BbN8d8EgRcZ7yKQtvfcuu2kqdE9HURSPihRFxumIXszPeqXD+0oQQ+1JlstkqGKC4boHJJi/gO/crhTs0ZC/h82JykQth685YrsT/akFf5EF4jnOCoc8vmXVfZm4bOdym5IBZZi2roFWB4DCI2hH5FMKo+VpCacymCNVBbRhMc9LXB2RkFeZaODASFsoXfRaybViOQZqvVbLgPv5LreCRdWK27l+qB5pz6Lq0Y0KCEf2QBUv0sTZbLUAlLxsRj4xYmLmdDu356Uu9B2L2yV8UZjQIQsO0C0TELVLNaMlIywxZwhkw27nOMGoAmMzvIuImEXHX1FUay+A5oA8AlynlhyyQXZC4mCDDcl6jWoB10RQtmAmh84eQTMJG39NE9VG9JigxOqCjljFxTNcsX4AxJDBddalNQ6EjH7p+igT7JKTC/Id1oT1k0depF5JDKUD3i3rHXDBPgNGPiogzFxXtq96bAvNEUik1Y5Kb5jdEKDVnMAAaLy1OLXW8uccHZgJad5KIeHhEHKVI/1SmbgpAMITkhsWOD40EmwBDScwuVt5cmqAcGhGhMPA6Uc8Q6Jjptt2+SNtOMkEQnBj+wsVEW3BcF2oAa7xGyZqXdj5nujRf+nj6sWAMIi1Um8YOhb8cmuY5bQL1mim23aAII8wYuxVHf4AWnDP1Tg4wAQM8hwF7JQszwAXzSHft3qV6akQEAeyzbgKOa9GRsPEKKXMfYu/b4LXJsUx0lwywskcWvImwMFdFaW5QZ7lpMX1GZpZBNgEl1E0GtyqldTtcU/gnxyASlAFLu+ub1DzAFBzvgiYmm527lHqR5Q83hW0KjIsw0IhiB0g2PblUo4UYQiN9AOC5of4exTgWfJwNrdYwT23j8RTFIYtNlSucA1oJDdBEzCKv29GzvLAuZICml41di9eMPPgHu0vdQi7NDRZFggaQNghO2If9zVXVuZFNLmHiVYomALPWsVGhJtfr0C+A3ksGuGAdRR0VTB0ZMZ690tzMwARiioiQhqj4GGjfycbp5xKKK5iawUyXrLV9wRjWhYBFzj1ibzcWbQqZwD5H4og+jL83Af3R2SLi6hHxtxlC8TrH+bthd34DBmwzGdK5kQjSU+Zxas1rgvb55sX2z+n8pe8fMwNcpFK4KdWvYWUWX0AWSidt7uYNa2cMkiN2tzH2HHUpbb+0/YWLlyM59t6E1LVJonYSH0A0Uu+pmUJDLUAabCDx1OqJfGAGY85BA5nAGD8pBFgkYoZf2F/3N24DmiDrLmzrwC5LsCmJot1n7YxxtUKHvKFgSuTM/w8R8flaAyA+nMEBgW2YIZNBJZNY+UZKSnmcIh7X5stYNlFR93cT1Rx7lzIDfhwR35TOWaVhwm+mZPsK5Iyyjog0icTkZI2WJfpuEGtDHgdbT/fvulWXyibUlNDXcO0PRiy0YEH7nIixyF9POeqaMM5mPmz/JiytNXYMcmsRDTtRlfVOUfuvYZ5F+PnuuiGT7eG2GaCqSgQmTv3ckHQqE8R16PzRoXKsOUyPsEH/1Yj4bDbzuRzNBH6wQR+QM0qfm5Vqn/mfPTkUyMRY/ySTCTtPXd18oqT2HaM2o13/Q19u8fp5zrdYqPYJEB5JhJ0A5sKOazLUKaIgrgchqMmz10eCTXHtLlDm+E7Zvs9Yy2Svjqvx0L9PW0a2DYWD8jA95LFFMTWenWo027HJuUYzJ15QLIyh/4LpTkgJgAHfm0japoLO+OITdOuQeJI8pD8nXFNrQL4eDP5yRLymcvZLBmh/YQZOWD9gXLxNk6TEo7LsqkOVhxAra7jChuTDTMLQRUl4KkkpYH71yQLcV4xgG15L26UPMBKiI/T1dCGTlqkn2RfG5EyYvaWEpUPmolPNms7N5pQdNAVTIx9qwhiEnS8pg9j3WDablBCdE/hksY1Ah7HJ/mxGLmLRMeOe5b5wA2yOTMh42QpjyGkQMiW4pmP/KiIeEhF/btNcJcNJgi9ExE8rCZljon2hFkI0dqrZRVsFNxoACcL2F7RISWTdSuxUkKaYTW7a+1SOempkG6kZIk79RNqgO0Tlp4Y2Uz+EGWLrTB84b9cIQWAgfgQoVDkXWgdNPgmGvyFiEfl4O2vG8jt1GMob+IEP7ZA9/Ga+mkjahexW7gNtPNfA5hLGet+ziZ6V4HUBvfLN2fwP8cl4HxaxaLyowY3IJojJ2AD5WET8LO0I26YW2KljDpgfiJi7d20Fuuy3zKg5+yKjTfqHZLhcAzMmo2m23K2Enm2me0nPWgMAHPt2RHy0PIfDY6uQ60ICZUHBESPNmiXD6Cbk9aE5UyddatmyyV7uE35PMXVqbhOdl3awhnEsiYMNmm1FQQABcJOURyjQQlQj2s5nyEVGyhlnX1cKVkAbz3jPLn8wxOMMVpqgGqrHRyLiMyljHJIATQnNjQvBDOkHVpUmNKnU/blBYtXnh8J4noSOk2MIOd1LxJFmCm6rCW9SDT4MB2nOcChRLg3n0G4T0AlbE2JezIfqKKeUaB7bVFyh4Zgxkq9WQvQA18rz0fQxpw+UnRzU0RQUrIfzbkWbD/DiHL5BZqwUavNYeKtdmxA5E8+qTBmZXWygrY4PsZ3jGVLda12YVWvyNDGE7GyjIXfy1lRLDSt3dbQR0QYCxTliWRMWwHfG3rAwBpaoiYZATiIzZBjFt+Vu5JHQ8VvUo8TM6TAELUr7IFPdZoKATgxnTHbsCSEyZ1vQjLB7jtubFIoaRiB00yhjuKZ1IWEdn6LlbQptDDelWW+0mSBgkkI+8JRie7XBOJo27ZkbjIsZoFOGY22LMrIGYP+HQGLX0ozZIZP+bdnDSqBihXYty9CmAbkUDcdfFxFvq27eGOPQhiKbGSUbolKaYA3LO88bQPdr6H1vBh51AIIV4F5nNhC/uYzFZ0xiYdAgdEmxmR0LpprHHY2ond/ZFAPqcXSGEJ26/qpaDnekuMOulug2mHjq64yA/lR2UHNaoveNmae0+aJODDEjdPM5CUvz1HcxUyNHRiRXZMVdN3O0mZMumC9kU8sY942IV5VoZ2WI2Qd9GWBY+rySG2D3VoZYM8GFQyRKyx6tswpDNNb6DlpGPA/xHxCxWL8N9UnW35cBgMn8JSIeWnKDOdp5fQDhDQZ4pFXZtY6hpgEG2yPgOevkHLinV7WkSSzAEAYYA7Ov8V6lf6w5cG/pEClbFznqYVwcMZ0ukInic7YBaqfbkEsGhtk618eXxorOX99oVjwKfRng4C7y7eUkKNNt1JIIYFM31kkk5lW3KutYnJCRk87bhCP3HIBrJYGjmU5XS7/H+nKbdLTA9WWAYEAPp+MYsscl6eoKBadEnRBR9GL/aE6Gstlhxzda0NXKlJBGO5idN0bEg/o0VcagLwN0wtkBIoVIB6UKiNB5QOkM0BcgldzobY+grngSQn+rozBmOAktTLQ+Xc40spk+icNtQl8GICFOwgXyXUzQfcq2C5hjv3VO5FuIlHS2sHMKiTmC/oo5oQE0xtuQTRCCxPbMO0cs6mBZ8GbR8L4MyCZIdbU0TXLCCVgcyocEyaicRdbfH2I7MxG075obiQdx2D+qFtYRGjvTEBY7Ys5Nn+YjWxXvXrbm6A+A945NjqEMyITUXqLCMIH0/Mlphpaup1bfuvClT+CsUxovRjQyDlBM/G6ZG9/30FU1SEY+t+xmMNLiWlPPfw+sywAlJpclWAQ7AR5cpM1FZNXN0jwlkFButEALsuQC5og5eWfqcdtDsIyBxnwuIh49Q9esE2MYkONitMBGxWMj4rYR8csyct4nORfUAo8E009kf0V3D01FIOrtKPgJTnNkR4PasRGMYQCLzncV8twM8mXl7hO6Rdp71X2I/e8LgwRMEHs/1QJtPnPlzsT3pj4HwLxAcPZBvas857UxdBmEMQPlaimTxoFpL9EI9hZx4uBLUy8BJ82YJmyGtUYtY6BUc9cjZ07osNUO5kdiRU5glst7zIk7V/xZqqGli1EYwwDQ1I/VOSNZNHPYpMSZmd8vdXlr5mhLrp+PyaJlKoSlOIcv0IFKUD5D85w6PjbfvjaZ8scLw3KWuxGMZUCNpowSySNr5pZT6ug5X8jh5Jg4m3Et0JGL0CRnG2OO8dFKmM5xmfRy1Tqec19Ejpo2hqkZ4CJcuD6BxX8lYnEgBqckfqNkz35e4q0LcxKDAQ7ahgl1Bs/7jE11E/A+WmoHUA3IRb1ZMTUDjIxywsQYLJw/tYFdytSRaO/xnVXVylUw59D5Yn5uXUoUJl2uFdPIrwJS2wdoisHERu3/QgJafs52DOpiWZYm1V5TxQYrEjh+bcMfSDM2bxMOfUxGPSbg+9xsQiDww+p0Lj7PAYUwgm2OtDa/lO6J6Bup5TzIORgN8p6+qfV6U2uAEpgHrMNPmcDY1GgwS/w6H41/nLILAGa1aoimog2aHK7Nd8mO+VEhjgjLURHPyVM4HZE+N0elOfchcG1quMKDluW+ciud59CAPnBCSgmEp/5+kWI62PuJRthvsMgmkWobXf8vYBjEwNzQRGLroGVpdzKcoxxWyI5moD8aogWuR1+U94w6TuP1tsUAk7icN+gjIBAH93FyLfdzUWIwpOyKVGomsGAyXKIiwk42mFG5JRzO9xzwPYIFPmfQ0Lf+Y39Y583//EQ5cyey4pekQGs1YFsM6Av2gHJPL4xAUikX5+StyQ8APoMUokFWSCEw9R6aLNy5aB6QfxNMQg1xxkg/LVGEhhvK0V7OoWBPLcEG/of5zKIBRh/avhr1oBAQe8xGKY7I5JHXII7EpfGPSSJionYjEdnhjLOm7o+UYbJcmNJvYpj/t+HCXJgn1yfzRTq/WDJgmdakRU2EY0skmsm2GG78Y5skwsIaYCLM5TkaR7TndfN8F1ozRgO4mI5Glc2ThahMkvoMvxzBFhL6t7zGYUxsL+czEihfy3AWJlAiQJ0pJ5O1YqO51YhYn0gmO+aagDpjHb9z5nWYS2b8vpKjILF0wGC+n2dOaAjMRqpZB795AOHZnc1Bt/oUBMWbNUwMuVeMXRueEZd3Ty9oNYYBev5cM/dcZKIPzmOQSG6izTWf7LByg0RHqFbVRGWhaoXZs4kfcDebRTUZy9hIpwQzAADcTEdUBIN5hPEQnvWwBZJHNBehcUzzF2BGr+AIxibMflp1t6Sa8L8xDBBcDOnG9nH6FGewuRkWIlgazmaK15X87FjreD7X7XNZIS+6DvHUiExgAHGQbsfzUWn1M5qqGs4lmznW5iaF7Lhzp44qLL4BxmahWpigMfUXgBoSx+MkUVGJ4V2DEDnfwCYzPCjD6MF4X6bkkkCWNOdsXQeT8bXSdP9RuasH6VXSMVGYK8wgf0iwGmBCx1huQdT5KiBAYmb7rcSLbOKcL2vkOpgrioP8hBdjO1YnA5QeTYPSonSxKPbG84tI7kbw3ii+m8O87Bdy5li/7gItFdf9Wxv+2FOimbeUTJew0pJGGyA8N3gzbwhCRIXWEr1gx712JrwSrdRK5KyJOfHLlWG1Qk1FSEk0MXXSZpErtJmg/CFjXS7Kl/j1owcW+86k6pi5LSnqAzVBSYepSBJEIJxjrw7NHgp7SHo2RW3zaIpiWBM2HYagufwRxXC/ATss6Cfgt2BMk5Vw3ZqrOrrJAqsQI7D8ribrUVgbGcCXjR5UNS6CpBBW0W5UjZvad+syQPVX4tRCDrxgR/Izi6nJxbVsqnzehewvmj5PWIzDJUpDY2AGGk7Bjj8Yw3tk6XxOBmVHvxDshknQc8BUo63L6KyNu0YogAUzETan4kzy4daNyUVPNH3XrJQYGoeJmWFLvA0Tayw57B3KcIXKaEmCcR3WRtiLmaNsLXiPsWGQxIcB5DI84mv44zmaw+t8DtPngYNIPqbv/Zk+TQxQAyQ+avmMEs9aLBtD+LwoofTDeIjPTW9siqWdCVGacoT6uzXqiAoo9SaQ2nVD1iZmGm7zXdqZ1JNWIftBGe6R/Nl8dUZBTAr1Y8MV2Wd9a+pQyashE3VeSiQ/As32FrYTGhVpdiRYHwFo+4yxukzP82jCqk1ZObAAXj+bOGiFZu2FtjCUL6BKbDGB+DbTm6R3HWjizBNQT47JYV8Oe029B1db6cLy47qQ8FOhj+9pFZg2HwDX+TUJEitSdmxan4H6QsLCaGzkh8tPWdFAYU6+v4k9RVtFnUUKbgE9qBB96B2GfYBEWIU8uJzdD/ENeXP2vF+jiQGEVjQv+E1J4I63oWhSdf0GUs5uBGLjexTH5m8MG+Hk+s5+Cwih1EkwzuPxd7Tqekof5IgGuFNZP8J43HNMMsemWSuIHp0vmpK8/Q65TmNWd7PigOvMsi/MCvUvZKwwkv9JxUmoqJET0qFtuUCmn2l1WvsbIIr9SySRlJyb3taFBHQDrLaeayPtSD3Sz/t5L1COdnYV1ACkFoknU6MmkvduDoE1EG9mQ8LpQJFLkFixCcreK8zJEQ9MGrM9cZ+EBIAYEICYn0ftdU58+iRelnjNXEm7iXKQerTDa+edBzkb3XXQTlv9pP5B649SLdIII2xq6yNydJNTetNvNIljDdgKwk4EbL1Qwo2s6rr/rgPlaBsH2mGa3yRg3OxAD9diUk6xJXYu2lG1pEzMOcnvKAWtpnrMIUiAAYaiFtqUSqp7dPvp+tP5oiIKM0ygiG4oH1Czoe2GuaEJjc0He7XfDsHekAF1LV5bLdzFQEXPnyInbqclyOF+Hm9pFwsm+nzXOdYh0BkqrVYdzQF0ppRgaSQ0QXOUq4zAOo55wSFowP8Bp+9djxtjFzsAAAAASUVORK5CYII=" alt="">ARCWISE</div>
+ <h1 style="margin-top:10px">Accessibility Assessment Report</h1></div>
+ <div class="doc">Report no. AW-2026-0001<br>Version 1.0<br>Sample data (template)</div>
+</div>
+
+<table class="info">
+<tr><td>Site assessed</td><td>demo-site.zip (entry page: index.html)</td></tr>
+<tr><td>Date of assessment</td><td>16 December 2026</td></tr>
+<tr><td>Standard</td><td>Web Content Accessibility Guidelines (WCAG) 2.2, Level AA</td></tr>
+<tr><td>Assessment type</td><td>Automated assessment with automated remediation</td></tr>
+<tr><td>Job reference</td><td>a1f3c9</td></tr>
+</table>
+
+<h2>1. Executive summary</h2>
+<p>This report describes the results of an automated accessibility assessment of the site named above against WCAG 2.2 Level AA. Testing found 13 failing rules affecting 30 elements. The site was remediated and re-tested. After remediation, no automated failures remain and the accessibility score increased from 19 to 100. The remediation was accepted on attempt 1 of a maximum of 3.</p>
+<p>The results are based on the assessment carried out on the date shown above. The site may have changed since that time. This report does not state that the site conforms to WCAG 2.2; see Section 8.</p>
+<table class="grid sans" style="margin-top:4px">
+<thead><tr><th>Measure</th><th class="r">Before</th><th class="r">After</th></tr></thead>
+<tbody>
+<tr><td>Accessibility score (0 to 100)</td><td class="r">19</td><td class="r">100</td></tr>
+<tr><td>Failing rules</td><td class="r">13</td><td class="r">0</td></tr>
+<tr><td>Affected elements</td><td class="r">30</td><td class="r">0</td></tr>
+</tbody></table>
+
+<h2>2. Scope</h2>
+<table class="info">
+<tr><td>Website</td><td>Static WordPress export supplied as demo-site.zip</td></tr>
+<tr><td>Pages assessed</td><td>1 (index.html)</td></tr>
+<tr><td>Viewport</td><td>Desktop, 1280 px wide</td></tr>
+<tr><td>Not assessed</td><td>Other pages, dynamic content, forms behind a login, third-party content</td></tr>
+</table>
+
+<h2>3. Reviewer and tools</h2>
+<p>The assessment was carried out by the ArcWise system without human review. It used the axe-core engine in a headless browser (Playwright) together with 17 project checks. No assistive technology testing was performed.</p>
+
+<h2>4. Review process</h2>
+<ol>
+<li>The page was loaded and analysed, and each rule failure was recorded with the elements affected.</li>
+<li>A weighted score was calculated from the failures.</li>
+<li>Fixes were applied to a copy of the HTML and CSS. The original files were not changed.</li>
+<li>The page was tested again. A fix is accepted only if the score increases and no new critical failure appears. Up to 3 attempts are allowed.</li>
+<li>A WordPress block theme was generated from the fixed site and checked with 7 validation checks.</li>
+</ol>
+
+<div class="pb"></div>
+<h2 style="margin-top:0">5. Results</h2>
+<table class="grid sans">
+<thead><tr><th>No.</th><th>Rule</th><th>WCAG criterion</th><th>Impact</th><th class="r">Before</th><th class="r">After</th><th>Status</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>image-alt</code></td><td>1.1.1 Non-text Content</td><td>Critical</td><td class='r'>3</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>2</td><td><code>button-name</code></td><td>4.1.2 Name, Role, Value</td><td>Critical</td><td class='r'>2</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>3</td><td><code>meta-viewport</code></td><td>1.4.4 Resize Text</td><td>Critical</td><td class='r'>1</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>4</td><td><code>color-contrast</code></td><td>1.4.3 Contrast (Minimum)</td><td>Serious</td><td class='r'>5</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>5</td><td><code>link-name</code></td><td>2.4.4 Link Purpose (In Context)</td><td>Serious</td><td class='r'>2</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>6</td><td><code>target-size</code></td><td>2.5.8 Target Size (Minimum)</td><td>Serious</td><td class='r'>4</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>7</td><td><code>document-title</code></td><td>2.4.2 Page Titled</td><td>Serious</td><td class='r'>1</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>8</td><td><code>html-has-lang</code></td><td>3.1.1 Language of Page</td><td>Serious</td><td class='r'>1</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>9</td><td><code>placeholder-only-label</code></td><td>3.3.2 Labels or Instructions</td><td>Serious</td><td class='r'>4</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>10</td><td><code>focus-visible</code></td><td>2.4.7 Focus Visible</td><td>Serious</td><td class='r'>1</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>11</td><td><code>line-height</code></td><td>1.4.12 Text Spacing</td><td>Moderate</td><td class='r'>3</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>12</td><td><code>page-has-heading-one</code></td><td>Best practice</td><td>Moderate</td><td class='r'>1</td><td class='r'>0</td><td>Resolved</td></tr>
+<tr><td>13</td><td><code>duplicate-id</code></td><td>Best practice</td><td>Minor</td><td class='r'>2</td><td class='r'>0</td><td>Resolved</td></tr>
+</tbody></table>
+<p class="small" style="margin-top:4px">Before and After give the number of elements that failed each rule. Impact follows the axe-core classification.</p>
+
+<h2>6. Remediation detail</h2>
+<p>One changed element is shown for each of five rules. The full list is in Appendix A.</p>
+<div class="item"><div class="t">6.1 <code>image-alt</code> <span>(WCAG 1.1.1 Non-text Content)</span></div>
+<p style="margin:1px 0 2px">Images had no text alternative. Assistive technology cannot convey their purpose.</p>
+<div class="cmp"><div><b>Before</b><pre>&lt;img src="team.jpg"&gt;</pre></div><div><b>After</b><pre>&lt;img src="team.jpg" alt="Our team at work"&gt;</pre></div></div></div>
+<div class="item"><div class="t">6.2 <code>button-name</code> <span>(WCAG 4.1.2 Name, Role, Value)</span></div>
+<p style="margin:1px 0 2px">An icon-only button had no accessible name and was announced only as “button”.</p>
+<div class="cmp"><div><b>Before</b><pre>&lt;button class="menu"&gt;&lt;/button&gt;</pre></div><div><b>After</b><pre>&lt;button class="menu" aria-label="Open menu"&gt;&lt;/button&gt;</pre></div></div></div>
+<div class="item"><div class="t">6.3 <code>color-contrast</code> <span>(WCAG 1.4.3 Contrast (Minimum))</span></div>
+<p style="margin:1px 0 2px">Text contrast was 1.9:1. The minimum for normal text is 4.5:1.</p>
+<div class="cmp"><div><b>Before</b><pre>color: #B6BCC8; background: #FFFFFF;  /* 1.9:1 */</pre></div><div><b>After</b><pre>color: #374151; background: #FFFFFF;  /* 10.3:1 */</pre></div></div></div>
+<div class="item"><div class="t">6.4 <code>target-size</code> <span>(WCAG 2.5.8 Target Size (Minimum))</span></div>
+<p style="margin:1px 0 2px">A button measured 20 px in height. The minimum target size is 24 px; 44 px is applied.</p>
+<div class="cmp"><div><b>Before</b><pre>.btn { height: 20px; }</pre></div><div><b>After</b><pre>.btn { min-height: 44px; }</pre></div></div></div>
+<div class="item"><div class="t">6.5 <code>html-has-lang</code> <span>(WCAG 3.1.1 Language of Page)</span></div>
+<p style="margin:1px 0 2px">The page did not declare its language, so screen readers may apply the wrong pronunciation.</p>
+<div class="cmp"><div><b>Before</b><pre>&lt;html&gt;</pre></div><div><b>After</b><pre>&lt;html lang="en"&gt;</pre></div></div></div>
+
+<h2>7. Theme validation</h2>
+<table class="grid sans">
+<thead><tr><th>Check</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td>Theme files complete</td><td>Passed</td></tr>
+<tr><td>theme.json valid</td><td>Passed</td></tr>
+<tr><td>Templates and parts parse</td><td>Passed</td></tr>
+<tr><td>Block markup valid</td><td>Passed</td></tr>
+<tr><td>Palette contrast (text on background)</td><td>Passed</td></tr>
+<tr><td>Loads in WordPress Playground</td><td>Not run</td></tr>
+<tr><td>Visual comparison in Playground</td><td>Not run</td></tr>
+</tbody></table>
+<p class="small" style="margin-top:4px">5 of 7 checks passed and 2 were not run. 7 page sections were detected. Primary colour: #1A4A8A.</p>
+
+<h2>8. Limitations and recommended actions</h2>
+<p>Automated testing detects only a portion of possible accessibility barriers. A score of 100 indicates that no automated failures remain; it does not establish conformance with WCAG 2.2. The following actions are recommended before any statement of conformance is made:</p>
+<ol>
+<li>Test keyboard operation and focus order on all pages.</li>
+<li>Test with a screen reader and review the wording of text alternatives.</li>
+<li>Provide captions and transcripts for audio and video content.</li>
+<li>Repeat the assessment after every content change.</li>
+</ol>
+
+<h2>9. References</h2>
+<ol>
+<li>W3C. Web Content Accessibility Guidelines (WCAG) 2.2. https://www.w3.org/TR/WCAG22/</li>
+<li>W3C. WCAG Evaluation Methodology (WCAG-EM) 2.0. https://www.w3.org/TR/wcag-em-2/</li>
+<li>W3C. Template for Accessibility Evaluation Reports. https://www.w3.org/WAI/test-evaluate/report-template/</li>
+<li>Deque Systems. axe-core. https://github.com/dequelabs/axe-core</li>
+</ol>
+
+<div class="pb"></div>
+<h2 style="margin-top:0">Appendix A. Changes applied</h2>
+<table class="grid sans">
+<thead><tr><th>No.</th><th>File</th><th>Rule</th><th>Change applied</th></tr></thead>
+<tbody>
+<tr><td>1</td><td><code>index.html</code></td><td><code>image-alt</code></td><td>Added alt text to 3 images</td></tr>
+<tr><td>2</td><td><code>index.html</code></td><td><code>button-name</code></td><td>Added aria-label to 2 icon buttons</td></tr>
+<tr><td>3</td><td><code>index.html</code></td><td><code>meta-viewport</code></td><td>Removed the setting that blocked zoom</td></tr>
+<tr><td>4</td><td><code>style.css</code></td><td><code>color-contrast</code></td><td>Darkened text colour on 5 elements</td></tr>
+<tr><td>5</td><td><code>index.html</code></td><td><code>link-name</code></td><td>Added descriptive names to 2 links</td></tr>
+<tr><td>6</td><td><code>style.css</code></td><td><code>target-size</code></td><td>Raised the minimum height of 4 buttons to 44 px</td></tr>
+<tr><td>7</td><td><code>index.html</code></td><td><code>document-title</code></td><td>Added a page title</td></tr>
+<tr><td>8</td><td><code>index.html</code></td><td><code>html-has-lang</code></td><td>Added lang="en" to the html element</td></tr>
+<tr><td>9</td><td><code>index.html</code></td><td><code>placeholder-only-label</code></td><td>Added visible labels to 4 form fields</td></tr>
+<tr><td>10</td><td><code>style.css</code></td><td><code>focus-visible</code></td><td>Added a visible focus outline</td></tr>
+<tr><td>11</td><td><code>style.css</code></td><td><code>line-height</code></td><td>Set line height to at least 1.5 on body text</td></tr>
+<tr><td>12</td><td><code>index.html</code></td><td><code>page-has-heading-one</code></td><td>Changed the main title to an h1 element</td></tr>
+<tr><td>13</td><td><code>index.html</code></td><td><code>duplicate-id</code></td><td>Made 2 repeated id values unique</td></tr>
+</tbody></table>
+<p class="small" style="margin-top:4px">The original files were not modified. All changes were made to a copy, delivered as the fixed-site archive.</p>
+
+</body></html>
