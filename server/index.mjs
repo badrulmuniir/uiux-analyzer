@@ -172,7 +172,7 @@ const app = express();
 app.disable("x-powered-by");
 app.use((req, res, next) => {
   if (req.headers.origin === ORIGIN) {
-    res.set({ "Access-Control-Allow-Origin": ORIGIN, Vary: "Origin", "Access-Control-Allow-Methods": "GET,POST,OPTIONS", "Access-Control-Allow-Headers": "Content-Type" });
+    res.set({ "Access-Control-Allow-Origin": ORIGIN, Vary: "Origin", "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS", "Access-Control-Allow-Headers": "Content-Type" });
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
@@ -215,6 +215,37 @@ app.get("/api/jobs", (req, res) => {
   }
   out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   res.json(out);
+});
+
+// Read-only server settings for the Settings page. Never includes the key itself.
+app.get("/api/settings", (req, res) => {
+  res.json({
+    fixAgents: fixEnabled(),
+    aiKeyConfigured: keyConfigured(),
+    uploadLimitBytes: MAX_ZIP,
+    queue: { concurrency: 1, running: current !== null, waiting: queue.length },
+    resultsKeptHours: MAX_AGE_MS / 3600000,
+  });
+});
+
+// Delete every finished job. Localhost only (loopback peer and, when the browser sends one, the app's own origin).
+// A queued or running job is never deleted.
+const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
+app.delete("/api/jobs", (req, res) => {
+  const origin = req.headers.origin;
+  if (!LOOPBACK.has(req.socket.remoteAddress) || (origin && origin !== ORIGIN)) throw new HttpError(403, "Deleting jobs is only allowed from localhost");
+  let deleted = 0, kept = 0;
+  for (const d of fs.readdirSync(JOBS, { withFileTypes: true })) {
+    if (!d.isDirectory() || !ID_RE.test(d.name)) continue;
+    const dir = path.join(JOBS, d.name);
+    if (!fs.existsSync(path.join(dir, "meta.json"))) continue; // not a server job (e.g. a manual test run)
+    const st = readJson(path.join(dir, "status.json"));
+    if (d.name === current || queue.includes(d.name) || (st && ACTIVE.has(st.state))) { kept++; continue; }
+    fs.rmSync(dir, { recursive: true, force: true });
+    deleted++;
+  }
+  console.log(`delete all jobs: removed ${deleted}, kept ${kept} active`);
+  res.json({ deleted, kept });
 });
 
 app.get("/api/jobs/:id", (req, res) => res.json(readJob(req.params.id)));

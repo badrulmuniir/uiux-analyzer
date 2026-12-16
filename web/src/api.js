@@ -33,3 +33,5 @@ export function createJob(file, entry) {
 }
 export const previewUrl = (id, name) => `/api/jobs/${id}/preview/${name}`;
 export const downloadUrl = (id, what) => `/api/jobs/${id}/download/${what}`;
+export const getSettings = (signal) => request("/api/settings", { signal });
+export const deleteAllJobs = () => request("/api/jobs", { method: "DELETE" });
