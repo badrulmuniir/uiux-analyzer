@@ -9,6 +9,7 @@ import path from "node:path";
 import { spawn } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { fileURLToPath } from "node:url";
+import { buildReportPdf, reportNumber } from "./report.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const JOBS = path.join(ROOT, "jobs");
@@ -249,6 +250,27 @@ app.delete("/api/jobs", (req, res) => {
 });
 
 app.get("/api/jobs/:id", (req, res) => res.json(readJob(req.params.id)));
+
+// Accessibility report (PDF), built from the job's own result.json. Cached in the job folder once built.
+const reportBuilds = new Map();
+app.get("/api/jobs/:id/download/report", async (req, res) => {
+  const { id } = req.params;
+  const { meta, status, result } = readJob(id);
+  if (status?.state !== "done" || !result) throw new HttpError(409, `The job is not done yet (state: ${status?.state ?? "unknown"})`);
+  const dir = jobDir(id);
+  const file = path.join(dir, "report.pdf");
+  if (!fs.existsSync(file)) {
+    if (!reportBuilds.has(id)) {
+      const p = buildReportPdf({ id, meta, status, result, jobDir: dir })
+        .then((pdf) => fs.writeFileSync(file, pdf))
+        .finally(() => reportBuilds.delete(id));
+      reportBuilds.set(id, p);
+    }
+    try { await reportBuilds.get(id); }
+    catch (e) { console.error(`report for job ${id} failed:`, e); throw new HttpError(500, "Could not create the report"); }
+  }
+  res.download(file, `arcwise-report-${reportNumber(id, meta.createdAt)}.pdf`);
+});
 
 const DOWNLOADS = { theme: ["generated/adaptive-demo.zip", "theme.zip"], "fixed-site": ["fixed-site.zip", "fixed-site.zip"] };
 app.get("/api/jobs/:id/download/:what", (req, res) => {

@@ -458,6 +458,7 @@ if (JOB) {
     issuesFixed: fixedIds,
     issuesRemaining: remainingIds,
     issues: issuesDetail,
+    fixModel: SKIP_FIX ? null : process.env.MODEL || "claude-sonnet-5-5", // same expression as improver.mjs
     themeZip: themeZipPath ? rel(themeZipPath) : null,
     fixedSiteZip: fixedZipPath ? rel(fixedZipPath) : null,
     fixedSiteIsOriginal: !source.fixed, // true when no accepted fix exists, so the zip is the uploaded site

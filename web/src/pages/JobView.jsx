@@ -167,12 +167,12 @@ function Done({ id, job, problem }) {
   const [broken, setBroken] = useState({});
   const tabRefs = useRef([]);
 
-  const hasAfter = !!r && !r.fixSkipped && r.scoreAfter != null && !broken["after.png"];
+  const hasAfter = !!r && r.fixAccepted === true && (r.issuesFound ?? 0) > 0 && !broken["after.png"];
   const tabs = TABS.filter(([k]) => k !== "after" || hasAfter);
 
   if (!r) return <main id="main" className="page"><p className="err" role="alert">The job finished but has no result file.</p></main>;
 
-  const fixApplied = !r.fixSkipped && r.scoreAfter != null;
+  const fixApplied = r.fixAccepted === true && r.scoreAfter != null && (r.issuesFound ?? 0) > 0;
   const fixedN = (r.issuesFixed || []).length;
   const remainingN = (r.issuesRemaining || []).length;
   const found = r.issuesFound ?? fixedN + remainingN;
@@ -221,8 +221,8 @@ function Done({ id, job, problem }) {
               </>
             ) : (
               <>
-                <div className="h">No fix was applied</div>
-                <p>{r.fixSkipped
+                <div className="h">{r.fixAccepted === true && r.issuesFound === 0 ? "No problems found" : "No fix was applied"}</div>
+                <p>{r.fixAccepted === true && r.issuesFound === 0 ? "Nothing needed fixing. The theme was built from your original pages." : r.fixSkipped
                   ? "The fix step was skipped for this job. The score is the original site and the theme was built from your original pages."
                   : `No acceptable fix was found${attempts ? ` after ${attempts} attempt${attempts === 1 ? "" : "s"}` : ""}. The theme was built from your original pages.`}</p>
               </>
