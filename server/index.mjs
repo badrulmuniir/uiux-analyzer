@@ -1,5 +1,6 @@
 // Web API: upload a site zip, run the pipeline (e2e.mjs --workdir) per job, one job at a time.
 // Start: npm run server   (port 3001).  SKIP_FIX=1 npm run server  -> free testing, no API calls.
+import "dotenv/config"; // .env: ANTHROPIC_API_KEY (never logged, never sent to the browser)
 import express from "express";
 import multer from "multer";
 import AdmZip from "adm-zip";
@@ -19,6 +20,8 @@ const MAX_UNPACKED = 300 * 1024 * 1024; // zip-bomb guard
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const ID_RE = /^[a-z0-9]{10}$/;
 const ACTIVE = new Set(["queued", "running"]);
+const fixEnabled = () => process.env.SKIP_FIX !== "1";
+const keyConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
 
 fs.mkdirSync(JOBS, { recursive: true });
 
@@ -95,9 +98,12 @@ function runJob(id) {
       resolve();
     };
     try {
+      if (fixEnabled() && !keyConfigured()) {
+        throw new Error("ANTHROPIC_API_KEY is not set. Add it to .env, or start the server with SKIP_FIX=1 to analyze without AI fixes.");
+      }
       const meta = readJson(path.join(dir, "meta.json"));
       const args = ["e2e.mjs", "--workdir", dir, "--input", path.join(dir, "upload", ...meta.entry.split("/"))];
-      if (process.env.SKIP_FIX === "1") args.push("--skip-fix");
+      if (!fixEnabled()) args.push("--skip-fix");
       setStatus(id, { state: "running", step: 0, stepName: "starting" });
       const log = fs.createWriteStream(path.join(dir, "server.log"));
       const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
@@ -274,4 +280,7 @@ recoverJobs();
 cleanup();
 setInterval(cleanup, 60 * 60 * 1000).unref();
 
+if (fixEnabled() && !keyConfigured()) {
+  console.error("WARNING: fix agents are ON but ANTHROPIC_API_KEY is not set. Jobs will fail until you add it to .env or start with SKIP_FIX=1.");
+}
 app.listen(PORT, () => console.log(`Accessibility API on http://localhost:${PORT}  (jobs in ${JOBS}${process.env.SKIP_FIX === "1" ? ", SKIP_FIX=1: no fix agents" : ""})`));
