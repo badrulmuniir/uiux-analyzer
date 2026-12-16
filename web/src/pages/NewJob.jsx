@@ -45,7 +45,7 @@ export default function NewJob() {
   }
 
   return (
-    <main id="main" className="new">
+    <main id="main" className="page new">
       <img src="/logo-pink.png" alt="" />
       <h1 className="h">Upload a site to begin</h1>
       <p>A static WordPress export as a .zip. Your original is never changed.</p>
@@ -59,7 +59,7 @@ export default function NewJob() {
           <strong>Drop your .zip here</strong>
           <small>With index.html, CSS and images. Up to 50 MB.</small>
           <input ref={inputRef} id={`${uid}zip`} className="sr" type="file" accept=".zip,application/zip" onChange={(e) => pick(e.target.files?.[0])} aria-describedby={error ? `${uid}err` : undefined} />
-          <label htmlFor={`${uid}zip`} className="btn" style={{ cursor: "pointer" }}>{file ? "Choose a different file" : "Choose a file"}</label>
+          <label htmlFor={`${uid}zip`} className="btn">{file ? "Choose a different file" : "Choose a file"}</label>
           {file && <div className="picked" aria-live="polite">{file.name} ({(file.size / 1048576).toFixed(1)} MB)</div>}
         </div>
         {error && <p className="err" id={`${uid}err`} role="alert">{error}</p>}
@@ -71,7 +71,7 @@ export default function NewJob() {
               {htmlFiles.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
-          <button type="submit" className="btn btn-w" style={{ minHeight: 48, padding: "0 28px" }} aria-busy={busy}>
+          <button type="submit" className="pinkb" aria-busy={busy}>
             {busy ? "Uploading…" : "Analyze and improve"}
           </button>
         </div>

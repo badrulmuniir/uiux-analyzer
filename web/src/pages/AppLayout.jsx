@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet } from "react-router-dom";
 import { listJobs } from "../api.js";
-import { jobMeta, timeAgo } from "../util.js";
+import { timeAgo } from "../util.js";
+import { PlusIcon, SidebarIcon } from "../icons.jsx";
 
 export default function AppLayout() {
-  const navigate = useNavigate();
   const [jobs, setJobs] = useState(null); // null = loading
   const [offline, setOffline] = useState(false);
+  const [sideOpen, setSideOpen] = useState(true);
 
   const refresh = useCallback(async (signal) => {
     try {
@@ -25,37 +26,48 @@ export default function AppLayout() {
     return () => { ctl.abort(); clearInterval(t); };
   }, [refresh]);
 
+  const label = sideOpen ? "Close sidebar" : "Open sidebar";
+  const toggle = (
+    <button type="button" className="iconb" onClick={() => setSideOpen((o) => !o)} aria-expanded={sideOpen} aria-controls="sidebar" aria-label={label} title={label}>
+      <SidebarIcon />
+    </button>
+  );
+
   return (
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
-      <aside className="side" aria-label="Jobs">
-        <Link to="/" className="brand h" aria-label="ArcWise home">
-          <img src="/logo-pink.png" alt="" /><span className="wordmark">ArcWise</span>
-        </Link>
-        <div className="side-head">
-          <span>JOBS</span>
-          <button type="button" className="btn btn-w" onClick={() => navigate("/app")}>+ New</button>
+      {!sideOpen && <div className="rail">{toggle}</div>}
+      <aside id="sidebar" className="side" aria-label="Sidebar" hidden={!sideOpen}>
+        <div className="side-top">
+          <Link to="/" className="brand h" aria-label="ArcWise home">
+            <img src="/logo-pink.png" alt="" /><span className="wordmark">ArcWise</span>
+          </Link>
+          {sideOpen && toggle}
         </div>
-        <nav className="jobs" aria-label="Your jobs">
+        <div className="side-group">
+          <span className="side-label" id="jobs-label">JOBS</span>
+          <NavLink to="/app" end className="newb"><PlusIcon />New job</NavLink>
+        </div>
+        <nav className="jobs" aria-labelledby="jobs-label">
           {offline && <p className="side-empty" role="alert">Could not reach the server on port 3001.</p>}
-          {!offline && jobs && jobs.length === 0 && <p className="side-empty">No jobs yet. Upload a site to start.</p>}
+          {!offline && jobs && jobs.length === 0 && <p className="side-empty">No jobs yet.</p>}
           {jobs && jobs.length > 0 && (
             <ul>
-              {jobs.map((j) => {
-                const m = jobMeta(j);
-                return (
-                  <li key={j.id}>
-                    <NavLink to={`/app/${j.id}`} className="side-row">
-                      <span className="n"><span>{j.name}</span><span className={`m m-${m.tone}`}>{m.text}</span></span>
-                      <span className="w">{timeAgo(j.createdAt)}</span>
-                    </NavLink>
-                  </li>
-                );
-              })}
+              {jobs.map((j) => (
+                <li key={j.id}>
+                  <NavLink to={`/app/${j.id}`} className="side-row">
+                    <span className="n">{j.name}</span>
+                    <span className="w">{timeAgo(j.createdAt)}</span>
+                  </NavLink>
+                </li>
+              ))}
             </ul>
           )}
         </nav>
-        <div className="guest"><span aria-hidden="true">G</span>Guest session</div>
+        <div className="side-foot">
+          <NavLink to="/app/settings" className="side-row">Settings</NavLink>
+          <div className="guest"><span aria-hidden="true">G</span>Guest session</div>
+        </div>
       </aside>
       <div className="content">
         <Outlet context={{ refresh }} />
