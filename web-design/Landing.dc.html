@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Landing: what the system does</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Source+Serif+4:ital,wght@0,400;0,600;1,400&amp;family=Fraunces:ital,wght@1,300&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1F1E1D;--panel:#262624;--panel2:#2E2D2B;--line:#3A3936;--line2:#4C4B47;--text:#F5F3EF;--muted:#ADAAA3;--accent:#EC4899;--accent-bg:#3A1228;--ok:#4ADE80;--warn:#FBBF24;--bad:#F87171}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 32px;box-sizing:border-box}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;border-radius:999px;font:600 15px Inter,sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--line2);color:var(--text);background:transparent}
+.btn-w{background:#FFFFFF;color:#09090C;border-color:#FFFFFF}
+.h{font-family:'Source Serif 4',Georgia,serif;font-weight:400;letter-spacing:-0.02em;margin:0}
+.wordmark{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:300;letter-spacing:-0.01em}
+.win{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden;box-sizing:border-box}
+.bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.dot{width:10px;height:10px;border-radius:99px;background:var(--line2)}
+.feat{display:flex;flex-wrap:wrap;align-items:center;gap:56px;padding:64px 0}
+.feat-t{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.feat-m{flex:1.2 1 440px;min-width:0}
+.li{display:flex;align-items:center;gap:10px;color:var(--text);font-size:15px;min-height:28px}
+.li i{width:8px;height:8px;border-radius:3px;background:var(--accent);flex:none}
+.more{color:var(--text);font-weight:600;font-size:15px;text-decoration:none;display:inline-flex;align-items:center;min-height:44px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:13px}
+.tag{font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;flex:none}
+.stage{flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:10px}
+.stage-h{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.04em}
+.sc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:12px;color:var(--muted);line-height:1.4}
+.sc b{display:block;color:var(--text);font-size:13px;margin-bottom:3px}
+</style>
+</helmet>
+<div style="min-height:3300px;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif">
+
+<header style="position:sticky;top:0;z-index:5;background:rgba(31,30,29,0.92);border-bottom:1px solid var(--line)">
+<div class="wrap" style="display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;flex-wrap:wrap">
+<a href="Main.dc.html" style="display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:17px;min-height:44px" class="h">
+<span style="width:30px;height:30px;border-radius:9px;background:var(--accent);display:flex;align-items:center;justify-content:center"><img src="/_blob/cb4f1064debfb5065016bc8c19813889" alt="" style="width:20px;height:20px;object-fit:contain;opacity:0.8"></span><span class="wordmark" style="font-size:22px">ArcWise</span></a>
+<nav style="display:flex;align-items:center;gap:22px;font-size:14px;font-weight:500;flex-wrap:wrap">
+<a href="#features" style="text-decoration:none;color:var(--muted);min-height:44px;display:inline-flex;align-items:center">Features</a>
+<a href="#pipeline" style="text-decoration:none;color:var(--muted);min-height:44px;display:inline-flex;align-items:center">Pipeline</a>
+<a href="#faq" style="text-decoration:none;color:var(--muted);min-height:44px;display:inline-flex;align-items:center">FAQ</a>
+<a href="System.dc.html" class="btn btn-w">Open app</a>
+</nav>
+</div>
+</header>
+
+<section class="wrap" style="padding-top:96px;padding-bottom:48px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px">
+<h1 class="h" style="font-size:60px;line-height:1.05;max-width:860px">Fix accessibility.<br>Get a modern theme.</h1>
+<p style="margin:0;font-size:19px;line-height:1.55;color:var(--muted);max-width:620px">Upload a static WordPress export. AI agents find the problems, repair them, verify every fix, then build a block theme from your own brand colour.</p>
+<div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px">
+<a href="System.dc.html" class="btn btn-w" style="min-height:52px;padding:0 30px;font-size:16px">Open app</a>
+<a href="#pipeline" class="btn" style="min-height:52px;padding:0 30px;font-size:16px">See how it works</a>
+</div>
+</section>
+
+<section class="wrap" style="padding-bottom:24px">
+<div class="win">
+<div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:10px;font-size:12px;color:var(--muted)">improver.app</span></div>
+<div style="display:flex;min-height:380px">
+<div style="width:210px;flex:none;border-right:1px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:8px;font-size:13px">
+<div style="color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em">JOBS</div>
+<div style="padding:9px 10px;border-radius:10px;background:var(--panel2);font-weight:500">demo-site.zip<div style="color:var(--ok);font-size:11px;margin-top:2px">19 to 100</div></div>
+<div style="padding:9px 10px;color:var(--muted)">school-portal.zip</div>
+<div style="padding:9px 10px;color:var(--muted)">cafe-menu.zip</div>
+</div>
+<div style="flex:1;min-width:0;padding:24px 28px;display:flex;flex-direction:column;gap:16px">
+<div style="align-self:flex-end;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:11px 16px;font-size:14px">Improve demo-site.zip and build a theme.</div>
+<div class="win" style="background:var(--panel2);padding:16px;display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600"><span>Task list</span><span style="color:var(--muted)">5 / 7</span></div>
+<div style="height:6px;border-radius:99px;background:var(--line)"><div style="width:71%;height:100%;border-radius:99px;background:var(--accent)"></div></div>
+<div style="font-size:13px;display:flex;flex-direction:column;gap:8px;color:var(--muted)">
+<span><span style="color:var(--ok)">✓</span>&nbsp; Analyze: 13 issues found</span>
+<span><span style="color:var(--ok)">✓</span>&nbsp; Fix and validate: accepted on attempt 1</span>
+<span style="color:var(--text)"><span style="color:var(--accent)">●</span>&nbsp; Generate WordPress theme</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+
+<section id="features" class="wrap">
+
+<div class="feat">
+<div class="feat-t">
+<h2 class="h" style="font-size:36px;line-height:1.15">Find every issue<br>before users do</h2>
+<p style="margin:0;color:var(--muted);font-size:17px;line-height:1.6">A real browser opens your page and runs 17 checks: 12 from axe-core and 5 of our own.</p>
+<div><div class="li"><i></i>Image descriptions and link names</div><div class="li"><i></i>Colour contrast and tap size</div><div class="li"><i></i>Headings, labels and focus outlines</div></div>
+<a href="System.dc.html" class="more">Analyze a site ›</a>
+</div>
+<div class="feat-m"><div class="win" style="padding:20px;display:flex;flex-direction:column;gap:10px">
+<div style="display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px"><span style="font-size:13px;color:var(--muted)">Accessibility score</span><span class="h" style="font-size:40px">19</span></div>
+<div class="row"><span>image-alt</span><span class="tag" style="background:#3A1A1D;color:var(--bad)">critical</span></div>
+<div class="row"><span>button-name</span><span class="tag" style="background:#3A1A1D;color:var(--bad)">critical</span></div>
+<div class="row"><span>color-contrast</span><span class="tag" style="background:#3A2C12;color:var(--warn)">serious</span></div>
+<div class="row"><span>document-title</span><span class="tag" style="background:var(--accent-bg);color:var(--accent)">moderate</span></div>
+</div></div>
+</div>
+
+<div class="feat" style="flex-direction:row-reverse">
+<div class="feat-t">
+<h2 class="h" style="font-size:36px;line-height:1.15">Fix with AI,<br>then prove it worked</h2>
+<p style="margin:0;color:var(--muted);font-size:17px;line-height:1.6">Edits go to a copy of your site. A fix is kept only if the score goes up and nothing critical appears.</p>
+<div><div class="li"><i></i>HTML pass, then CSS pass</div><div class="li"><i></i>Re-scored on every attempt</div><div class="li"><i></i>Up to 3 retries with the reason</div></div>
+<a href="#pipeline" class="more">See the loop ›</a>
+</div>
+<div class="feat-m"><div class="win" style="padding:20px;display:flex;flex-direction:column;gap:12px">
+<div class="row"><span>Pass 1 · HTML</span><span style="color:var(--muted)">6 edits</span></div>
+<div class="row"><span>Pass 2 · CSS</span><span style="color:var(--muted)">7 edits</span></div>
+<div class="row"><span>Re-score the copy</span><span style="color:var(--muted)">19 to 100</span></div>
+<div class="row" style="border-color:var(--ok)"><span>No new critical issue</span><span class="tag" style="background:#10301D;color:var(--ok)">Accepted</span></div>
+</div></div>
+</div>
+
+<div class="feat">
+<div class="feat-t">
+<h2 class="h" style="font-size:36px;line-height:1.15">A theme built from<br>your own site</h2>
+<p style="margin:0;color:var(--muted);font-size:17px;line-height:1.6">The builder reads your page structure and brand colour, then generates a WordPress block theme. Sections you do not have are not added.</p>
+<div><div class="li"><i></i>Header, hero, cards, form, footer</div><div class="li"><i></i>Your brand colour, contrast-checked</div><div class="li"><i></i>Download as a .zip</div></div>
+<a href="System.dc.html" class="more">Build a theme ›</a>
+</div>
+<div class="feat-m"><div class="win">
+<div class="bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span><span style="margin-left:10px;font-size:12px;color:var(--muted)">Theme preview</span></div>
+<div style="background:#FFFFFF;color:#0F172A;padding:0">
+<div style="display:flex;justify-content:space-between;padding:12px 20px;font-size:12px;border-bottom:1px solid #E2E8F0"><b>Tech Solutions</b><span style="color:#475569">Home · Services · Contact</span></div>
+<div style="background:#EEF4FC;padding:30px 20px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:10px"><div style="font-size:28px;line-height:1.1;font-weight:500">Welcome to<br>Tech Solutions</div><div style="padding:8px 20px;border:2px solid #1A4A8A;border-radius:99px;color:#1A4A8A;font-weight:600;font-size:12px">Contact us</div></div>
+<div style="display:flex;gap:10px;padding:18px 20px"><div style="flex:1;border:1px solid #E2E8F0;border-radius:10px;padding:12px;font-size:12px;font-weight:600"><div style="width:26px;height:26px;border-radius:8px;background:#1A4A8A;margin-bottom:8px"></div>Web</div><div style="flex:1;border:1px solid #E2E8F0;border-radius:10px;padding:12px;font-size:12px;font-weight:600"><div style="width:26px;height:26px;border-radius:8px;background:#1A4A8A;margin-bottom:8px"></div>Mobile</div><div style="flex:1;border:1px solid #E2E8F0;border-radius:10px;padding:12px;font-size:12px;font-weight:600"><div style="width:26px;height:26px;border-radius:8px;background:#1A4A8A;margin-bottom:8px"></div>Cloud</div></div>
+</div>
+</div></div>
+</div>
+
+</section>
+
+<section id="pipeline" class="wrap" style="padding-top:48px;padding-bottom:64px;display:flex;flex-direction:column;gap:20px">
+<h2 class="h" style="font-size:38px;line-height:1.15;text-align:center">The pipeline, start to finish</h2>
+<p style="margin:0 auto 20px;color:var(--muted);font-size:17px;line-height:1.6;text-align:center;max-width:660px">Seven steps in one flow. Only the fix step uses AI. Everything else is rule-based and repeatable.</p>
+<div class="win" style="padding:24px;display:flex;gap:12px;overflow:hidden">
+<div class="stage"><div class="stage-h">01 UPLOAD</div><div class="sc"><b>Zip</b>Static export of the site</div></div>
+<div class="stage"><div class="stage-h">02 ANALYZE</div><div class="sc"><b>17 checks</b>Playwright and axe-core</div></div>
+<div class="stage"><div class="stage-h">03 SCORE</div><div class="sc"><b>0 to 100</b>Weighted by severity</div></div>
+<div style="flex:2 1 0;min-width:0;display:flex;gap:12px;background:var(--accent-bg);border:1px solid var(--accent);border-radius:16px;padding:12px;margin:-12px 0">
+<div class="stage"><div class="stage-h" style="color:var(--accent)">04 FIX</div><div class="sc" style="border-color:var(--accent)"><b>AI improver</b>HTML then CSS edits</div></div>
+<div class="stage"><div class="stage-h" style="color:var(--accent)">05 VALIDATE</div><div class="sc" style="border-color:var(--accent)"><b>Re-score</b>Retry up to 3 times</div></div>
+</div>
+<div class="stage"><div class="stage-h">06 THEME</div><div class="sc"><b>Block theme</b>Your structure and colour</div></div>
+<div class="stage"><div class="stage-h">07 CHECK</div><div class="sc"><b>7 checks</b>Structure, JSON, contrast</div></div>
+</div>
+</section>
+
+<section id="faq" class="wrap" style="padding-bottom:48px;display:flex;flex-wrap:wrap;gap:20px">
+<div class="win" style="flex:1 1 300px;padding:26px;display:flex;flex-direction:column;gap:8px"><h3 class="h" style="font-size:20px">Is my site changed?</h3><p style="margin:0;color:var(--muted);line-height:1.6">No. Fixes happen on a copy. Your original stays as uploaded.</p></div>
+<div class="win" style="flex:1 1 300px;padding:26px;display:flex;flex-direction:column;gap:8px"><h3 class="h" style="font-size:20px">What do I get?</h3><p style="margin:0;color:var(--muted);line-height:1.6">A fixed copy of your site, before and after scores, and a WordPress theme (.zip).</p></div>
+
+</section>
+
+<section class="wrap" style="padding-bottom:56px">
+<div class="win" style="padding:56px 32px;display:flex;flex-direction:column;align-items:center;gap:20px;text-align:center;background:var(--panel2)">
+<h2 class="h" style="font-size:38px;line-height:1.15">Try it on your own site</h2>
+<a href="System.dc.html" class="btn btn-w" style="min-height:52px;padding:0 32px;font-size:16px">Open app</a>
+</div>
+</section>
+
+
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":3300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
