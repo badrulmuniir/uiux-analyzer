@@ -5,3 +5,7 @@ candidate/
 previews/
 jobs/
 dist/
+scratch-job/
+templates/react-site/node_modules/
+templates/react-site/dist/
+tests/.out/

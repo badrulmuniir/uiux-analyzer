@@ -25,6 +25,7 @@ import { previewWithContent } from "./content-import.mjs";
 import { serveAll, printRows } from "./serve-all.mjs";
 import { buildStaticPreview } from "./staticpreview.mjs";
 import { parseJobArgs, StatusWriter, writeJsonAtomic, zipFolder } from "./jobkit.mjs";
+import { runReact } from "./lib/agent5/react.mjs";
 
 // Arguments: [folder] [entry]  or a single path to the html file; flag --preset = legacy Agent 5 v1.
 let job;
@@ -36,6 +37,7 @@ try {
 }
 const argv = job.rest;
 const JOB = !!job.workdir; // job mode: everything inside the workdir + status.json/result.json
+const LEGACY_THEME = argv.includes("--legacy-theme"); // the old WordPress theme steps (5-8) are kept in the repo but off by default
 const PRESET = argv.includes("--preset"); // default (no flag) = Agent 5 v2, adaptive
 const SKIP_FIX = argv.includes("--skip-fix");
 const NO_PLAYGROUND = argv.includes("--no-playground") || (JOB && !argv.includes("--playground")); // web jobs do not wait for Playground
@@ -111,6 +113,8 @@ const step = async (n, title, fn, { fatal = false } = {}) => {
     if (fatal) fail(`${title}: ${e.message}`);
   }
 };
+// the old theme steps only run with --legacy-theme (Agent 5 now builds a React site)
+const lstep = (...a) => (LEGACY_THEME ? step(...a) : Promise.resolve());
 const ids = (issues) => [...new Set(issues.map((i) => i.id))];
 const pngSize = (p) => {
   const b = fs.readFileSync(p);
@@ -167,7 +171,7 @@ await step(2, SKIP_FIX ? "analyze (--skip-fix: no fix agents)" : "accessibility 
     s.issues = ev.issues;
     s.scoreBefore = ev.score;
     status.set({ step: 2, scoreBefore: ev.score, issuesFound: ids(ev.issues).length });
-    status.warn("Fix skipped (--skip-fix): the theme is built from the original site");
+    status.warn("Fix skipped (--skip-fix): the React site is built from the original site");
   } else {
     // stream node by node so status.json follows the pipeline (analyze -> fix <-> validate)
     const stream = await pipeline.stream({ dir: folder, entry, candidateDir: CAND }, { streamMode: "updates" });
@@ -234,7 +238,7 @@ await step(2, SKIP_FIX ? "analyze (--skip-fix: no fix agents)" : "accessibility 
   if (!s.accepted) {
     // The agents ran but found no acceptable fix: a legitimate outcome, not a crash. The job carries on with the original.
     fixRejected = true;
-    status.warn("No accessibility fix was accepted; the theme is built from the original site");
+    status.warn("No accessibility fix was accepted; the React site is built from the original site");
     throw new Error("the pipeline did not accept a fix");
   }
   pipelineAccepted = true;
@@ -298,7 +302,7 @@ await step(4, `brand colour from ${source.label}`, async () => {
 });
 
 // 5 structure + theme ----------------------------------------------------------------
-await step(5, PRESET ? `generate theme (preset ${STYLE}, brand colour)` : `generate adaptive theme (structure.mjs + templategen.mjs, brand colour)`, async () => {
+await lstep(5, PRESET ? `generate theme (preset ${STYLE}, brand colour)` : `generate adaptive theme (structure.mjs + templategen.mjs, brand colour)`, async () => {
   status.set({ step: 5 });
   let sectionsNote = "";
   if (PRESET) {
@@ -326,7 +330,7 @@ await step(5, PRESET ? `generate theme (preset ${STYLE}, brand colour)` : `gener
 
 // 6 theme zip (zip first: validation check 1 reads it) -------------------------------------
 let zipPath = path.join(OUT_DIR, `${SLUG}.zip`);
-await step(6, "theme zip", async () => {
+await lstep(6, "theme zip", async () => {
   status.set({ step: 6 });
   if (!themeResult) throw new Error("no theme was generated");
   zipPath = await zipTheme(SLUG, OUT_DIR);
@@ -345,8 +349,36 @@ if (JOB) {
   }, { fatal: true });
 }
 
+// R: Agent 5 = React site (extract -> build -> check). Replaces the WordPress theme steps. ----------------------
+let reactBlock = null;
+let reactZipPath = null;
+{
+  const reactJobDir = JOB ? job.workdir : path.resolve("generated", "react");
+  fs.mkdirSync(PREVIEWS, { recursive: true });
+  await step("R", "React site (extract, build, check)", async () => {
+    const stepNames = { extract: [5, "Extract content"], build: [6, "Build React site"], check: [7, "Check the React site"] };
+    const r = await runReact({
+      fixedDir: source.dir, entry: source.entry, jobDir: reactJobDir, skipAi: SKIP_FIX,
+      previewPath: path.join(PREVIEWS, "react.png"),
+      onStep: (n) => { const [i, name] = stepNames[n]; status.set({ step: i, stepName: name }); console.log(`  ${name}`); },
+    });
+    reactBlock = r.react;
+    const c = r.react.checks;
+    console.log(`  checks: build ${c.build}, accessibility ${c.accessibility} (${r.react.scoreFixedSite} -> ${r.react.scoreReact}), content ${c.content} (${r.react.contentKeptPct}% words kept)`);
+    console.log(`  sections ${JSON.stringify(r.react.sections)}, raw ${r.react.rawCount}, other content ${r.react.otherContentCount}, AI: ${r.react.aiNote}`);
+    if (r.react.stopReason) console.log(`  STOPPED: ${r.react.stopReason}`);
+    reactZipPath = zipFolder(path.join(reactJobDir, "react-site"), path.join(reactJobDir, "react-site.zip"));
+    results.react = `${c.build === "pass" ? "built" : "BUILD FAILED"}, accessibility ${c.accessibility}, content ${c.content}`;
+    if (JOB) {
+      if (c.build !== "pass") throw new Error(r.react.stopReason || "The React site did not build");
+      if (c.accessibility !== "pass") status.warn("React site: accessibility score is below the fixed site or a new critical issue appeared");
+      if (c.content !== "pass") status.warn(`React site: content check failed${r.react.stopReason ? ` (${r.react.stopReason})` : ""}`);
+    }
+  }, { fatal: true });
+}
+
 // 6b: self-contained static preview (no WordPress needed) ----------------------------
-await step("6b", "static HTML preview (no WordPress)", async () => {
+await lstep("6b", "static HTML preview (no WordPress)", async () => {
   if (!themeResult) throw new Error("no theme was generated");
   const r = buildStaticPreview(themeResult.dir, path.join(PREVIEWS, `${SLUG}-static.html`));
   staticPreviewPath = r.file;
@@ -356,7 +388,7 @@ await step("6b", "static HTML preview (no WordPress)", async () => {
 if (JOB && failures.at(-1)?.startsWith("step 6b")) status.warn("Static HTML preview could not be created");
 
 // 7 theme checks ---------------------------------------------------------------------------
-await step(7, NO_PLAYGROUND ? "validation (5 static checks; Playground checks skipped)" : "validation (all 7 checks, live WordPress Playground)", async () => {
+await lstep(7, NO_PLAYGROUND ? "validation (5 static checks; Playground checks skipped)" : "validation (all 7 checks, live WordPress Playground)", async () => {
   status.set({ step: 7 });
   if (!themeResult) throw new Error("no theme was generated");
   const stat = await validateStatic(themeResult.dir);
@@ -396,7 +428,7 @@ await step(7, NO_PLAYGROUND ? "validation (5 static checks; Playground checks sk
 });
 
 // 8 content preview (Playground) ---------------------------------------------------------
-await step(8, `content preview from ${source.label}`, async () => {
+await lstep(8, `content preview from ${source.label}`, async () => {
   if (NO_PLAYGROUND) return console.log("  skipped (--no-playground)");
   if (!themeResult) throw new Error("no theme was generated");
   try {
@@ -424,17 +456,18 @@ console.log("\n=== Summary ===");
 row("Agent 5 mode", MODE);
 row("Accessibility fix", results.fix, `original -> ${source.fixed ? "candidate/" : "no fixed output"}`);
 row("Preview", results.preview, source.fixed ? "original + candidate/" : "original");
-row("Brand colour", results.brand, source.label);
-row("Theme generated", results.theme, PRESET ? `preset template, colour from ${source.label}` : `sections + colour from ${source.label}`);
-row("Static preview", results.staticPreview, "generated theme");
-if (NO_PLAYGROUND) console.log("  Skipped (--no-playground): activation, rendered-score, content preview");
-else row("Content preview", results.content, source.label);
-row("Validation", results.validation);
-row("Download ready", results.download);
+if (LEGACY_THEME) row("Brand colour", results.brand, source.label);
+row("React site", results.react, source.label);
+if (LEGACY_THEME) row("Theme generated", results.theme, PRESET ? `preset template, colour from ${source.label}` : `sections + colour from ${source.label}`);
+if (LEGACY_THEME) row("Static preview", results.staticPreview, "generated theme");
+if (LEGACY_THEME && NO_PLAYGROUND) console.log("  Skipped (--no-playground): activation, rendered-score, content preview");
+else if (LEGACY_THEME) row("Content preview", results.content, source.label);
+if (LEGACY_THEME) row("Validation", results.validation);
+if (LEGACY_THEME) row("Download ready", results.download);
 if (!SKIP_FIX && ((!source.fixed && issuesFound !== 0) || !pipelineAccepted)) {
-  console.log("\n  NOTE: the accessibility fixes are NOT reflected in the theme or its preview (see warning above).");
+  console.log("\n  NOTE: the accessibility fixes are NOT reflected in the React site or its preview (see warning above).");
 }
-if (SKIP_FIX) console.log("\n  NOTE: --skip-fix: nothing was fixed; the theme and previews use the original site.");
+if (SKIP_FIX) console.log("\n  NOTE: --skip-fix: nothing was fixed; the React site and previews use the original site.");
 if (failures.length) {
   console.log(`\nFAILED (${failures.length}):`);
   failures.forEach((f) => console.log("  - " + f));
@@ -466,12 +499,14 @@ if (JOB) {
     primaryColour: themeResult?.colors?.primary ?? null,
     sectionsDetected: { count: sections.length, sections },
     themeChecks,
+    react: reactBlock,
+    reactZip: reactZipPath ? rel(reactZipPath) : null,
     staticPreview: staticPreviewPath ? rel(staticPreviewPath) : null,
     warnings: status.s.warnings,
     finishedAt: new Date().toISOString(),
   });
   finished = true;
-  status.set({ step: 7, stepName: "theme-checks" });
+  status.set({ step: 7, stepName: "Check the React site" });
   status.done();
   console.log(`\nJob done. status.json and result.json are in ${job.workdir}`);
   process.exit(0); // job mode never starts the preview servers

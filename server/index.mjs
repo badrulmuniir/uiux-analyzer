@@ -272,26 +272,28 @@ app.get("/api/jobs/:id/download/report", async (req, res) => {
   res.download(file, `arcwise-report-${reportNumber(id, meta.createdAt)}.pdf`);
 });
 
-const DOWNLOADS = { theme: ["generated/adaptive-demo.zip", "theme.zip"], "fixed-site": ["fixed-site.zip", "fixed-site.zip"] };
+const DOWNLOADS = { "react-site": ["react-site.zip", "react-site.zip"], "fixed-site": ["fixed-site.zip", "fixed-site.zip"] };
+const GONE = "The WordPress theme is no longer built. Agent 5 now produces a React site";
 app.get("/api/jobs/:id/download/:what", (req, res) => {
   const { meta, status } = readJob(req.params.id);
+  if (req.params.what === "theme") throw new HttpError(404, `${GONE}: use /download/react-site`);
   const d = Object.hasOwn(DOWNLOADS, req.params.what) ? DOWNLOADS[req.params.what] : null;
-  if (!d) throw new HttpError(404, "Unknown download (use theme or fixed-site)");
+  if (!d) throw new HttpError(404, "Unknown download (use react-site or fixed-site)");
   if (status?.state !== "done") throw new HttpError(409, `The job is not done yet (state: ${status?.state ?? "unknown"})`);
   const file = path.join(jobDir(req.params.id), ...d[0].split("/"));
   if (!fs.existsSync(file)) throw new HttpError(404, "File not found");
   res.download(file, d[1]);
 });
 
-const PREVIEWS = { "before.png": "before.png", "after.png": "after.png", "theme.html": "adaptive-demo-static.html" };
+const PREVIEWS = { "before.png": "before.png", "after.png": "after.png", "react.png": "react.png" };
 app.get("/api/jobs/:id/preview/:name", (req, res) => {
   readJob(req.params.id);
+  if (req.params.name === "theme.html") throw new HttpError(404, `${GONE}: use /preview/react.png`);
   const f = Object.hasOwn(PREVIEWS, req.params.name) ? PREVIEWS[req.params.name] : null;
-  if (!f) throw new HttpError(404, "Unknown preview (use before.png, after.png or theme.html)");
+  if (!f) throw new HttpError(404, "Unknown preview (use before.png, after.png or react.png)");
   const file = path.join(jobDir(req.params.id), "previews", f);
   if (!fs.existsSync(file)) throw new HttpError(404, "Preview not available");
   res.set("X-Content-Type-Options", "nosniff");
-  if (f.endsWith(".html")) res.set("Content-Security-Policy", "sandbox"); // the page is built from the user's own site: no scripts
   res.sendFile(file);
 });
 

@@ -1,0 +1,6 @@
+{
+  "site": { "lang": "en", "title": "", "description": "", "name": "", "brand": "#1e4fa3", "template": "minimal" },
+  "header": { "brand": { "text": "", "href": "index.html" }, "nav": [] },
+  "sections": [],
+  "footer": { "blocks": [] }
+}

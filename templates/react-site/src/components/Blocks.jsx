@@ -1,0 +1,101 @@
+import React from 'react';
+import { useT } from '../theme-context.js';
+
+// html comes from the extractor: only a, strong, em, br etc. No class, style or scripts.
+export function Html({ html, inline }) {
+  return <span dangerouslySetInnerHTML={{ __html: html || '' }} />;
+}
+
+function linkify(html, dark) {
+  return html;
+}
+
+function Cards({ b }) {
+  const T = useT();
+  return (
+    <ul className={T.grid}>
+      {b.items.map((it, i) => {
+        const Tag = `h${Math.min(Math.max(it.level || 3, 2), 6)}`;
+        return (
+          <li key={i} className={T.card}>
+            {it.title && <Tag className={T.h3}><Html html={it.title} /></Tag>}
+            {it.blocks.map((x, j) => <Block key={j} b={x} />)}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Form({ b }) {
+  const T = useT();
+  return (
+    <form className={T.form} method="post" onSubmit={(e) => e.preventDefault()} noValidate>
+      {b.fields.map((f, i) => {
+        const id = f.id || `f-${i}`;
+        const common = { id, name: f.name, required: f.required, placeholder: f.placeholder || undefined, className: T.input };
+        let field;
+        if (f.tag === 'textarea') field = <textarea {...common} rows={f.rows || 5} />;
+        else if (f.tag === 'select') field = <select {...common}>{(f.options || []).map((o, k) => <option key={k} value={o.value}>{o.label}</option>)}</select>;
+        else field = <input {...common} type={f.type || 'text'} />;
+        return (
+          <div key={i}>
+            <label htmlFor={id} className={T.label}>{f.label}{f.required ? <span aria-hidden="true"> *</span> : null}</label>
+            {field}
+          </div>
+        );
+      })}
+      {b.submit && <button type="submit" className={T.submit}>{b.submit}</button>}
+    </form>
+  );
+}
+
+export function Block({ b, dark, hero }) {
+  const T = useT();
+  switch (b.t) {
+    case 'p':
+      return <p className={hero ? T.heroBody : dark ? 'm-0' : T.p} dangerouslySetInnerHTML={{ __html: b.html }} />;
+    case 'link':
+      return <p className="m-0"><a href={b.href} className={dark ? T.footerLink : T.link} dangerouslySetInnerHTML={{ __html: b.html }} /></p>;
+    case 'img':
+      return (
+        <figure className="m-0">
+          {b.href ? <a href={b.href}><img src={b.src} alt={b.alt} className={T.img} /></a> : <img src={b.src} alt={b.alt} className={T.img} />}
+          {b.caption && <figcaption className={T.figcap} dangerouslySetInnerHTML={{ __html: b.caption }} />}
+        </figure>
+      );
+    case 'list': {
+      const L = b.ordered ? 'ol' : 'ul';
+      return <L className={`${T.list} ${b.ordered ? 'list-decimal' : 'list-disc'}`}>{b.items.map((x, i) => <li key={i} dangerouslySetInnerHTML={{ __html: x }} />)}</L>;
+    }
+    case 'cards': return <Cards b={b} />;
+    case 'items':
+      return (
+        <ul className={T.items}>
+          {b.items.map((it, i) => <li key={i} className={T.item}>{it.blocks.map((x, j) => <Block key={j} b={x} />)}</li>)}
+        </ul>
+      );
+    case 'gallery':
+      return <div className={T.items}>{b.images.map((im, i) => <img key={i} src={im.src} alt={im.alt} className={T.img} />)}</div>;
+    case 'table':
+      return (
+        <div className={T.tableWrap} tabIndex={0} role="region" aria-label={b.caption ? undefined : 'Table'}>
+          <table className={T.table}>
+            {b.caption && <caption className="text-left font-semibold mb-2" dangerouslySetInnerHTML={{ __html: b.caption }} />}
+            <tbody>
+              {b.rows.map((r, i) => (
+                <tr key={i}>{r.map((c, j) => c.th
+                  ? <th key={j} scope={i === 0 ? 'col' : 'row'} className={T.th} dangerouslySetInnerHTML={{ __html: c.html }} />
+                  : <td key={j} className={T.td} dangerouslySetInnerHTML={{ __html: c.html }} />)}</tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    case 'form': return <Form b={b} />;
+    case 'quote': return <blockquote className={T.quote} dangerouslySetInnerHTML={{ __html: b.html }} />;
+    case 'pre': return <pre className={T.pre}><code>{b.text}</code></pre>;
+    case 'raw': return <div className={T.p} dangerouslySetInnerHTML={{ __html: b.html }} />;
+    default: return null;
+  }
+}
