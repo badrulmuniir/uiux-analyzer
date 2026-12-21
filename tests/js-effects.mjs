@@ -5,7 +5,7 @@ import { serveDir } from '../lib/agent5/checks.mjs';
 const srv = await serveDir(process.argv[2]);
 const b = await chromium.launch();
 const r = {};
-const real = (p) => p.addInitScript(() => Object.defineProperty(navigator, 'webdriver', { get: () => false })); // let the fade-in run
+const real = () => {}; // no webdriver override needed any more
 const ctx = await b.newContext({ viewport: { width: 1280, height: 800 } });
 const p = await ctx.newPage(); await real(p);
 const errs = []; p.on('pageerror', (e) => errs.push(e.message));

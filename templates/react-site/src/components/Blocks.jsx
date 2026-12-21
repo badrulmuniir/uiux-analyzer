@@ -33,14 +33,16 @@ function Form({ b }) {
     <form className={T.form} method="post" onSubmit={(e) => e.preventDefault()} noValidate>
       {b.fields.map((f, i) => {
         const id = f.id || `f-${i}`;
-        const common = { id, name: f.name, required: f.required, placeholder: f.placeholder || undefined, className: T.input };
+        // No label in the source: name the field with text the source already has (its placeholder, or a select's first option). Nothing is invented.
+        const accName = f.label ? undefined : (f.placeholder || (f.tag === 'select' && f.options?.[0]?.label) || undefined);
+        const common = { id, name: f.name, required: f.required, placeholder: f.placeholder || undefined, 'aria-label': accName, className: T.input };
         let field;
         if (f.tag === 'textarea') field = <textarea {...common} rows={f.rows || 5} />;
         else if (f.tag === 'select') field = <select {...common}>{(f.options || []).map((o, k) => <option key={k} value={o.value}>{o.label}</option>)}</select>;
         else field = <input {...common} type={f.type || 'text'} />;
         return (
           <div key={i}>
-            <label htmlFor={id} className={T.label}>{f.label}{f.required ? <span aria-hidden="true"> *</span> : null}</label>
+            {f.label ? <label htmlFor={id} className={T.label}>{f.label}{f.required ? <span aria-hidden="true"> *</span> : null}</label> : null}
             {field}
           </div>
         );

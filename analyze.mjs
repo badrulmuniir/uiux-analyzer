@@ -287,7 +287,7 @@ async function analyze(file) {
   const browser = await chromium.launch({ headless: true });
   let timer;
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext(process.env.ANALYZE_REDUCED_MOTION === '1' ? { reducedMotion: 'reduce' } : {});
     context.setDefaultTimeout(TIMEOUT);
     context.setDefaultNavigationTimeout(TIMEOUT);
     await context.route('**/*', (route) =>

@@ -20,8 +20,7 @@ export default function App({ content }) {
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const els = [...document.querySelectorAll('.reveal')];
-    // navigator.webdriver: automated audits would otherwise read colours mid-fade and report false contrast failures
-    if (reduce || navigator.webdriver || !('IntersectionObserver' in window) || !els.length) return;
+    if (reduce || !('IntersectionObserver' in window) || !els.length) return;
     document.documentElement.classList.add('js-reveal');
     const io = new IntersectionObserver((entries) => {
       entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
