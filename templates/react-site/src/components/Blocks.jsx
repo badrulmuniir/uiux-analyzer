@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useId } from 'react';
 import { useT } from '../theme-context.js';
 
 // html comes from the extractor: only a, strong, em, br etc. No class, style or scripts.
@@ -29,23 +29,23 @@ function Cards({ b }) {
 
 function Form({ b }) {
   const T = useT();
+  const uid = useId(); // two forms must not share the generated ids
   return (
     <form className={T.form} method="post" onSubmit={(e) => e.preventDefault()} noValidate>
       {b.fields.map((f, i) => {
-        const id = f.id || `f-${i}`;
+        const id = f.id || `${uid}-${i}`;
+        const tick = f.type === 'checkbox' || f.type === 'radio';
         // No label in the source: name the field with text the source already has (its placeholder, or a select's first option). Nothing is invented.
         const accName = f.label ? undefined : (f.placeholder || (f.tag === 'select' && f.options?.[0]?.label) || undefined);
-        const common = { id, name: f.name, required: f.required, placeholder: f.placeholder || undefined, 'aria-label': accName, className: T.input };
+        const common = { id, name: f.name || undefined, required: f.required, placeholder: f.placeholder || undefined, autoComplete: f.autocomplete, 'aria-label': accName, className: tick ? T.tick : T.input };
         let field;
         if (f.tag === 'textarea') field = <textarea {...common} rows={f.rows || 5} />;
         else if (f.tag === 'select') field = <select {...common}>{(f.options || []).map((o, k) => <option key={k} value={o.value}>{o.label}</option>)}</select>;
-        else field = <input {...common} type={f.type || 'text'} />;
-        return (
-          <div key={i}>
-            {f.label ? <label htmlFor={id} className={T.label}>{f.label}{f.required ? <span aria-hidden="true"> *</span> : null}</label> : null}
-            {field}
-          </div>
-        );
+        else field = <input {...common} type={f.type || 'text'} defaultValue={f.value} defaultChecked={f.checked} />;
+        const label = f.label ? <label htmlFor={id} className={tick ? T.tickLabel : T.label}>{f.label}{f.required ? <span aria-hidden="true"> *</span> : null}</label> : null;
+        return tick
+          ? <div key={i} className={T.tickRow}>{field}{label}</div>
+          : <div key={i}>{label}{field}</div>;
       })}
       {b.submit && <button type="submit" className={T.submit}>{b.submit}</button>}
     </form>
