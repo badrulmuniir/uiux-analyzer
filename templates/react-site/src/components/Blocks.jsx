@@ -57,6 +57,31 @@ function Form({ b }) {
   );
 }
 
+// scrolls sideways inside its own box on a small screen, so the page does not
+function Table({ b }) {
+  const T = useT();
+  const id = useId();
+  const head = b.head || 0, end = b.rows.length - (b.foot || 0);
+  const rows = (list, inHead) => list.map((r, i) => (
+    <tr key={i}>{r.map((c, j) => {
+      const Cell = c.th ? 'th' : 'td';
+      // scope as in the source; only a header without one gets the usual default
+      const scope = c.th ? c.scope || (inHead || r.every((x) => x.th) ? 'col' : 'row') : undefined;
+      return <Cell key={j} scope={scope} colSpan={c.colSpan} rowSpan={c.rowSpan} className={c.th ? (scope === 'row' ? T.rowTh : T.th) : T.td} dangerouslySetInnerHTML={{ __html: c.html }} />;
+    })}</tr>
+  ));
+  return (
+    <div className={T.tableWrap} tabIndex={0} role="region" aria-labelledby={b.caption ? id : undefined} aria-label={b.caption ? undefined : 'Table'}>
+      <table className={T.table}>
+        {b.caption && <caption id={id} className="text-left font-semibold mb-2" dangerouslySetInnerHTML={{ __html: b.caption }} />}
+        {head > 0 && <thead>{rows(b.rows.slice(0, head), true)}</thead>}
+        <tbody>{rows(b.rows.slice(head, end), false)}</tbody>
+        {end < b.rows.length && <tfoot>{rows(b.rows.slice(end), false)}</tfoot>}
+      </table>
+    </div>
+  );
+}
+
 export function Block({ b, dark, hero }) {
   const T = useT();
   switch (b.t) {
@@ -96,20 +121,14 @@ export function Block({ b, dark, hero }) {
           <div>{b.blocks.map((x, j) => <Block key={j} b={x} />)}</div>
         </div>
       );
-    case 'table':
+    case 'table': return <Table b={b} />;
+    case 'dl':
       return (
-        <div className={T.tableWrap} tabIndex={0} role="region" aria-label={b.caption ? undefined : 'Table'}>
-          <table className={T.table}>
-            {b.caption && <caption className="text-left font-semibold mb-2" dangerouslySetInnerHTML={{ __html: b.caption }} />}
-            <tbody>
-              {b.rows.map((r, i) => (
-                <tr key={i}>{r.map((c, j) => c.th
-                  ? <th key={j} scope={i === 0 ? 'col' : 'row'} className={T.th} dangerouslySetInnerHTML={{ __html: c.html }} />
-                  : <td key={j} className={T.td} dangerouslySetInnerHTML={{ __html: c.html }} />)}</tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <dl className={T.dl}>
+          {b.items.map((x, i) => x.tag === 'dt'
+            ? <dt key={i} className={T.dt} dangerouslySetInnerHTML={{ __html: x.html }} />
+            : <dd key={i} className={T.dd} dangerouslySetInnerHTML={{ __html: x.html }} />)}
+        </dl>
       );
     case 'form': return <Form b={b} />;
     case 'quote': return <blockquote className={T.quote} dangerouslySetInnerHTML={{ __html: b.html }} />;
