@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useT } from '../theme-context.js';
 import { Block } from './Blocks.jsx';
 
+const HOME = ['index.html', './', '#', '#top'];
+
 export function Header({ header }) {
   const T = useT();
   const { brand = {}, nav = [] } = header;
@@ -25,38 +27,51 @@ export function Header({ header }) {
     return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('click', onClick); };
   }, []);
 
+  // Active link = the nav target in view. Top of the page: Home. Really at the bottom: the last target.
   useEffect(() => {
-    const ids = nav.map((n) => (n.href || '').startsWith('#') ? n.href.slice(1) : null).filter(Boolean);
-    const els = ids.map((id) => document.getElementById(id)).filter(Boolean);
-    if (!els.length || !('IntersectionObserver' in window)) return;
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) setActive('#' + e.target.id); });
-    }, { rootMargin: '-35% 0px -55% 0px' });
-    els.forEach((el) => io.observe(el));
-    // the last section can never reach the middle band: at the bottom of the page it is the active one
-    const onEnd = () => { if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4) setActive('#' + els[els.length - 1].id); };
-    window.addEventListener('scroll', onEnd, { passive: true });
-    return () => { io.disconnect(); window.removeEventListener('scroll', onEnd); };
-  }, [nav]);
+    const isHome = (h) => HOME.includes(h) || (h && h === brand.href);
+    const update = () => {
+      const targets = nav.map((n) => {
+        if (isHome(n.href)) return { href: n.href, top: 0 };
+        const el = n.href?.startsWith('#') ? document.getElementById(n.href.slice(1)) : null;
+        return el ? { href: n.href, top: (el.closest('section') || el).getBoundingClientRect().top + window.scrollY } : null;
+      }).filter(Boolean).sort((a, b) => a.top - b.top);
+      const { scrollHeight } = document.documentElement;
+      const y = window.scrollY;
+      let cur;
+      if (y < 8) cur = targets.find((t) => isHome(t.href));
+      else if (window.innerHeight + y >= scrollHeight - 2) cur = targets[targets.length - 1];
+      else cur = targets.filter((t) => t.top <= y + Math.max(120, window.innerHeight * 0.35)).pop();
+      setActive(cur ? cur.href : '');
+    };
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    window.addEventListener('load', update);
+    return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update); window.removeEventListener('load', update); };
+  }, [nav, brand.href]);
 
-  const links = (cls) => nav.map((n, i) => {
-    const last = i === nav.length - 1 && nav.length > 2 && T.navLast;
+  // href null = the link had no target (see extraction.deadLinks): it is shown as plain text
+  const links = () => nav.map((n, i) => {
     const isActive = active && n.href === active;
     return (
       <li key={i}>
-        <a className={`${T.navLink} ${isActive ? T.navActive : ''} ${last ? T.navLast : ''}`} href={n.href}
-           aria-current={isActive ? 'location' : undefined} onClick={() => setOpen(false)}>{n.label}</a>
+        {n.href
+          ? <a className={`${T.navLink} ${isActive ? T.navActive : ''}`} href={n.href}
+              aria-current={isActive ? 'location' : undefined} onClick={() => setOpen(false)}>{n.label}</a>
+          : <span className={T.navText}>{n.label}</span>}
       </li>
     );
   });
+  const Brand = brand.href === null ? 'span' : 'a';
 
   return (
     <header className={T.header} ref={ref}>
       <div className={`${T.headerIn} ${scrolled ? T.headerScrolled : ''} relative`}>
-        <a className={T.brand} href={brand.href || 'index.html'}>
+        <Brand className={T.brand} href={brand.href === null ? undefined : brand.href || 'index.html'}>
           {brand.img ? <img src={brand.img.src} alt={brand.img.alt} className="h-7 w-auto" /> : null}
           {brand.text}
-        </a>
+        </Brand>
         {nav.length > 0 && (
           <nav aria-label="Main">
             <ul className={`${T.navList} ${T.navDesktop}`}>{links()}</ul>

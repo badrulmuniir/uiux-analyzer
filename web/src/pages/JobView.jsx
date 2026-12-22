@@ -166,8 +166,11 @@ function reactNote({ react, fixedSiteIsOriginal }) {
   const n = react.sections ? Object.values(react.sections).reduce((a, b) => a + b, 0) : null;
   const parts = [n != null && count(n, "section"), react.rawCount != null && `${react.rawCount} shown as plain content`].filter(Boolean).join(", ");
   // the "every word is kept" sentence is only true when the content check passed
+  const dead = react.deadLinks?.length || 0;
   const kept = react.checks?.content === "pass"
-    ? "Every word, link and image description is kept."
+    ? dead
+      ? `Every word and image description is kept. ${count(dead, "link")} with no target ${dead === 1 ? "is" : "are"} shown as plain text.`
+      : "Every word, link and image description is kept."
     : "The content check did not pass: some content may be missing.";
   return `The React site built from your ${fixedSiteIsOriginal ? "original" : "fixed"} site in the ${react.template} template. ${kept}${parts ? ` ${parts}.` : ""}`;
 }
@@ -177,7 +180,7 @@ const CHECK_TAG = { pass: ["Pass", "tag-ok"], fail: ["Fail", "tag-bad"] };
 function ReactChecks({ id, react, source }) {
   const c = react.checks || {};
   const boxes = [
-    ["Build", c.build, "npm run build"],
+    ["Build", c.build, c.build === "fail" && react.stopReason ? react.stopReason : "npm run build"],
     ["Accessibility", c.accessibility, react.scoreReact != null ? `Score ${react.scoreReact}, ${source} site ${react.scoreFixedSite ?? NR}` : NR],
     ["Content kept", c.content, react.contentKeptPct != null ? `${react.contentKeptPct}% of words, links and labels` : NR],
   ];
@@ -362,7 +365,7 @@ function Done({ id, job, problem }) {
         {r.reactZip && (
           <a className="out" href={downloadUrl(id, "react-site")} download>
             <span className="ico ico-zip"><BoxIcon /></span>
-            <span className="tx"><b>React site</b><span>{built ? "ZIP · source and dist" : "ZIP · source only, the build failed"}</span></span><DownloadIcon />
+            <span className="tx"><b>React site</b><span>{built ? "ZIP · source and dist" : "ZIP · the build or a site check failed"}</span></span><DownloadIcon />
           </a>
         )}
         <a className="out" href={downloadUrl(id, "fixed-site")} download>

@@ -16,18 +16,21 @@ export default function App({ content }) {
     if (site.title) document.title = site.title;
   }, [site.lang, site.title]);
 
-  // Scroll reveal: content is visible by default. Hidden only after JS runs, never for reduced motion.
+  // Scroll reveal. Content is visible by default; only sections still below the fold wait for their fade-in.
+  // Each is revealed once and never hidden again, and a timer reveals all of them if the observer does not fire.
   useEffect(() => {
     const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const els = [...document.querySelectorAll('.reveal')];
-    if (reduce || !('IntersectionObserver' in window) || !els.length) return;
-    document.documentElement.classList.add('js-reveal');
-    const io = new IntersectionObserver((entries) => {
-      entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-    }, { threshold: 0.12 });
-    // already on screen at load: no animation (also keeps contrast checks from reading a half-faded page)
-    els.forEach((el) => { if (el.getBoundingClientRect().top < window.innerHeight) el.classList.add('in'); else io.observe(el); });
-    return () => { io.disconnect(); document.documentElement.classList.remove('js-reveal'); };
+    if (reduce || !('IntersectionObserver' in window)) return;
+    const waiting = [...document.querySelectorAll('.reveal')].filter((el) => el.getBoundingClientRect().top >= window.innerHeight);
+    if (!waiting.length) return;
+    let io;
+    const reveal = (el) => { el.classList.add('reveal-in'); el.classList.remove('reveal-wait'); io?.unobserve(el); };
+    const revealAll = () => waiting.forEach(reveal);
+    io = new IntersectionObserver((entries) => entries.forEach((e) => { if (e.isIntersecting) reveal(e.target); }), { threshold: 0 });
+    waiting.forEach((el) => { el.classList.add('reveal-wait'); io.observe(el); });
+    const timer = setTimeout(revealAll, 1500);
+    window.addEventListener('beforeprint', revealAll);
+    return () => { clearTimeout(timer); window.removeEventListener('beforeprint', revealAll); revealAll(); io.disconnect(); };
   }, [T]);
 
   return (

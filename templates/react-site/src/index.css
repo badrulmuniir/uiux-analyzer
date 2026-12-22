@@ -7,8 +7,9 @@
   h1, h2, h3, h4, h5, h6 { font-weight: 600; letter-spacing: -0.03em; }
 }
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
-.js-reveal .reveal { opacity: 0; transform: translateY(14px); transition: opacity .6s ease, transform .6s ease; }
-.js-reveal .reveal.in { opacity: 1; transform: none; }
+/* no hidden state by default: App.jsx adds .reveal-wait to below-the-fold sections and removes it once */
+.reveal-wait { opacity: 0; transform: translateY(14px); }
+.reveal-in { transition: opacity .6s ease, transform .6s ease; }
 @media (prefers-reduced-motion: reduce) {
   @layer base {
   body { font-weight: 400; }
@@ -16,5 +17,5 @@ html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
 }
 html { scroll-behavior: auto; }
   *, *::before, *::after { animation: none !important; transition: none !important; }
-  .reveal { opacity: 1 !important; transform: none !important; }
+  .reveal, .reveal-wait { opacity: 1 !important; transform: none !important; }
 }

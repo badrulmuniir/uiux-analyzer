@@ -9,6 +9,7 @@ const OUT = path.resolve('tests/.out');
 fs.rmSync(OUT, { recursive: true, force: true });
 const zips = fs.readdirSync(SITES).filter((f) => f.endsWith('.zip')).sort((a, b) => (a.startsWith('prototype') ? -1 : b.startsWith('prototype') ? 1 : a.localeCompare(b)));
 const rows = [];
+const clicks = [];
 for (const z of zips) {
   const name = z.replace(/\.zip$/, '');
   const dir = path.join(OUT, name);
@@ -21,15 +22,19 @@ for (const z of zips) {
   try {
     const { react: r, ok } = await runReact({ fixedDir: upload, entry, jobDir: dir, skipAi: true, previewPath: path.join(dir, 'react.png') });
     const s = r.sections;
-    rows.push({ site: name, template: r.template, sections: `${s.hero + s.section + s.other} (${s.hero}h/${s.section}s/${s.other}o)`, raw: r.rawCount, other: r.otherContentCount, score: `${r.scoreFixedSite} -> ${r.scoreReact}`, kept: r.contentKeptPct == null ? '-' : `${r.contentKeptPct}%`, result: ok ? 'PASS' : `FAIL (build ${r.checks.build}, a11y ${r.checks.accessibility}, content ${r.checks.content})` });
+    for (const c of r.navClicks) clicks.push({ site: name, ...c });
+    for (const d of r.deadLinks) clicks.push({ site: name, where: d.where, label: d.label, href: d.href, target: 'plain text', happened: d.reason });
+    rows.push({ site: name, template: r.template, sections: `${s.hero + s.section + s.other} (${s.hero}h/${s.section}s/${s.other}o)`, raw: r.rawCount, other: r.otherContentCount, score: `${r.scoreFixedSite} -> ${r.scoreReact}`, kept: r.contentKeptPct == null ? '-' : `${r.contentKeptPct}%`, visible: r.checks.visibility || '-', links: r.checks.links || '-', nav: r.checks.activeNav || '-', result: ok ? 'PASS' : `FAIL (build ${r.checks.build}, a11y ${r.checks.accessibility}, content ${r.checks.content})` });
   } catch (e) {
     rows.push({ site: name, template: '-', sections: '-', raw: '-', other: '-', score: '-', kept: '-', result: `FAIL (${String(e.message).slice(0, 80)})` });
   }
 }
-const cols = [['site', 'site'], ['template', 'template'], ['sections', 'sections'], ['raw', 'rawCount'], ['other', 'otherContent'], ['score', 'score before->after'], ['kept', 'content kept'], ['result', 'result']];
+const cols = [['site', 'site'], ['template', 'template'], ['sections', 'sections'], ['raw', 'rawCount'], ['other', 'otherContent'], ['score', 'score before->after'], ['kept', 'content kept'], ['visible', 'text visible'], ['links', 'links'], ['nav', 'active link'], ['result', 'result']];
 const w = cols.map(([k, h]) => Math.max(h.length, ...rows.map((r) => String(r[k]).length)));
 const line = (cells) => cells.map((c, i) => String(c).padEnd(w[i])).join(' | ');
 console.log(line(cols.map((c) => c[1])));
 console.log(w.map((n) => '-'.repeat(n)).join('-|-'));
 rows.forEach((r) => console.log(line(cols.map(([k]) => r[k]))));
+console.log('\nClick list (header links clicked in dist; "plain text" = was dead, no longer a link)');
+for (const c of clicks) console.log(`${c.site} | ${c.where} | ${c.label || '(image)'} | href ${c.href || '(empty)'} | target ${c.target} | ${c.happened}`);
 process.exit(rows.every((r) => r.result === 'PASS') ? 0 : 1);
