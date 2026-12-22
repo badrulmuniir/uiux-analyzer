@@ -9,9 +9,9 @@ const STEPS = [
   ["Analyze accessibility", (j) => `17 checks with Playwright and axe-core${j.status.issuesFound != null ? `: ${j.status.issuesFound} issue${j.status.issuesFound === 1 ? "" : "s"} found` : ""}`],
   ["Fix issues", () => "AI improver: HTML pass, then CSS pass"],
   ["Validate fixes", () => "Re-scoring the edited copy. Kept only if the score goes up."],
-  ["Detect page structure", () => "Header, hero, cards, form and footer"],
-  ["Generate WordPress theme", () => "Block theme from your page and your brand colour"],
-  ["Run theme checks", () => "Structure, theme.json and colour contrast"],
+  ["Extract content", () => "Text, links, images and form fields, section by section"],
+  ["Build React site", () => "A static React site from that content"],
+  ["Check the React site", () => "Build, accessibility score and content kept"],
 ];
 
 const STATE_TAG = { queued: ["Queued", "tag-muted"], running: ["Running", "tag-accent"], done: ["Done", "tag-ok"], error: ["Error", "tag-bad"] };
@@ -96,7 +96,7 @@ function Running({ job }) {
   const fixSkipped = (st.warnings || []).some((w) => w.startsWith("Fix skipped"));
   return (
     <>
-      <div className="bubble">Improve {meta.originalName} (entry: {meta.entry}) and build a theme.</div>
+      <div className="bubble">Improve {meta.originalName} (entry: {meta.entry}) and build a React site.</div>
       <section className="card pad run" aria-label="Progress">
         <div className="run-top">
           <div className="run-bar">
@@ -138,7 +138,7 @@ function Running({ job }) {
 
 const SEV = { critical: "tag-bad", serious: "tag-warn", moderate: "tag-accent", minor: "tag-muted" };
 const SEV_ORDER = { critical: 0, serious: 1, moderate: 2, minor: 3 };
-const TABS = [["before", "Before"], ["after", "After fix"], ["theme", "With theme"]];
+const TABS = [["before", "Before"], ["after", "After fix"], ["react", "React site"]];
 
 // The problems table comes from result.issues (added in v1.1). Jobs made before that only have rule ids:
 // those rows show "Not recorded" for severity, WCAG and counts instead of guessing.
@@ -158,6 +158,52 @@ function buildRows(r) {
   return rows.sort((a, b) => (SEV_ORDER[a.sev] ?? 4) - (SEV_ORDER[b.sev] ?? 4));
 }
 const NR = "Not recorded";
+const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : "");
+const count = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+
+// result.react.sections is { hero, section, other }: the note shows their sum.
+function reactNote({ react, fixedSiteIsOriginal }) {
+  const n = react.sections ? Object.values(react.sections).reduce((a, b) => a + b, 0) : null;
+  const parts = [n != null && count(n, "section"), react.rawCount != null && `${react.rawCount} shown as plain content`].filter(Boolean).join(", ");
+  // the "every word is kept" sentence is only true when the content check passed
+  const kept = react.checks?.content === "pass"
+    ? "Every word, link and image description is kept."
+    : "The content check did not pass: some content may be missing.";
+  return `The React site built from your ${fixedSiteIsOriginal ? "original" : "fixed"} site in the ${react.template} template. ${kept}${parts ? ` ${parts}.` : ""}`;
+}
+
+const CHECK_TAG = { pass: ["Pass", "tag-ok"], fail: ["Fail", "tag-bad"] };
+
+function ReactChecks({ id, react, source }) {
+  const c = react.checks || {};
+  const boxes = [
+    ["Build", c.build, "npm run build"],
+    ["Accessibility", c.accessibility, react.scoreReact != null ? `Score ${react.scoreReact}, ${source} site ${react.scoreFixedSite ?? NR}` : NR],
+    ["Content kept", c.content, react.contentKeptPct != null ? `${react.contentKeptPct}% of words, links and labels` : NR],
+  ];
+  const scripts = (react.dropped || []).filter((d) => d.what === "script").length;
+  return (
+    <section className="card sec" aria-labelledby="rc-h">
+      <h2 className="h" id="rc-h">React site checks</h2>
+      <div className="stats">
+        {boxes.map(([name, value, detail]) => {
+          const [text, cls] = CHECK_TAG[value] || ["Not run", "tag-muted"];
+          return (
+            <div key={name} className="stat check">
+              <small>{name}</small>
+              <span className={`tag ${cls}`}>{text}</span>
+              <small>{detail}</small>
+            </div>
+          );
+        })}
+      </div>
+      <p className="frame-note">
+        {count((react.pagesSkipped || []).length, "page link")} skipped, {count(scripts, "script")} dropped, {count((react.formsNeedServer || []).length, "form")} need{(react.formsNeedServer || []).length === 1 ? "s" : ""} a server.{" "}
+        <a href={downloadUrl(id, "report")} download>Full lists in the report</a>
+      </p>
+    </section>
+  );
+}
 
 function Done({ id, job, problem }) {
   const { status: st, result: r } = job;
@@ -168,7 +214,9 @@ function Done({ id, job, problem }) {
   const tabRefs = useRef([]);
 
   const hasAfter = !!r && r.fixAccepted === true && (r.issuesFound ?? 0) > 0 && !broken["after.png"];
-  const tabs = TABS.filter(([k]) => k !== "after" || hasAfter);
+  const react = r?.react;
+  const hasReact = !!react && react.checks?.build === "pass" && !broken["react.png"];
+  const tabs = TABS.filter(([k]) => (k === "after" ? hasAfter : k === "react" ? hasReact : true));
 
   if (!r) return <main id="main" className="page"><p className="err" role="alert">The job finished but has no result file.</p></main>;
 
@@ -179,7 +227,10 @@ function Done({ id, job, problem }) {
   const attempts = r.attempts ?? 0;
   const rows = buildRows(r);
   const shown = all ? rows : rows.slice(0, 6);
-  const warnings = st.warnings || [];
+  // the skip-fix banner only for a job that really skipped the fix step
+  const warnings = (st.warnings || []).filter((w) => r.fixSkipped || !w.startsWith("Fix skipped"));
+  const built = react?.checks?.build === "pass";
+  const fromOriginal = built ? "The React site was built from your original pages." : "No React site was built for this job.";
 
   function onTabKey(e, i) {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -194,13 +245,13 @@ function Done({ id, job, problem }) {
   }
 
   const cur = tabs.some(([k]) => k === tab) ? tab : "before";
-  const frameUrl = cur === "theme" ? "preview / theme.html" : cur === "after" ? "preview / after.png" : "preview / before.png";
-  const chip = cur === "before" ? [`${found} problem${found === 1 ? "" : "s"}`, "tag-bad"] : cur === "after" ? [`${remainingN} problem${remainingN === 1 ? "" : "s"}`, remainingN ? "tag-warn" : "tag-ok"] : ["Theme applied", "tag-ok"];
+  const frameUrl = `preview / ${cur}.png`;
+  const chip = cur === "before" ? [`${found} problem${found === 1 ? "" : "s"}`, "tag-bad"] : cur === "after" ? [`${remainingN} problem${remainingN === 1 ? "" : "s"}`, remainingN ? "tag-warn" : "tag-ok"] : [`Light ${react.template} template`, "tag-muted"];
   const note = cur === "before"
     ? "Your original site as it was uploaded."
     : cur === "after"
       ? "Same site after the AI fixes."
-      : `The WordPress theme built from ${r.fixedSiteIsOriginal ? "your original" : "your fixed"} site. ${r.sectionsDetected?.count ?? 0} section${r.sectionsDetected?.count === 1 ? "" : "s"} detected, ${r.brandColour ? `brand colour ${r.brandColour}` : "no brand colour found (default palette)"}${r.themeChecks ? `, checks ${r.themeChecks.summary}` : ""}.`;
+      : reactNote(r);
 
   return (
     <div className="done">
@@ -222,9 +273,9 @@ function Done({ id, job, problem }) {
             ) : (
               <>
                 <div className="h">{r.fixAccepted === true && r.issuesFound === 0 ? "No problems found" : "No fix was applied"}</div>
-                <p>{r.fixAccepted === true && r.issuesFound === 0 ? "Nothing needed fixing. The theme was built from your original pages." : r.fixSkipped
-                  ? "The fix step was skipped for this job. The score is the original site and the theme was built from your original pages."
-                  : `No acceptable fix was found${attempts ? ` after ${attempts} attempt${attempts === 1 ? "" : "s"}` : ""}. The theme was built from your original pages.`}</p>
+                <p>{r.fixAccepted === true && r.issuesFound === 0 ? `Nothing needed fixing. ${fromOriginal}` : r.fixSkipped
+                  ? `The fix step was skipped for this job. The score is for the original site. ${fromOriginal}`
+                  : `No acceptable fix was found${attempts ? ` after ${attempts} attempt${attempts === 1 ? "" : "s"}` : ""}. ${fromOriginal}`}</p>
               </>
             )}
           </div>
@@ -262,11 +313,13 @@ function Done({ id, job, problem }) {
             <div className="frame-view" id="pv-panel" role="tabpanel" aria-labelledby={`tab-${cur}`} tabIndex={0}>
               {cur === "before" && <img src={previewUrl(id, "before.png")} alt="Screenshot of the original page before any fix" onError={() => setBroken((b) => ({ ...b, "before.png": true }))} />}
               {cur === "after" && <img src={previewUrl(id, "after.png")} alt="Screenshot of the page after the accessibility fixes" onError={() => setBroken((b) => ({ ...b, "after.png": true }))} />}
-              {cur === "theme" && <iframe sandbox="" title="Preview of the generated WordPress theme" src={previewUrl(id, "theme.html")} />}
+              {cur === "react" && <img src={previewUrl(id, "react.png")} alt="Screenshot of the React site built from your site" onError={() => setBroken((b) => ({ ...b, "react.png": true }))} />}
             </div>
           </div>
           <p className="frame-note">{note}</p>
         </section>
+
+        {react && <ReactChecks id={id} react={react} source={r.fixedSiteIsOriginal ? "original" : "fixed"} />}
 
         <section className="card sec" aria-labelledby="pb-h">
           <h2 className="h" id="pb-h">Problems: before and after</h2>
@@ -306,10 +359,12 @@ function Done({ id, job, problem }) {
           <span className="ico ico-pdf"><FileIcon /></span>
           <span className="tx"><b>Accessibility report</b><span>PDF</span></span><DownloadIcon />
         </a>
-        <a className="out" href={downloadUrl(id, "theme")} download>
-          <span className="ico ico-zip"><BoxIcon /></span>
-          <span className="tx"><b>WordPress theme</b><span>ZIP</span></span><DownloadIcon />
-        </a>
+        {r.reactZip && (
+          <a className="out" href={downloadUrl(id, "react-site")} download>
+            <span className="ico ico-zip"><BoxIcon /></span>
+            <span className="tx"><b>React site</b><span>{built ? "ZIP · source and dist" : "ZIP · source only, the build failed"}</span></span><DownloadIcon />
+          </a>
+        )}
         <a className="out" href={downloadUrl(id, "fixed-site")} download>
           <span className="ico ico-zip"><BoxIcon /></span>
           <span className="tx"><b>{r.fixedSiteIsOriginal ? "Original site" : "Fixed site"}</b><span>ZIP{r.fixedSiteIsOriginal ? " · no fix was applied" : ""}</span></span><DownloadIcon />

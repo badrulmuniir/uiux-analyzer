@@ -7,7 +7,7 @@ import { MoonIcon, SidebarIcon, SunIcon } from "../icons.jsx";
 export default function Landing() {
   const { resolved, setChoice } = useTheme();
   const light = resolved === "light";
-  useEffect(() => { document.title = "ArcWise: fix accessibility, get a modern theme"; }, []);
+  useEffect(() => { document.title = "ArcWise: fix accessibility, get a React site"; }, []);
 
   return (
     <>
@@ -31,8 +31,8 @@ export default function Landing() {
 
       <main id="main">
         <section className="wrap hero">
-          <h1 className="h">Fix accessibility.<br />Get a modern theme.</h1>
-          <p>Upload a static WordPress export. AI agents find the problems, repair them, verify every fix, then pick your favourite block theme.</p>
+          <h1 className="h">Fix accessibility.<br />Get a React site.</h1>
+          <p>Upload a static WordPress export. AI agents find the problems, repair them, verify every fix, then build a React site from the result.</p>
           <div className="hero-cta">
             <Link to="/app" className="btn btn-w">Open app</Link>
             <a href="#pipeline" className="btn">See how it works</a>
@@ -53,14 +53,14 @@ export default function Landing() {
                 <div className="mock-set">Settings</div>
               </div>
               <div className="mock-main">
-                <div className="bubble">Improve demo-site.zip and build a theme.</div>
+                <div className="bubble">Improve demo-site.zip and build a React site.</div>
                 <div className="win tasks">
                   <div className="tasks-h"><span>Task list</span><span className="muted">5 / 7</span></div>
                   <div className="meter"><div style={{ width: "71%" }} /></div>
                   <div className="tasks-l">
                     <span><span style={{ color: "var(--ok)" }}>✓</span>&nbsp; Analyze: 13 issues found</span>
                     <span><span style={{ color: "var(--ok)" }}>✓</span>&nbsp; Fix and validate: accepted on attempt 1</span>
-                    <span style={{ color: "var(--text)" }}><span style={{ color: "var(--accent)" }}>●</span>&nbsp; Generate WordPress theme</span>
+                    <span style={{ color: "var(--text)" }}><span style={{ color: "var(--accent)" }}>●</span>&nbsp; Build React site</span>
                   </div>
                 </div>
               </div>
@@ -102,16 +102,13 @@ export default function Landing() {
 
           <div className="feat">
             <div className="feat-t">
-              {/* TODO(copy ahead of feature): the app builds ONE block theme today, from the page's brand colour.
-                  "Pick your favourite block theme" and "Your favourite style" describe a theme choice that does not exist yet.
-                  Kept as in the design on purpose; reword or build the feature before launch. */}
-              <h2 className="h">Pick your favourite<br />block theme</h2>
-              <p>Choose the look you like. The builder reads your page structure, then generates a WordPress block theme in that style. Sections you do not have are not added.</p>
-              <div><div className="li"><i />Header, hero, cards, form, footer</div><div className="li"><i />Your favourite style, contrast-checked</div><div className="li"><i />Download as a .zip</div></div>
-              <Link to="/app" className="more">Build a theme ›</Link>
+              <h2 className="h">Keep your content,<br />move to React</h2>
+              <p>The builder reads your page section by section, then builds a static React site in a light minimal template. It is checked before you download it.</p>
+              <div><div className="li"><i />Header, hero, sections, form, footer</div><div className="li"><i />Build, score and content checks</div><div className="li"><i />Download as a .zip</div></div>
+              <Link to="/app" className="more">Build a React site ›</Link>
             </div>
-            <div className="feat-m"><div className="win" role="img" aria-label="Example: a theme preview with a header, a hero with a button and three cards">
-              <div className="bar"><span className="dot" /><span className="dot" /><span className="dot" /><span className="bar-t">Theme preview</span></div>
+            <div className="feat-m"><div className="win" role="img" aria-label="Example: a React site preview with a header, a hero with a button and three cards">
+              <div className="bar"><span className="dot" /><span className="dot" /><span className="dot" /><span className="bar-t">React site preview</span></div>
               <div className="theme-demo">
                 <div className="a"><b>Tech Solutions</b><span>Home · Services · Contact</span></div>
                 <div className="b"><div>Welcome to<br />Tech Solutions</div><div>Contact us</div></div>
@@ -132,14 +129,14 @@ export default function Landing() {
               <div className="stage"><div className="stage-h">04 FIX</div><div className="sc"><b>AI improver</b>HTML then CSS edits</div></div>
               <div className="stage"><div className="stage-h">05 VALIDATE</div><div className="sc"><b>Re-score</b>Retry up to 3 times</div></div>
             </div>
-            <div className="stage"><div className="stage-h">06 THEME</div><div className="sc"><b>Block theme</b>Your structure and colour</div></div>
-            <div className="stage"><div className="stage-h">07 CHECK</div><div className="sc"><b>7 checks</b>Structure, JSON, contrast</div></div>
+            <div className="stage"><div className="stage-h">06 REACT</div><div className="sc"><b>React site</b>Your content, new code</div></div>
+            <div className="stage"><div className="stage-h">07 CHECK</div><div className="sc"><b>3 checks</b>Build, score, content</div></div>
           </div>
         </section>
 
         <section id="faq" className="wrap faq" aria-label="FAQ">
           <div className="win"><h3 className="h">Is my site changed?</h3><p>No. Fixes happen on a copy. Your original stays as uploaded.</p></div>
-          <div className="win"><h3 className="h">What do I get?</h3><p>A fixed copy of your site, before and after scores, an accessibility report (PDF) and a WordPress theme (.zip).</p></div>
+          <div className="win"><h3 className="h">What do I get?</h3><p>A fixed copy of your site, before and after scores, an accessibility report (PDF) and a React site (.zip).</p></div>
         </section>
       </main>
     </>

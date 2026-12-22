@@ -130,16 +130,24 @@ function buildHtml({ id, meta, status, result: r, jobDir }) {
     detail = `<p>${NR}. This job was created before per-issue detail was stored.</p>`;
   }
 
-  // 7 theme validation
-  const tc = r.themeChecks;
-  const themeRows = tc?.checks?.length
-    ? tc.checks.map((c) => `<tr><td>${esc(c.name)}</td><td>${c.passed ? "Passed" : "Failed"}</td><td class="small">${esc(c.detail)}</td></tr>`).join("") +
-      (tc.skipped ? `<tr><td>${plural(tc.skipped, "further check")}</td><td>Not run</td><td class="small">Names of the checks that were not run are ${NR.toLowerCase()}.</td></tr>` : "")
-    : "";
-  const themeSection = tc
-    ? `<table class="grid sans"><thead><tr><th>Check</th><th>Result</th><th>Detail as recorded</th></tr></thead><tbody>${themeRows}</tbody></table>
-<p class="small" style="margin-top:4px">${esc(tc.summary)}. ${plural(r.sectionsDetected?.count ?? 0, "page section")} detected. Brand colour: ${val(r.brandColour)}. Primary colour used by the theme: ${val(r.primaryColour)}. The theme was built from ${r.fixedSiteIsOriginal ? "the original site" : "the fixed site"}.</p>`
-    : `<p>${NR}.</p>`;
+  // 7 React site checks, with the full lists the web app links to
+  const re = r.react;
+  let reactSection = `<p>${NR}.</p>`;
+  if (re) {
+    const result = (v) => (v === "pass" ? "Passed" : v === "fail" ? "Failed" : "Not run");
+    const list = (title, items) => `<p style="margin:6px 0 2px"><b>${title} (${items.length})</b></p>` + (items.length ? `<ul>${items.map((t) => `<li class="small">${esc(t)}</li>`).join("")}</ul>` : `<p class="small">None.</p>`);
+    const dropped = re.dropped || [];
+    reactSection = `<table class="grid sans"><thead><tr><th>Check</th><th>Result</th><th>Detail as recorded</th></tr></thead><tbody>
+<tr><td>Build (npm run build)</td><td>${result(re.checks?.build)}</td><td class="small">${esc(re.stopReason || "npm run build")}</td></tr>
+<tr><td>Accessibility score</td><td>${result(re.checks?.accessibility)}</td><td class="small">React site ${val(re.scoreReact)}, ${r.fixedSiteIsOriginal ? "original" : "fixed"} site ${val(re.scoreFixedSite)}</td></tr>
+<tr><td>Content kept</td><td>${result(re.checks?.content)}</td><td class="small">${val(re.contentKeptPct)}% of words, links and labels</td></tr>
+</tbody></table>
+<p class="small" style="margin-top:4px">Template: ${val(re.template)}. The React site was built from ${r.fixedSiteIsOriginal ? "the original site" : "the fixed site"}.</p>
+${list("Page links skipped", re.pagesSkipped || [])}
+${list("Scripts dropped", dropped.filter((d) => d.what === "script").map((d) => d.src || "inline"))}
+${list("Other content dropped", dropped.filter((d) => d.what !== "script").map((d) => [d.what, d.src || d.name || d.label || d.title || d.alt || d.tag].filter(Boolean).join(": ")))}
+${list("Forms that need a server", (re.formsNeedServer || []).map((f) => `${f.method.toUpperCase()} ${f.action || "(no action)"}`))}`;
+  }
 
   // Appendix A
   let appendix;
@@ -214,7 +222,7 @@ function buildHtml({ id, meta, status, result: r, jobDir }) {
 <li>A weighted score was calculated from the failures.</li>
 <li>${fixSkipped ? "The fix step was skipped for this job." : "Fixes were applied to a copy of the HTML and CSS. The original files were not changed."}</li>
 <li>${fixSkipped ? "No re-test was run." : `The page was tested again. A fix is accepted only if the score increases and no new critical failure appears. Up to ${MAX_ATTEMPTS} attempts are allowed; ${r.attempts ?? NR} ${r.attempts === 1 ? "was" : "were"} used.`}</li>
-<li>A WordPress block theme was generated from the ${r.fixedSiteIsOriginal ? "original" : "fixed"} site and checked (Section 7).</li>
+<li>A static React site was built from the ${r.fixedSiteIsOriginal ? "original" : "fixed"} site and checked (Section 7).</li>
 </ol>
 
 <div class="pb"></div>
@@ -225,8 +233,8 @@ ${resultsTable}
 <p>Each failing rule is shown with the first affected element as recorded by the analyzer. The full list of file changes is in Appendix A.</p>
 ${detail}
 
-<h2>7. Theme validation</h2>
-${themeSection}
+<h2>7. React site checks</h2>
+${reactSection}
 
 <h2>8. Limitations and recommended actions</h2>
 <p>Automated testing detects only a portion of possible accessibility barriers. A high score indicates that few automated failures were detected; it does not establish conformance with WCAG 2.2. The following actions are recommended before any statement of conformance is made:</p>
