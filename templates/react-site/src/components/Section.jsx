@@ -14,6 +14,7 @@ export default function Section({ s }) {
     return (
       <section className={`${T.hero} ${T.reveal}`} aria-labelledby={s.id || undefined}>
         {anchors(s)}
+        {s.lead?.map((b, i) => <Block key={`lead-${i}`} b={b} />)}
         <Tag id={s.id || undefined} className={T.heroTitle}><Html html={s.title} /></Tag>
         {s.blocks.map((b, i) => <Block key={i} b={b} hero />)}
         {s.cta && <a href={s.cta.href} className={T.button}><Html html={s.cta.html} inline /></a>}

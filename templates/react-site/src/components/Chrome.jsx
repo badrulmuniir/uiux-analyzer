@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useT } from '../theme-context.js';
-import { Block } from './Blocks.jsx';
+import { Block, Img } from './Blocks.jsx';
 
 const HOME = ['index.html', './', '#', '#top'];
 
@@ -66,7 +66,7 @@ export function Header({ header }) {
   });
   // header links that are not menu items. Text, href and aria-label are the source's own.
   const actionLinks = () => actions.map((a, i) => {
-    const inner = a.img ? <img src={a.img.src} alt={a.img.alt} className="h-6 w-auto" /> : a.label;
+    const inner = a.img ? <Img im={a.img} className="h-6 w-auto" /> : a.label;
     const cls = a.button ? T.navButton : T.navLink;
     return (
       <li key={`a-${i}`}>
@@ -82,7 +82,7 @@ export function Header({ header }) {
     <header className={T.header} ref={ref}>
       <div className={`${T.headerIn} ${wide ? T.headerWide : T.headerNarrow} ${scrolled ? T.headerScrolled : ''} relative`}>
         <Brand className={T.brand} href={brand.href === null ? undefined : brand.href || 'index.html'}>
-          {brand.img ? <img src={brand.img.src} alt={brand.img.alt} className="h-7 w-auto" /> : null}
+          {brand.img ? <Img im={brand.img} className="h-7 w-auto" /> : null}
           {brand.text}
         </Brand>
         {(nav.length > 0 || wide) && (

@@ -10,6 +10,11 @@ function linkify(html, dark) {
   return html;
 }
 
+// width and height reserve the space, so nothing jumps when the picture arrives
+export function Img({ im, className }) {
+  return <img src={im.src} alt={im.alt} width={im.width} height={im.height} loading={im.lazy ? 'lazy' : undefined} decoding="async" className={className} />;
+}
+
 function Cards({ b }) {
   const T = useT();
   return (
@@ -67,7 +72,7 @@ export function Block({ b, dark, hero }) {
     case 'img':
       return (
         <figure className="m-0">
-          {b.href ? <a href={b.href}><img src={b.src} alt={b.alt} className={T.img} /></a> : <img src={b.src} alt={b.alt} className={T.img} />}
+          {b.href ? <a href={b.href}><Img im={b} className={T.img} /></a> : <Img im={b} className={T.img} />}
           {b.caption && <figcaption className={T.figcap} dangerouslySetInnerHTML={{ __html: b.caption }} />}
         </figure>
       );
@@ -83,7 +88,14 @@ export function Block({ b, dark, hero }) {
         </ul>
       );
     case 'gallery':
-      return <div className={T.items}>{b.images.map((im, i) => <img key={i} src={im.src} alt={im.alt} className={T.img} />)}</div>;
+      return <div className={T.gallery}>{b.images.map((im, i) => <Block key={i} b={{ ...im, t: 'img' }} />)}</div>;
+    case 'media':
+      return (
+        <div className={T.media}>
+          <div className={b.imageFirst ? '' : 'md:order-2'}><Block b={b.image} /></div>
+          <div>{b.blocks.map((x, j) => <Block key={j} b={x} />)}</div>
+        </div>
+      );
     case 'table':
       return (
         <div className={T.tableWrap} tabIndex={0} role="region" aria-label={b.caption ? undefined : 'Table'}>

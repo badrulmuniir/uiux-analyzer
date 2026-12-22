@@ -38,6 +38,8 @@ export default {
   items: 'grid gap-4 md:grid-cols-2 lg:grid-cols-3 list-none p-0 m-0',
   item: 'bg-white border border-slate-200 rounded p-5',
   img: 'block max-w-full h-auto rounded my-4',
+  gallery: 'grid grid-cols-2 md:grid-cols-3 gap-4 items-start',
+  media: 'grid gap-8 md:grid-cols-2 items-center',
   figcap: 'text-sm text-slate-700 mt-1',
   list: 'my-3 pl-6 space-y-1 text-slate-800',
   quote: 'border-l-4 border-brand pl-4 my-4 text-slate-800',

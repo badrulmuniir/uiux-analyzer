@@ -38,6 +38,8 @@ export default {
   items: 'grid gap-5 md:grid-cols-2 lg:grid-cols-3 list-none p-0 m-0 rounded-3xl bg-neutral-100 p-6',
   item: 'text-neutral-800',
   img: 'block w-full max-w-full h-auto rounded-2xl my-4 transition-transform duration-500 hover:scale-[1.01]',
+  gallery: 'grid grid-cols-2 md:grid-cols-3 gap-4 items-start',
+  media: 'grid gap-8 md:grid-cols-2 items-center',
   figcap: 'text-sm text-neutral-600 mt-1',
   list: 'my-3 pl-5 space-y-1 text-neutral-700',
   quote: 'border-l-2 border-neutral-900 pl-4 my-4 text-neutral-800',
