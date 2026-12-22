@@ -22,6 +22,7 @@ for (const z of zips) {
   try {
     const { react: r, ok } = await runReact({ fixedDir: upload, entry, jobDir: dir, skipAi: true, previewPath: path.join(dir, 'react.png') });
     const s = r.sections;
+    if (r.stopReason) process.stderr.write(`  ${name}: ${r.stopReason}\n`);
     for (const c of r.navClicks) clicks.push({ site: name, ...c });
     for (const d of r.deadLinks) clicks.push({ site: name, where: d.where, label: d.label, href: d.href, target: 'plain text', happened: d.reason });
     rows.push({ site: name, template: r.template, sections: `${s.hero + s.section + s.other} (${s.hero}h/${s.section}s/${s.other}o)`, raw: r.rawCount, other: r.otherContentCount, score: `${r.scoreFixedSite} -> ${r.scoreReact}`, kept: r.contentKeptPct == null ? '-' : `${r.contentKeptPct}%`, visible: r.checks.visibility || '-', links: r.checks.links || '-', nav: r.checks.activeNav || '-', forms: r.checks.forms || '-', result: ok ? 'PASS' : `FAIL (build ${r.checks.build}, a11y ${r.checks.accessibility}, content ${r.checks.content})` });

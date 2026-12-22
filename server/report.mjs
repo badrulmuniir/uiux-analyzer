@@ -146,6 +146,7 @@ function buildHtml({ id, meta, status, result: r, jobDir }) {
 ${list("Page links skipped", re.pagesSkipped || [])}
 ${list("Scripts dropped", dropped.filter((d) => d.what === "script").map((d) => d.src || "inline"))}
 ${list("Other content dropped", dropped.filter((d) => d.what !== "script").map((d) => [d.what, d.src || d.name || d.label || d.title || d.alt || d.tag].filter(Boolean).join(": ")))}
+${list("Content check failures", (re.contentFailures || []).map((f) => `${f.kind} "${f.text}": ${f.why}`))}
 ${list("Links shown as plain text", (re.deadLinks || []).map((d) => `${d.label || "(image)"} -> ${d.href || "(empty)"} (${d.where}): ${d.reason}`))}
 ${list("Forms that need a server", (re.formsNeedServer || []).map((f) => `${f.method.toUpperCase()} ${f.action || "(no action)"}`))}`;
   }
