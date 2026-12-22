@@ -35,14 +35,14 @@ function Form({ b }) {
       {b.fields.map((f, i) => {
         const id = f.id || `${uid}-${i}`;
         const tick = f.type === 'checkbox' || f.type === 'radio';
-        // No label in the source: name the field with text the source already has (its placeholder, or a select's first option). Nothing is invented.
-        const accName = f.label ? undefined : (f.placeholder || (f.tag === 'select' && f.options?.[0]?.label) || undefined);
-        const common = { id, name: f.name || undefined, required: f.required, placeholder: f.placeholder || undefined, autoComplete: f.autocomplete, 'aria-label': accName, className: tick ? T.tick : T.input };
+        // No label in the source: show text the source already has (its placeholder, or a select's first option) as the label. Nothing is invented.
+        const text = f.label || f.placeholder || (f.tag === 'select' && f.options?.[0]?.label) || '';
+        const common = { id, name: f.name || undefined, required: f.required, placeholder: f.label ? f.placeholder || undefined : undefined, autoComplete: f.autocomplete, className: tick ? T.tick : T.input };
         let field;
         if (f.tag === 'textarea') field = <textarea {...common} rows={f.rows || 5} />;
         else if (f.tag === 'select') field = <select {...common}>{(f.options || []).map((o, k) => <option key={k} value={o.value}>{o.label}</option>)}</select>;
         else field = <input {...common} type={f.type || 'text'} defaultValue={f.value} defaultChecked={f.checked} />;
-        const label = f.label ? <label htmlFor={id} className={tick ? T.tickLabel : T.label}>{f.label}{f.required ? <span aria-hidden="true"> *</span> : null}</label> : null;
+        const label = text ? <label htmlFor={id} className={tick ? T.tickLabel : T.label}>{text}{f.required ? <span aria-hidden="true"> *</span> : null}</label> : null;
         return tick
           ? <div key={i} className={T.tickRow}>{field}{label}</div>
           : <div key={i}>{label}{field}</div>;
