@@ -6,7 +6,8 @@ const HOME = ['index.html', './', '#', '#top'];
 
 export function Header({ header }) {
   const T = useT();
-  const { brand = {}, nav = [] } = header;
+  const { brand = {}, nav = [], actions = [] } = header;
+  const wide = actions.length > 0; // more to fit: wider bar, and the mobile menu up to a larger screen
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState('');
@@ -63,23 +64,38 @@ export function Header({ header }) {
       </li>
     );
   });
+  // header links that are not menu items. Text, href and aria-label are the source's own.
+  const actionLinks = () => actions.map((a, i) => {
+    const inner = a.img ? <img src={a.img.src} alt={a.img.alt} className="h-6 w-auto" /> : a.label;
+    const cls = a.button ? T.navButton : T.navLink;
+    return (
+      <li key={`a-${i}`}>
+        {a.href
+          ? <a data-action="" className={cls} href={a.href} aria-label={a.ariaLabel} onClick={() => setOpen(false)}>{inner}</a>
+          : <span className={T.navText}>{inner}</span>}
+      </li>
+    );
+  });
   const Brand = brand.href === null ? 'span' : 'a';
 
   return (
     <header className={T.header} ref={ref}>
-      <div className={`${T.headerIn} ${scrolled ? T.headerScrolled : ''} relative`}>
+      <div className={`${T.headerIn} ${wide ? T.headerWide : T.headerNarrow} ${scrolled ? T.headerScrolled : ''} relative`}>
         <Brand className={T.brand} href={brand.href === null ? undefined : brand.href || 'index.html'}>
           {brand.img ? <img src={brand.img.src} alt={brand.img.alt} className="h-7 w-auto" /> : null}
           {brand.text}
         </Brand>
-        {nav.length > 0 && (
+        {(nav.length > 0 || wide) && (
           <nav aria-label="Main">
-            <ul className={`${T.navList} ${T.navDesktop}`}>{links()}</ul>
-            <div className={T.navMobile}>
+            <div className={`${wide ? T.navDesktopWide : T.navDesktop} items-center gap-2`}>
+              {nav.length > 0 && <ul className={T.navList}>{links()}</ul>}
+              {wide && <ul className={`${T.navList} ${T.actions}`}>{actionLinks()}</ul>}
+            </div>
+            <div className={wide ? T.navMobileWide : T.navMobile}>
               <button type="button" className={T.summary} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((v) => !v)}>
                 {open ? 'Close' : 'Menu'}
               </button>
-              {open && <ul id="mobile-nav" className={`${T.navList} flex-col items-stretch ${T.mobilePanel}`}>{links()}</ul>}
+              {open && <ul id="mobile-nav" className={`${T.navList} flex-col items-stretch ${T.mobilePanel}`}>{links()}{actionLinks()}</ul>}
             </div>
           </nav>
         )}
