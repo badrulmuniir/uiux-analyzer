@@ -46,5 +46,6 @@ export default {
   submit: 'inline-flex items-center justify-center min-h-[48px] px-7 rounded bg-brand-dark text-white font-semibold hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-dark',
   footer: 'bg-brand-dark text-white mt-10',
   footerIn: 'mx-auto max-w-6xl px-4 py-8 space-y-2 leading-6',
+  footerHeading: 'text-base font-semibold text-white m-0',
   footerLink: 'text-white underline underline-offset-2 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white',
 };

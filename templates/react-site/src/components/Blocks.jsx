@@ -15,7 +15,7 @@ function Cards({ b }) {
   return (
     <ul className={T.grid}>
       {b.items.map((it, i) => {
-        const Tag = `h${Math.min(Math.max(it.level || 3, 2), 6)}`;
+        const Tag = `h${Math.min(Math.max(it.level || 3, 1), 6)}`;
         return (
           <li key={i} className={T.card}>
             {it.title && <Tag className={T.h3}><Html html={it.title} /></Tag>}
@@ -55,6 +55,11 @@ function Form({ b }) {
 export function Block({ b, dark, hero }) {
   const T = useT();
   switch (b.t) {
+    case 'h': {
+      // headings that do not start a section (footer, aside, card): same level as in the source
+      const Tag = `h${Math.min(Math.max(b.level || 3, 1), 6)}`;
+      return <Tag id={b.id} className={dark ? T.footerHeading : b.level > 3 ? T.h4 : T.h3} dangerouslySetInnerHTML={{ __html: b.html }} />;
+    }
     case 'p':
       return <p className={hero ? T.heroBody : dark ? 'm-0' : T.p} dangerouslySetInnerHTML={{ __html: b.html }} />;
     case 'link':

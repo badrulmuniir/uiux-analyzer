@@ -46,5 +46,6 @@ export default {
   submit: 'inline-flex items-center justify-center min-h-[48px] px-7 rounded-full bg-neutral-900 text-white text-sm font-medium transition-transform duration-200 hover:bg-neutral-700 hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900',
   footer: 'border-t border-neutral-200 mt-12',
   footerIn: 'mx-auto max-w-5xl px-5 py-8 space-y-2 text-sm leading-6 text-neutral-700',
+  footerHeading: 'text-sm font-semibold text-neutral-900 m-0',
   footerLink: 'text-neutral-900 underline underline-offset-4 decoration-neutral-400 hover:decoration-neutral-900 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900',
 };
