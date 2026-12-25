@@ -11,7 +11,7 @@ const field = 'block w-full box-border border border-[#767676] bg-[#FDFDFD] px-5
 export default {
   name: 'sidebar',
   sidebar: true,
-  reveal: '',
+  reveal: 'reveal',
   page: 'tpl-sidebar min-h-screen bg-[#FDFDFD] text-black antialiased',
   skip: 'sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:text-black focus:px-4 focus:py-3 focus:rounded-full',
   shell: 'p-1 md:flex md:items-start',
