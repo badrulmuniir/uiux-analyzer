@@ -102,10 +102,10 @@ export default function Landing() {
 
           <div className="feat">
             <div className="feat-t">
-              <h2 className="h">Keep your content,<br />move to React</h2>
-              <p>The builder reads your page section by section, then builds a static React site in a light minimal template. It is checked before you download it.</p>
-              <div><div className="li"><i />Header, hero, sections, form, footer</div><div className="li"><i />Build, score and content checks</div><div className="li"><i />Download as a .zip</div></div>
-              <Link to="/app" className="more">Build a React site ›</Link>
+              <h2 className="h">Get a React site<br />with all your content</h2>
+              <p>The builder reads your fixed page and pours its words, links and images into a template you choose: Light minimal or Sidebar. Your brand colour is kept. Nothing is added that was not on your page.</p>
+              <div><div className="li"><i />Your words in a template you choose</div><div className="li"><i />Content kept, checked 3 ways</div><div className="li"><i />Source and built site in one .zip</div></div>
+              <Link to="/app" className="more">Build a site ›</Link>
             </div>
             <div className="feat-m"><div className="win" role="img" aria-label="Example: a React site preview with a header, a hero with a button and three cards">
               <div className="bar"><span className="dot" /><span className="dot" /><span className="dot" /><span className="bar-t">React site preview</span></div>
@@ -129,8 +129,8 @@ export default function Landing() {
               <div className="stage"><div className="stage-h">04 FIX</div><div className="sc"><b>AI improver</b>HTML then CSS edits</div></div>
               <div className="stage"><div className="stage-h">05 VALIDATE</div><div className="sc"><b>Re-score</b>Retry up to 3 times</div></div>
             </div>
-            <div className="stage"><div className="stage-h">06 REACT</div><div className="sc"><b>React site</b>Your content, new code</div></div>
-            <div className="stage"><div className="stage-h">07 CHECK</div><div className="sc"><b>3 checks</b>Build, score, content</div></div>
+            <div className="stage"><div className="stage-h">06 REACT</div><div className="sc"><b>React site</b>Your content, clean template</div></div>
+            <div className="stage"><div className="stage-h">07 CHECK</div><div className="sc"><b>4 checks</b>Build, score, content, scroll</div></div>
           </div>
         </section>
 

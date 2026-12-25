@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router-dom";
-import { downloadUrl, getJob, previewUrl } from "../api.js";
-import { scoreColor } from "../util.js";
+import { downloadUrl, getJob, previewUrl, rebuildJob } from "../api.js";
+import { scoreColor, themeName, THEMES } from "../util.js";
 import { ArrowIcon, BoxIcon, CheckIcon, DownloadIcon, FileIcon, ImageIcon, ListIcon } from "../icons.jsx";
 
 const STEPS = [
@@ -10,7 +10,7 @@ const STEPS = [
   ["Fix issues", () => "AI improver: HTML pass, then CSS pass"],
   ["Validate fixes", () => "Re-scoring the edited copy. Kept only if the score goes up."],
   ["Extract content", () => "Text, links, images and form fields, section by section"],
-  ["Build React site", () => "A static React site from that content"],
+  ["Build React site", (j) => `Your content in a clean template (${themeName(j.meta.template || "minimal")})`],
   ["Check the React site", () => "Build, accessibility score and content kept"],
 ];
 
@@ -63,7 +63,7 @@ export default function JobView() {
   const st = job.status || { state: "error", error: "No status available" };
   const [tagText, tagCls] = STATE_TAG[st.state] || STATE_TAG.error;
 
-  if (st.state === "done") return <Done id={id} job={job} problem={problem} />;
+  if (st.state === "done") return <Done key={id} id={id} job={job} problem={problem} onJob={setJob} />;
   return (
     <main id="main" className="page">
       <div className="job">
@@ -172,48 +172,61 @@ function reactNote({ react, fixedSiteIsOriginal }) {
       ? `Every word and image description is kept. ${count(dead, "link")} with no target ${dead === 1 ? "is" : "are"} shown as plain text.`
       : "Every word, link and image description is kept."
     : "The content check did not pass: some content may be missing.";
-  return `The React site built from your ${fixedSiteIsOriginal ? "original" : "fixed"} site in the ${react.template} template. ${kept}${parts ? ` ${parts}.` : ""}`;
+  return `The React site built from your ${fixedSiteIsOriginal ? "original" : "fixed"} site in the ${themeName(react.template)} template. ${kept}${parts ? ` ${parts}.` : ""}`;
 }
 
 const CHECK_TAG = { pass: ["Pass", "tag-ok"], fail: ["Fail", "tag-bad"] };
 
-function ReactChecks({ id, react, source }) {
+function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildError }) {
   const c = react.checks || {};
   const boxes = [
     ["Build", c.build, c.build === "fail" && react.stopReason ? react.stopReason : "npm run build"],
     ["Accessibility", c.accessibility, react.scoreReact != null ? `Score ${react.scoreReact}, ${source} site ${react.scoreFixedSite ?? NR}` : NR],
-    ["Content kept", c.content, react.contentKeptPct != null ? `${react.contentKeptPct}% of words, links and labels` : NR],
+    ["Content kept", c.content, react.contentKeptPct != null ? `${react.contentKeptPct}% of words, links, labels` : NR],
+    ["Scroll reveal", c.visibility, c.visibility === "pass" ? "All text visible after scrolling" : c.visibility === "fail" ? "Some text stays hidden" : NR],
   ];
   const scripts = (react.dropped || []).filter((d) => d.what === "script").length;
+  const skipped = (react.pagesSkipped || []).length;
+  const forms = (react.formsNeedServer || []).length;
+  const theme = THEMES[react.template];
   return (
     <section className="card sec" aria-labelledby="rc-h">
       <h2 className="h" id="rc-h">React site checks</h2>
-      <div className="stats">
+      <div className="checks">
         {boxes.map(([name, value, detail]) => {
           const [text, cls] = CHECK_TAG[value] || ["Not run", "tag-muted"];
           return (
-            <div key={name} className="stat check">
-              <small>{name}</small>
-              <span className={`tag ${cls}`}>{text}</span>
-              <small>{detail}</small>
+            <div key={name} className="chk">
+              <div className="chk-n">{name}</div>
+              <div className="chk-v">{detail}</div>
+              <span className={`chk-s ${cls}`}>{text}</span>
             </div>
           );
         })}
       </div>
-      <p className="frame-note">
-        {count((react.pagesSkipped || []).length, "page link")} skipped, {count(scripts, "script")} dropped, {count((react.formsNeedServer || []).length, "form")} need{(react.formsNeedServer || []).length === 1 ? "s" : ""} a server.{" "}
-        <a href={downloadUrl(id, "report")} download>Full lists in the report</a>
+      <p className="tpl-note">
+        <strong>Template: {themeName(react.template)}</strong>{theme ? `, with ${theme.font} font bundled in the site. Blocks fade in once as you scroll.` : "."}{" "}
+        1 page converted ({entry}). {count(skipped, "page link")} not converted. {count(scripts, "script")} dropped and {count(forms, "form")} need{forms === 1 ? "s" : ""} a server, listed in the report.
       </p>
+      <a className="tpl-link" href={downloadUrl(id, "report")} download>Full lists in the report</a>
+      <div className="rebuild">
+        <button type="button" className="btn" onClick={onRebuild} disabled={rebuilding} aria-busy={rebuilding}>{rebuilding ? "Rebuilding…" : "Rebuild with the other theme"}</button>
+        <span className="frame-note">Uses the already fixed pages. Takes about a minute.</span>
+      </div>
+      {rebuilding && <p className="sr" role="status">Rebuilding the React site</p>}
+      {rebuildError && <p className="err" role="alert">{rebuildError}</p>}
     </section>
   );
 }
 
-function Done({ id, job, problem }) {
+function Done({ id, job, problem, onJob }) {
   const { status: st, result: r } = job;
   const [tab, setTab] = useState("before");
   const [outs, setOuts] = useState(true);
   const [all, setAll] = useState(false);
   const [broken, setBroken] = useState({});
+  const [rebuilding, setRebuilding] = useState(false);
+  const [rebuildError, setRebuildError] = useState("");
   const tabRefs = useRef([]);
 
   const hasAfter = !!r && r.fixAccepted === true && (r.issuesFound ?? 0) > 0 && !broken["after.png"];
@@ -235,6 +248,20 @@ function Done({ id, job, problem }) {
   const built = react?.checks?.build === "pass";
   const fromOriginal = built ? "The React site was built from your original pages." : "No React site was built for this job.";
 
+  async function rebuild() {
+    setRebuilding(true);
+    setRebuildError("");
+    try {
+      onJob(await rebuildJob(id, react.template === "sidebar" ? "minimal" : "sidebar"));
+      setBroken({});
+      setTab("react");
+    } catch (e) {
+      setRebuildError(e.message);
+    } finally {
+      setRebuilding(false);
+    }
+  }
+
   function onTabKey(e, i) {
     const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     let n = i;
@@ -249,7 +276,7 @@ function Done({ id, job, problem }) {
 
   const cur = tabs.some(([k]) => k === tab) ? tab : "before";
   const frameUrl = `preview / ${cur}.png`;
-  const chip = cur === "before" ? [`${found} problem${found === 1 ? "" : "s"}`, "tag-bad"] : cur === "after" ? [`${remainingN} problem${remainingN === 1 ? "" : "s"}`, remainingN ? "tag-warn" : "tag-ok"] : [`Light ${react.template} template`, "tag-muted"];
+  const chip = cur === "before" ? [`${found} problem${found === 1 ? "" : "s"}`, "tag-bad"] : cur === "after" ? [`${remainingN} problem${remainingN === 1 ? "" : "s"}`, remainingN ? "tag-warn" : "tag-ok"] : [`${themeName(react.template)} template`, "tag-ok"];
   const note = cur === "before"
     ? "Your original site as it was uploaded."
     : cur === "after"
@@ -316,13 +343,13 @@ function Done({ id, job, problem }) {
             <div className="frame-view" id="pv-panel" role="tabpanel" aria-labelledby={`tab-${cur}`} tabIndex={0}>
               {cur === "before" && <img src={previewUrl(id, "before.png")} alt="Screenshot of the original page before any fix" onError={() => setBroken((b) => ({ ...b, "before.png": true }))} />}
               {cur === "after" && <img src={previewUrl(id, "after.png")} alt="Screenshot of the page after the accessibility fixes" onError={() => setBroken((b) => ({ ...b, "after.png": true }))} />}
-              {cur === "react" && <img src={previewUrl(id, "react.png")} alt="Screenshot of the React site built from your site" onError={() => setBroken((b) => ({ ...b, "react.png": true }))} />}
+              {cur === "react" && <img src={`${previewUrl(id, "react.png")}?v=${react.rebuiltAt || ""}`} alt="Screenshot of the React site built from your site" onError={() => setBroken((b) => ({ ...b, "react.png": true }))} />}
             </div>
           </div>
           <p className="frame-note">{note}</p>
         </section>
 
-        {react && <ReactChecks id={id} react={react} source={r.fixedSiteIsOriginal ? "original" : "fixed"} />}
+        {react && <ReactChecks id={id} entry={job.meta.entry} react={react} source={r.fixedSiteIsOriginal ? "original" : "fixed"} onRebuild={rebuild} rebuilding={rebuilding} rebuildError={rebuildError} />}
 
         <section className="card sec" aria-labelledby="pb-h">
           <h2 className="h" id="pb-h">Problems: before and after</h2>

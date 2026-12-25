@@ -25,12 +25,21 @@ async function request(url, opts) {
 
 export const listJobs = (signal) => request("/api/jobs", { signal });
 export const getJob = (id, signal) => request(`/api/jobs/${id}`, { signal });
-export function createJob(file, entry) {
+const zipForm = (file, entry) => {
   const fd = new FormData();
   fd.append("file", file);
   if (entry) fd.append("entry", entry);
+  return fd;
+};
+export function createJob(file, entry, template) {
+  const fd = zipForm(file, entry);
+  fd.append("template", template);
   return request("/api/jobs", { method: "POST", body: fd });
 }
+export const createPreview = (file, entry, signal) => request("/api/previews", { method: "POST", body: zipForm(file, entry), signal });
+export const getPreview = (id, signal) => request(`/api/previews/${id}`, { signal });
+export const themePreviewUrl = (id, template) => `/api/previews/${id}/${template}/index.html`;
+export const rebuildJob = (id, template) => request(`/api/jobs/${id}/rebuild`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ template }) });
 export const previewUrl = (id, name) => `/api/jobs/${id}/preview/${name}`;
 export const downloadUrl = (id, what) => `/api/jobs/${id}/download/${what}`;
 export const getSettings = (signal) => request("/api/settings", { signal });

@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { createJob } from "../api.js";
+import PickTheme from "./PickTheme.jsx";
 import { MAX_BYTES, listHtmlInZip } from "../util.js";
 
 export default function NewJob() {
@@ -14,6 +15,8 @@ export default function NewJob() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
+  const [step, setStep] = useState("upload"); // "upload" then "theme"
+  const [template, setTemplate] = useState("minimal");
 
   useEffect(() => { document.title = "New job · ArcWise"; }, []);
 
@@ -29,13 +32,18 @@ export default function NewJob() {
     setHtmlFiles(await listHtmlInZip(f));
   }
 
+  function toTheme() {
+    if (!file) return setError("Choose a .zip file first.");
+    setError("");
+    setStep("theme");
+  }
+
   async function start() {
     if (busy) return;
-    if (!file) return setError("Choose a .zip file first.");
     setBusy(true);
     setError("");
     try {
-      const { id } = await createJob(file, entry);
+      const { id } = await createJob(file, entry, template);
       refresh();
       navigate(`/app/${id}`);
     } catch (e) {
@@ -44,12 +52,19 @@ export default function NewJob() {
     }
   }
 
+  if (step === "theme") {
+    return (
+      <PickTheme file={file} entry={entry} pages={htmlFiles.length} template={template} onTemplate={setTemplate}
+        onBack={() => { setError(""); setStep("upload"); }} onStart={start} busy={busy} error={error} />
+    );
+  }
+
   return (
     <main id="main" className="page new">
       <img src="/logo-pink.png" alt="" />
       <h1 className="h">Upload a site to begin</h1>
       <p>A static WordPress export as a .zip. Your original is never changed.</p>
-      <form className="card form" onSubmit={(e) => { e.preventDefault(); start(); }} noValidate>
+      <form className="card form" onSubmit={(e) => { e.preventDefault(); toTheme(); }} noValidate>
         <div
           className={`drop${over ? " over" : ""}`}
           onDragOver={(e) => { e.preventDefault(); setOver(true); }}
@@ -71,9 +86,7 @@ export default function NewJob() {
               {htmlFiles.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
-          <button type="submit" className="pinkb" aria-busy={busy}>
-            {busy ? "Uploading…" : "Analyze and improve"}
-          </button>
+          <button type="submit" className="pinkb">Next: pick theme</button>
         </div>
       </form>
     </main>

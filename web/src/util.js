@@ -1,5 +1,11 @@
 export const MAX_BYTES = 50 * 1024 * 1024;
 
+export const THEMES = {
+  minimal: { name: "Light minimal", about: "Floating pill menu on top, one centred column.", font: "Inter" },
+  sidebar: { name: "Sidebar", about: "Floating menu on the left, big rounded cards.", font: "DM Sans" },
+};
+export const themeName = (t) => THEMES[t]?.name || t;
+
 export function timeAgo(iso) {
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);
   if (!Number.isFinite(s)) return "";
