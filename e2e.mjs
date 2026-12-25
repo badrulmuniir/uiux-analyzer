@@ -40,6 +40,7 @@ const JOB = !!job.workdir; // job mode: everything inside the workdir + status.j
 const LEGACY_THEME = argv.includes("--legacy-theme"); // the old WordPress theme steps (5-8) are kept in the repo but off by default
 const PRESET = argv.includes("--preset"); // default (no flag) = Agent 5 v2, adaptive
 const SKIP_FIX = argv.includes("--skip-fix");
+const TEMPLATE = argv.includes("--template=sidebar") ? "sidebar" : "minimal"; // React site template; anything else: minimal
 const NO_PLAYGROUND = argv.includes("--no-playground") || (JOB && !argv.includes("--playground")); // web jobs do not wait for Playground
 const positional = argv.filter((a) => !a.startsWith("--"));
 let folder = positional[0] || "testing1/";
@@ -358,7 +359,7 @@ let reactZipPath = null;
   await step("R", "React site (extract, build, check)", async () => {
     const stepNames = { extract: [5, "Extract content"], build: [6, "Build React site"], check: [7, "Check the React site"] };
     const r = await runReact({
-      fixedDir: source.dir, entry: source.entry, jobDir: reactJobDir, skipAi: SKIP_FIX,
+      fixedDir: source.dir, entry: source.entry, jobDir: reactJobDir, skipAi: SKIP_FIX, template: TEMPLATE,
       previewPath: path.join(PREVIEWS, "react.png"),
       onStep: (n) => { const [i, name] = stepNames[n]; status.set({ step: i, stepName: name }); console.log(`  ${name}`); },
     });
