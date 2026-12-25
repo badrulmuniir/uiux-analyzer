@@ -25,7 +25,7 @@ import { previewWithContent } from "./content-import.mjs";
 import { serveAll, printRows } from "./serve-all.mjs";
 import { buildStaticPreview } from "./staticpreview.mjs";
 import { parseJobArgs, StatusWriter, writeJsonAtomic, zipFolder } from "./jobkit.mjs";
-import { runReact } from "./lib/agent5/react.mjs";
+import { reactStep, reactWarnings } from "./lib/agent5/outcome.mjs";
 
 // Arguments: [folder] [entry]  or a single path to the html file; flag --preset = legacy Agent 5 v1.
 let job;
@@ -356,26 +356,28 @@ let reactZipPath = null;
 {
   const reactJobDir = JOB ? job.workdir : path.resolve("generated", "react");
   fs.mkdirSync(PREVIEWS, { recursive: true });
+  // Never fatal: a failed React step leaves the job "done" with a warning (the report and fixed site are delivered).
   await step("R", "React site (extract, build, check)", async () => {
     const stepNames = { extract: [5, "Extract content"], build: [6, "Build React site"], check: [7, "Check the React site"] };
-    const r = await runReact({
-      fixedDir: source.dir, entry: source.entry, jobDir: reactJobDir, skipAi: SKIP_FIX, template: TEMPLATE,
-      previewPath: path.join(PREVIEWS, "react.png"),
-      onStep: (n) => { const [i, name] = stepNames[n]; status.set({ step: i, stepName: name }); console.log(`  ${name}`); },
-    });
-    reactBlock = r.react;
-    const c = r.react.checks;
-    console.log(`  checks: build ${c.build}, accessibility ${c.accessibility} (${r.react.scoreFixedSite} -> ${r.react.scoreReact}), content ${c.content} (${r.react.contentKeptPct}% words kept)`);
-    console.log(`  sections ${JSON.stringify(r.react.sections)}, raw ${r.react.rawCount}, other content ${r.react.otherContentCount}, AI: ${r.react.aiNote}`);
-    if (r.react.stopReason) console.log(`  STOPPED: ${r.react.stopReason}`);
-    reactZipPath = zipFolder(path.join(reactJobDir, "react-site"), path.join(reactJobDir, "react-site.zip"));
-    results.react = `${c.build === "pass" ? "built" : "BUILD FAILED"}, accessibility ${c.accessibility}, content ${c.content}`;
-    if (JOB) {
-      if (c.build !== "pass") throw new Error(r.react.stopReason || "The React site did not build");
-      if (c.accessibility !== "pass") status.warn("React site: accessibility score is below the fixed site or a new critical issue appeared");
-      if (c.content !== "pass") status.warn(`React site: content check failed${r.react.stopReason ? ` (${r.react.stopReason})` : ""}`);
+    reactBlock = await reactStep(
+      { fixedDir: source.dir, entry: source.entry, jobDir: reactJobDir, skipAi: SKIP_FIX, template: TEMPLATE, previewPath: path.join(PREVIEWS, "react.png") },
+      (n) => { const [i, name] = stepNames[n]; status.set({ step: i, stepName: name }); console.log(`  ${name}`); },
+    );
+    if (JOB) reactWarnings(reactBlock).forEach((w) => status.warn(w));
+    const c = reactBlock.checks;
+    if (reactBlock.failReason) {
+      results.react = "FAILED";
+      console.log(`  STOPPED: ${reactBlock.stopReason}`);
+      if (!JOB) throw new Error(reactBlock.failReason);
+      return;
     }
-  }, { fatal: true });
+    console.log(`  checks: build ${c.build}, accessibility ${c.accessibility} (${reactBlock.scoreFixedSite} -> ${reactBlock.scoreReact}), content ${c.content} (${reactBlock.contentKeptPct}% words kept)`);
+    console.log(`  sections ${JSON.stringify(reactBlock.sections)}, raw ${reactBlock.rawCount}, other content ${reactBlock.otherContentCount}, AI: ${reactBlock.aiNote}`);
+    for (const line of reactBlock.improvements) console.log(`  improvement: ${line}`);
+    if (reactBlock.stopReason) console.log(`  STOPPED: ${reactBlock.stopReason}`);
+    reactZipPath = zipFolder(path.join(reactJobDir, "react-site"), path.join(reactJobDir, "react-site.zip"));
+    results.react = `built, accessibility ${c.accessibility}, content ${c.content}`;
+  });
 }
 
 // 6b: self-contained static preview (no WordPress needed) ----------------------------

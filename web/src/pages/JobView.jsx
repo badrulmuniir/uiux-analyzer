@@ -177,6 +177,18 @@ function reactNote({ react, fixedSiteIsOriginal }) {
 
 const CHECK_TAG = { pass: ["Pass", "tag-ok"], fail: ["Fail", "tag-bad"] };
 
+// The React step failed: why, and a Retry for that step only.
+function ReactFailed({ react, onRetry, retrying, error }) {
+  return (
+    <div className="react-fail">
+      <p><strong>The React site was not made.</strong> {react.failReason || react.stopReason}</p>
+      <p>Your accessibility report, site download and screenshots are not affected.</p>
+      <button type="button" className="btn" onClick={onRetry} disabled={retrying} aria-busy={retrying}>{retrying ? "Retrying…" : "Retry React site"}</button>
+      {error && <p className="err" role="alert">{error}</p>}
+    </div>
+  );
+}
+
 function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildError }) {
   const c = react.checks || {};
   const boxes = [
@@ -192,6 +204,7 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
   return (
     <section className="card sec" aria-labelledby="rc-h">
       <h2 className="h" id="rc-h">React site checks</h2>
+      {react.checks?.build !== "pass" && <ReactFailed react={react} onRetry={onRebuild} retrying={rebuilding} error={rebuildError} />}
       <div className="checks">
         {boxes.map(([name, value, detail]) => {
           const [text, cls] = CHECK_TAG[value] || ["Not run", "tag-muted"];
@@ -204,6 +217,7 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
           );
         })}
       </div>
+      {react.checks?.build === "pass" && (<>
       <p className="tpl-note">
         <strong>Template: {themeName(react.template)}</strong>{theme ? `, with ${theme.font} font bundled in the site. Blocks fade in once as you scroll.` : "."}{" "}
         1 page converted ({entry}). {count(skipped, "page link")} not converted. {count(scripts, "script")} dropped and {count(forms, "form")} need{forms === 1 ? "s" : ""} a server, listed in the report.
@@ -215,6 +229,7 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
       </div>
       {rebuilding && <p className="sr" role="status">Rebuilding the React site</p>}
       {rebuildError && <p className="err" role="alert">{rebuildError}</p>}
+      </>)}
     </section>
   );
 }
@@ -231,7 +246,8 @@ function Done({ id, job, problem, onJob }) {
 
   const hasAfter = !!r && r.fixAccepted === true && (r.issuesFound ?? 0) > 0 && !broken["after.png"];
   const react = r?.react;
-  const hasReact = !!react && react.checks?.build === "pass" && !broken["react.png"];
+  const reactFailed = !!react && react.checks?.build !== "pass";
+  const hasReact = !!react && (reactFailed || !broken["react.png"]);
   const tabs = TABS.filter(([k]) => (k === "after" ? hasAfter : k === "react" ? hasReact : true));
 
   if (!r) return <main id="main" className="page"><p className="err" role="alert">The job finished but has no result file.</p></main>;
@@ -252,7 +268,8 @@ function Done({ id, job, problem, onJob }) {
     setRebuilding(true);
     setRebuildError("");
     try {
-      onJob(await rebuildJob(id, react.template === "sidebar" ? "minimal" : "sidebar"));
+      const next = react.template === "sidebar" ? "minimal" : "sidebar";
+      onJob(await rebuildJob(id, reactFailed ? react.template : next)); // Retry keeps the theme
       setBroken({});
       setTab("react");
     } catch (e) {
@@ -276,12 +293,12 @@ function Done({ id, job, problem, onJob }) {
 
   const cur = tabs.some(([k]) => k === tab) ? tab : "before";
   const frameUrl = `preview / ${cur}.png`;
-  const chip = cur === "before" ? [`${found} problem${found === 1 ? "" : "s"}`, "tag-bad"] : cur === "after" ? [`${remainingN} problem${remainingN === 1 ? "" : "s"}`, remainingN ? "tag-warn" : "tag-ok"] : [`${themeName(react.template)} template`, "tag-ok"];
+  const chip = cur === "before" ? [`${found} problem${found === 1 ? "" : "s"}`, "tag-bad"] : cur === "after" ? [`${remainingN} problem${remainingN === 1 ? "" : "s"}`, remainingN ? "tag-warn" : "tag-ok"] : reactFailed ? ["Not made", "tag-bad"] : [`${themeName(react.template)} template`, "tag-ok"];
   const note = cur === "before"
     ? "Your original site as it was uploaded."
     : cur === "after"
       ? "Same site after the AI fixes."
-      : reactNote(r);
+      : reactFailed ? "The React step failed. The rest of the job finished." : reactNote(r);
 
   return (
     <div className="done">
@@ -295,6 +312,7 @@ function Done({ id, job, problem, onJob }) {
 
         <section className="card summary" aria-label="Summary">
           <div>
+            {reactFailed && <span className="tag tag-warn">Done with a warning</span>}
             {fixApplied ? (
               <>
                 <div className="h">Your site is ready</div>
@@ -343,7 +361,8 @@ function Done({ id, job, problem, onJob }) {
             <div className="frame-view" id="pv-panel" role="tabpanel" aria-labelledby={`tab-${cur}`} tabIndex={0}>
               {cur === "before" && <img src={previewUrl(id, "before.png")} alt="Screenshot of the original page before any fix" onError={() => setBroken((b) => ({ ...b, "before.png": true }))} />}
               {cur === "after" && <img src={previewUrl(id, "after.png")} alt="Screenshot of the page after the accessibility fixes" onError={() => setBroken((b) => ({ ...b, "after.png": true }))} />}
-              {cur === "react" && <img src={`${previewUrl(id, "react.png")}?v=${react.rebuiltAt || ""}`} alt="Screenshot of the React site built from your site" onError={() => setBroken((b) => ({ ...b, "react.png": true }))} />}
+              {cur === "react" && reactFailed && <ReactFailed react={react} onRetry={rebuild} retrying={rebuilding} error={rebuildError} />}
+              {cur === "react" && !reactFailed && <img src={`${previewUrl(id, "react.png")}?v=${react.rebuiltAt || ""}`} alt="Screenshot of the React site built from your site" onError={() => setBroken((b) => ({ ...b, "react.png": true }))} />}
             </div>
           </div>
           <p className="frame-note">{note}</p>

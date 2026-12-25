@@ -239,6 +239,10 @@ img{max-width:100%}
 .fp-other{display:flex;flex-direction:column;gap:8px;margin-top:4px;font-size:12px;font-weight:600}
 .fp-other .gcard{border-width:1px;border-color:var(--line2);border-radius:14px}
 
+.react-fail{padding:16px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;font-size:13px;line-height:1.5}
+.react-fail p{margin:0;overflow-wrap:anywhere}
+.frame-view .react-fail{background:var(--panel);color:var(--text);min-height:100%}
+
 /* ---- settings ---- */
 .set{max-width:720px;display:flex;flex-direction:column;gap:20px}
 .set h1{font-size:20px}

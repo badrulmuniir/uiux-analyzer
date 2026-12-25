@@ -2,6 +2,7 @@
 // Start: npm run server   (port 3001).  SKIP_FIX=1 npm run server  -> free testing, no API calls.
 import "dotenv/config"; // .env: ANTHROPIC_API_KEY (never logged, never sent to the browser)
 import express from "express";
+import { reactWarnings } from "../lib/agent5/outcome.mjs";
 import multer from "multer";
 import AdmZip from "adm-zip";
 import fs from "node:fs";
@@ -313,7 +314,7 @@ app.post("/api/jobs/:id/rebuild", express.json(), (req, res, next) => {
     startNext();
     if (code !== 0) { console.error(`rebuild ${id} failed:`, tail); return next(new HttpError(500, "The rebuild failed. The previous React site is kept.")); }
     writeJson(path.join(dir, "meta.json"), { ...meta, template });
-    setStatus(id, { warnings: (status.warnings || []).filter((w) => !w.startsWith("React site:")) });
+    setStatus(id, { warnings: [...(status.warnings || []).filter((w) => !w.startsWith("React site:")), ...reactWarnings(readJob(id).result.react)] });
     res.json(readJob(id));
   });
 });
