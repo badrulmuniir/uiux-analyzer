@@ -2,18 +2,19 @@ import React, { useEffect } from 'react';
 import business from './templates/business.js';
 import minimal from './templates/minimal.js';
 import sidebar from './templates/sidebar.js';
+import pill from './templates/pill.js';
 import { firstAccents } from './accents.js';
 import { TemplateContext } from './theme-context.js';
 import { Header, Footer } from './components/Chrome.jsx';
 import Section from './components/Section.jsx';
 
-const TEMPLATES = { business, minimal, sidebar };
+const TEMPLATES = { business, minimal, sidebar, pill };
 
 export default function App({ content }) {
   const { site = {}, header = { nav: [] }, sections = [], footer = { blocks: [] } } = content;
   const base = Object.hasOwn(TEMPLATES, site.template) ? TEMPLATES[site.template] : minimal; // unknown value: minimal
-  // the sidebar template puts the brand colour on one button and one card: find which
-  const T = base.sidebar ? { ...base, ...firstAccents(sections) } : base;
+  // the sidebar and pill templates put the brand colour on one button and one card: find which
+  const T = base.linkHeader || base.sidebar ? { ...base, ...firstAccents(sections) } : base;
 
   useEffect(() => {
     document.documentElement.lang = site.lang || 'en';
@@ -54,6 +55,12 @@ export default function App({ content }) {
               {body}
               <Footer footer={footer} />
             </div>
+          </div>
+        ) : T.container ? (
+          <div className={T.container}>
+            <Header header={header} />
+            {body}
+            <Footer footer={footer} />
           </div>
         ) : (
           <>

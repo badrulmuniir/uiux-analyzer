@@ -20,7 +20,7 @@ try {
   fs.mkdirSync(path.join(dir, 'upload'));
   fs.writeFileSync(path.join(dir, 'upload', 'index.html'), HTML);
   browser = await chromium.launch();
-  for (const template of ['minimal', 'sidebar']) {
+  for (const template of ['minimal', 'sidebar', 'pill']) {
     const jobDir = path.join(dir, template);
     const { react, ok } = await runReact({ fixedDir: path.join(dir, 'upload'), entry: 'index.html', template, jobDir, skipAi: true });
     assert.equal(ok, true, `${template}: ${react.stopReason}`);

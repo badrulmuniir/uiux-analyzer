@@ -18,6 +18,8 @@ function HeroBlocks({ s }) {
   const flush = () => { if (row.length) out.push(<div key={`row-${out.length}`} className={T.chipRow}>{row}</div>); row = []; };
   s.blocks.forEach((b, i) => {
     if (i === 0 && b.t === 'p' && isShort(b.html)) { out.push(<p key={i} className={T.lead} dangerouslySetInnerHTML={{ __html: b.html }} />); return; }
+    // Pill: a wide picture in the first section is the big 16:7 picture (a small one is never stretched or cropped)
+    if (T.heroPicture && b.t === 'img' && b.width >= 800) { flush(); out.push(<div key={i} className={T.heroPicture}><Block b={b} /></div>); return; }
     if (!isChipBlock(b)) { flush(); out.push(<Block key={i} b={b} hero />); return; }
     const parts = b.t === 'link' ? [b] : b.items.map((it) => it.blocks[0]);
     parts.forEach((x, j) => row.push(x.t === 'link' ? chip(x, `${i}-${j}`) : <p key={`${i}-${j}`} className={T.chipText} dangerouslySetInnerHTML={{ __html: x.html }} />));
@@ -33,7 +35,9 @@ export default function Section({ s }) {
     return (
       <section className={T.hero} id={s.type === 'hero' ? undefined : s.id || undefined} aria-labelledby={s.type === 'hero' ? s.id || undefined : undefined}>
         {anchors(s)}
-        {s.lead?.map((b, i) => <Block key={`lead-${i}`} b={b} />)}
+        {s.lead?.map((b, i) => (T.heroPicture && b.t === 'img' && b.width >= 800
+          ? <div key={`lead-${i}`} className={`${T.heroPicture} !mt-0 mb-10`}><Block b={b} /></div>
+          : <Block key={`lead-${i}`} b={b} />))}
         {s.title && <Tag id={s.type === 'hero' ? s.id || undefined : undefined} className={T.heroTitle}><Html html={s.title} /></Tag>}
         <HeroBlocks s={s} />
       </section>

@@ -1,5 +1,6 @@
 import React, { useId } from 'react';
 import { useT } from '../theme-context.js';
+import { onlyLinks, plainText } from '../accents.js';
 
 // html comes from the extractor: only a, strong, em, br etc. No class, style or scripts.
 export function Html({ html, inline }) {
@@ -21,10 +22,14 @@ function Cards({ b }) {
     <ul className={T.grid}>
       {b.items.map((it, i) => {
         const Tag = `h${Math.min(Math.max(it.level || 3, 1), 6)}`;
+        const photo = T.photoCard && it.blocks.some((x) => x.t === 'img');
+        const shape = photo ? T.photoCard : T.card;
         return (
-          <li key={i} className={T.cardFirst ? `${T.card} ${i === 0 && b === T.firstCards ? T.cardFirst : T.cardIdle}` : T.card}>
+          <li key={i} className={T.cardFirst ? `${shape} ${i === 0 && b === T.firstCards ? T.cardFirst : T.cardIdle}` : shape}>
             {it.title && <Tag className={T.h3}><Html html={it.title} /></Tag>}
-            {it.blocks.map((x, j) => <Block key={j} b={x} />)}
+            {it.blocks.map((x, j) => (photo && x.t === 'p' && plainText(x.html).length <= 24
+              ? <p key={j} className={T.tag} dangerouslySetInnerHTML={{ __html: x.html }} />
+              : <Block key={j} b={x} />))}
           </li>
         );
       })}
@@ -84,6 +89,7 @@ function Table({ b }) {
 
 export function Block({ b, dark, hero }) {
   const T = useT();
+  const line = (html, cls) => (T.linkLine && onlyLinks(html) ? `${cls} ${T.linkLine}` : cls);
   switch (b.t) {
     case 'h': {
       // headings that do not start a section (footer, aside, card): same level as in the source
@@ -91,9 +97,9 @@ export function Block({ b, dark, hero }) {
       return <Tag id={b.id} className={dark ? T.footerHeading : b.level > 3 ? T.h4 : T.h3} dangerouslySetInnerHTML={{ __html: b.html }} />;
     }
     case 'p':
-      return <p className={hero ? T.heroBody : dark ? 'm-0' : T.p} dangerouslySetInnerHTML={{ __html: b.html }} />;
+      return <p className={line(b.html, hero ? T.heroBody : dark ? 'm-0' : T.p)} dangerouslySetInnerHTML={{ __html: b.html }} />;
     case 'link':
-      return <p className="m-0"><a href={b.href} className={dark ? T.footerLink : T.link} dangerouslySetInnerHTML={{ __html: b.html }} /></p>;
+      return <p className={T.linkLine ? `m-0 ${T.linkLine}` : 'm-0'}><a href={b.href} className={dark ? T.footerLink : T.link} dangerouslySetInnerHTML={{ __html: b.html }} /></p>;
     case 'img':
       return (
         <figure className="m-0">
@@ -103,7 +109,7 @@ export function Block({ b, dark, hero }) {
       );
     case 'list': {
       const L = b.ordered ? 'ol' : 'ul';
-      return <L className={`${T.list} ${b.ordered ? 'list-decimal' : 'list-disc'}`}>{b.items.map((x, i) => <li key={i} dangerouslySetInnerHTML={{ __html: x }} />)}</L>;
+      return <L className={`${T.list} ${b.ordered ? 'list-decimal' : 'list-disc'}`}>{b.items.map((x, i) => <li key={i} className={line(x, '') || undefined} dangerouslySetInnerHTML={{ __html: x }} />)}</L>;
     }
     case 'cards': return <Cards b={b} />;
     case 'items':

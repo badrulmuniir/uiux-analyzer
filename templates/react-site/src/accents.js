@@ -15,3 +15,6 @@ export function firstAccents(sections) {
   const firstCards = sections.flatMap((s) => s.blocks).find((b) => b.t === 'cards') || null;
   return { heroSection, firstChip: heroSection?.cta || chips[0] || null, firstCards };
 }
+
+// a paragraph or list item that is nothing but links: its links are targets of their own, not words in a sentence
+export const onlyLinks = (html) => /<a\b/.test(html) && !plainText(String(html).replace(/<a\b[\s\S]*?<\/a>/g, ''));

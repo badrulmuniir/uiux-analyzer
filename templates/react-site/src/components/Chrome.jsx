@@ -63,10 +63,10 @@ function useHeader({ brand = {}, nav = [] }) {
 
 export function Header({ header }) {
   const T = useT();
-  return T.sidebar ? <SidebarHeader header={header} /> : <TopHeader header={header} />;
+  return T.sidebar || T.linkHeader ? <SidebarHeader header={header} /> : <TopHeader header={header} />;
 }
 
-// Sidebar template: one list of links, a column on desktop and behind the Menu button on a phone.
+// Sidebar and Pill templates: one list of links (a column or a row on desktop), behind the Menu button on a phone.
 function SidebarHeader({ header }) {
   const T = useT();
   const { brand = {}, nav = [], actions = [] } = header;
@@ -169,7 +169,7 @@ function TopHeader({ header }) {
 export function Footer({ footer }) {
   const T = useT();
   const blocks = footer.blocks || [];
-  // Sidebar template: one short line sits in a pill, more content in a rounded box
+  // Sidebar and Pill templates: one short line sits in a pill, more content in a rounded box
   const shape = !T.footerPill ? '' : blocks.length === 1 && blocks[0].t === 'p' && isShort(blocks[0].html) ? T.footerPill : T.footerBox;
   return (
     <footer className={shape ? `${T.footer} ${shape}` : T.footer}>

@@ -6,7 +6,7 @@ import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { runReact } from '../lib/agent5/react.mjs';
 
-const TEMPLATES = ['minimal', 'sidebar'];
+const TEMPLATES = ['minimal', 'sidebar', 'pill'];
 const SITES = path.resolve('tests/sites');
 const OUT = path.resolve('tests/.out');
 const only = process.argv.slice(2);
