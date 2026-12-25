@@ -1,8 +1,18 @@
 export const MAX_BYTES = 50 * 1024 * 1024;
 
+// Fixed text per theme, from reference/fe15 (PickTheme board). It describes the templates, not the user's site.
+const SHARED = ["Blocks fade in once as you scroll", "Your words, links and images are kept"];
 export const THEMES = {
-  minimal: { name: "Light minimal", about: "Floating pill menu on top, one centred column.", font: "Inter" },
-  sidebar: { name: "Sidebar", about: "Floating menu on the left, big rounded cards.", font: "DM Sans" },
+  minimal: {
+    name: "Light minimal", font: "Inter", subtitle: "Floating pill menu on top",
+    about: "A floating pill menu sits on top and stays in view. Content is one centred column with thin rules, easy to read on any screen.",
+    points: ["Menu on top, one centred column", "Thin rules, photos with soft corners", "Inter font, bundled offline", ...SHARED],
+  },
+  sidebar: {
+    name: "Sidebar", font: "DM Sans", subtitle: "Floating menu on the left",
+    about: "A rounded menu floats on the left and stays in view while you scroll. Content sits in big rounded cards, the first one tinted with your brand colour.",
+    points: ["Menu on the left, becomes a top bar on phones", "Big rounded cards and photos", "DM Sans font, bundled offline", ...SHARED],
+  },
 };
 export const themeName = (t) => THEMES[t]?.name || t;
 

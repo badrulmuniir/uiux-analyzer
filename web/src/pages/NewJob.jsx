@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { createJob } from "../api.js";
+import { createDraft, deleteDraft, startJob } from "../api.js";
 import PickTheme from "./PickTheme.jsx";
 import { MAX_BYTES, listHtmlInZip } from "../util.js";
 
@@ -17,6 +17,7 @@ export default function NewJob() {
   const [over, setOver] = useState(false);
   const [step, setStep] = useState("upload"); // "upload" then "theme"
   const [template, setTemplate] = useState("minimal");
+  const [draft, setDraft] = useState(null); // { id, file, entry }: the uploaded copy that has the previews
 
   useEffect(() => { document.title = "New job · ArcWise"; }, []);
 
@@ -32,9 +33,23 @@ export default function NewJob() {
     setHtmlFiles(await listHtmlInZip(f));
   }
 
-  function toTheme() {
+  // "Next": upload once per file and entry page; the server then builds the two previews
+  async function toTheme() {
+    if (busy) return;
     if (!file) return setError("Choose a .zip file first.");
     setError("");
+    if (!draft || draft.file !== file || draft.entry !== entry) {
+      setBusy(true);
+      try {
+        if (draft) deleteDraft(draft.id).catch(() => {}); // cleaned up after 24 h anyway
+        setDraft({ id: (await createDraft(file, entry)).id, file, entry });
+      } catch (e) {
+        setDraft(null);
+        return setError(e.message);
+      } finally {
+        setBusy(false);
+      }
+    }
     setStep("theme");
   }
 
@@ -43,18 +58,19 @@ export default function NewJob() {
     setBusy(true);
     setError("");
     try {
-      const { id } = await createJob(file, entry, template);
+      await startJob(draft.id, template);
       refresh();
-      navigate(`/app/${id}`);
+      navigate(`/app/${draft.id}`);
     } catch (e) {
-      setError(e.message);
       setBusy(false);
+      if (e.status === 404) { setDraft(null); setStep("upload"); return setError("That upload is no longer on the server. Press Next to upload it again."); }
+      setError(e.message);
     }
   }
 
   if (step === "theme") {
     return (
-      <PickTheme file={file} entry={entry} pages={htmlFiles.length} template={template} onTemplate={setTemplate}
+      <PickTheme file={file} jobId={draft.id} pages={htmlFiles.length} template={template} onTemplate={setTemplate}
         onBack={() => { setError(""); setStep("upload"); }} onStart={start} busy={busy} error={error} />
     );
   }
@@ -86,7 +102,7 @@ export default function NewJob() {
               {htmlFiles.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
-          <button type="submit" className="pinkb">Next: pick theme</button>
+          <button type="submit" className="pinkb" aria-busy={busy}>{busy ? "Uploading…" : "Next: pick theme"}</button>
         </div>
       </form>
     </main>
