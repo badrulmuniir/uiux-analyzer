@@ -1,0 +1,20 @@
+/*
+Theme Name: Minimal Base
+Author: Badrul Munir
+Version: 1.0
+Requires at least: 6.0
+Requires PHP: 7.4
+License: GPL-2.0-or-later
+Text Domain: minimal-base
+*/
+
+.site-header {
+  border-bottom: 1px solid color-mix(in srgb, var(--wp--preset--color--contrast) 12%, transparent);
+}
+
+/* Hairline cards: no shadow, no hover lift. */
+.post-card {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--wp--preset--color--contrast) 20%, transparent);
+  box-shadow: none;
+}

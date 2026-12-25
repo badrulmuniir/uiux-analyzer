@@ -1,0 +1,52 @@
+// Thin wrapper over the job API (proxied by Vite: /api -> http://localhost:3001).
+async function parse(res) {
+  let body = null;
+  try { body = await res.json(); } catch { /* not JSON */ }
+  if (!res.ok) {
+    const err = new Error(body?.error || `Request failed (${res.status})`);
+    err.status = res.status;
+    throw err;
+  }
+  return body;
+}
+
+const NETWORK = "Could not reach the server. Is it running on port 3001?";
+async function request(url, opts) {
+  let res;
+  try { res = await fetch(url, opts); }
+  catch (e) {
+    if (e.name === "AbortError") throw e;
+    const err = new Error(NETWORK);
+    err.network = true;
+    throw err;
+  }
+  return parse(res);
+}
+
+export const listJobs = (signal) => request("/api/jobs", { signal });
+export const getJob = (id, signal) => request(`/api/jobs/${id}`, { signal });
+const zipForm = (file, entry) => {
+  const fd = new FormData();
+  fd.append("file", file);
+  if (entry) fd.append("entry", entry);
+  return fd;
+};
+// Pick theme: upload without analysing, watch the previews being built, then start.
+export async function createDraft(file, entry) {
+  try { return await request("/api/drafts", { method: "POST", body: zipForm(file, entry) }); }
+  catch (e) {
+    if (e.status === 404) e.message = "The server is running an older version. Restart it, then try again.";
+    throw e;
+  }
+}
+const json = (body) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+export const getPreviews = (id, signal) => request(`/api/jobs/${id}/previews`, { signal });
+export const retryPreviews = (id) => request(`/api/jobs/${id}/previews`, { method: "POST" });
+export const themePreviewUrl = (id, template) => `/api/jobs/${id}/preview/${template}/`;
+export const startJob = (id, template) => request(`/api/jobs/${id}/start`, json({ template }));
+export const deleteDraft = (id) => request(`/api/jobs/${id}`, { method: "DELETE" });
+export const rebuildJob = (id, template) => request(`/api/jobs/${id}/rebuild`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ template }) });
+export const previewUrl = (id, name) => `/api/jobs/${id}/preview/${name}`;
+export const downloadUrl = (id, what) => `/api/jobs/${id}/download/${what}`;
+export const getSettings = (signal) => request("/api/settings", { signal });
+export const deleteAllJobs = () => request("/api/jobs", { method: "DELETE" });

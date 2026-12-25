@@ -255,24 +255,43 @@ async function checkTextSpacing(page) {
     : [];
 }
 
-async function analyze(file) {
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost']);
+
+// Accepts a file path (file:// only) or an http://127.0.0.1[:port] / http://localhost[:port]
+// URL (requests to that same origin only; everything else is still blocked).
+function resolveTarget(input) {
+  if (/^https?:\/\//i.test(input)) {
+    let u;
+    try {
+      u = new URL(input);
+    } catch {
+      throw new AnalyzeError('NO_HTML', `Invalid URL: ${input}`);
+    }
+    if (u.protocol !== 'http:' || !LOCAL_HOSTS.has(u.hostname)) {
+      throw new AnalyzeError('NO_HTML', `Only http://127.0.0.1 or http://localhost URLs are allowed, got: ${input}`);
+    }
+    return { url: u.href, allow: (reqUrl) => { try { return new URL(reqUrl).origin === u.origin; } catch { return false; } } };
+  }
   let stat;
   try {
-    stat = statSync(file);
+    stat = statSync(input);
   } catch {
-    throw new AnalyzeError('NO_HTML', `File not found: ${file}`);
+    throw new AnalyzeError('NO_HTML', `File not found: ${input}`);
   }
-  if (!stat.isFile()) throw new AnalyzeError('NO_HTML', `Not a file: ${file}`);
+  if (!stat.isFile()) throw new AnalyzeError('NO_HTML', `Not a file: ${input}`);
+  return { url: pathToFileURL(path.resolve(input)).href, allow: (reqUrl) => reqUrl.startsWith('file://') };
+}
 
-  const url = pathToFileURL(path.resolve(file)).href;
+async function analyze(file) {
+  const { url, allow } = resolveTarget(file);
   const browser = await chromium.launch({ headless: true });
   let timer;
   try {
-    const context = await browser.newContext();
+    const context = await browser.newContext(process.env.ANALYZE_REDUCED_MOTION === '1' ? { reducedMotion: 'reduce' } : {});
     context.setDefaultTimeout(TIMEOUT);
     context.setDefaultNavigationTimeout(TIMEOUT);
     await context.route('**/*', (route) =>
-      route.request().url().startsWith('file://') ? route.continue() : route.abort()
+      allow(route.request().url()) ? route.continue() : route.abort()
     );
 
     const page = await context.newPage();
@@ -287,12 +306,19 @@ async function analyze(file) {
     });
 
     const work = (async () => {
+      const t0 = Date.now();
+      const phase = (n) => { if (process.env.ANALYZE_DEBUG) console.error(`[analyze] ${n} +${Date.now() - t0}ms`); };
       await page.goto(url, { waitUntil: 'load' });
+      phase('loaded');
       const axe = await new AxeBuilder({ page }).withRules(AXE_RULES).analyze();
+      phase('axe');
       await page.evaluate(installHelpers);
       const staticChecks = await page.evaluate(runStaticChecks);
+      phase('static');
       const focus = await checkFocusVisible(page);
+      phase('focus');
       const spacing = await checkTextSpacing(page); // last: it injects CSS
+      phase('spacing');
       const custom = [...staticChecks, ...focus, ...spacing].map((c) =>
         makeResult(c.id, 'custom', c.impact, c.help, c.nodes));
       return [...axe.violations.map(fromAxe), ...custom];
@@ -310,7 +336,7 @@ async function analyze(file) {
 }
 
 const file = process.argv[2];
-if (!file) fail('NO_HTML', 'Usage: node analyze.mjs <path-to-html>');
+if (!file) fail('NO_HTML', 'Usage: node analyze.mjs <path-to-html | http://127.0.0.1:PORT/>');
 
 try {
   const violations = await analyze(file);

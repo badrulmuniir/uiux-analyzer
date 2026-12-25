@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Riverside Plumbing</title>
+  <meta name="description" content="Riverside Plumbing repairs leaks, clears drains and fits water heaters for homes and small shops.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="logo" href="index.html">Riverside Plumbing</a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="#services">Services</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <h1>Plumbing repairs done properly</h1>
+  <p>Call us about a leak, a blocked drain or a cold shower. We give you the price before we start.</p>
+
+  <section id="services">
+    <h2>Services</h2>
+    <p>We find and repair leaking pipes, taps and toilet cisterns in homes, shop lots and small offices.</p>
+    <p>Blocked sinks and floor traps are cleared with a drain snake or water jet, then tested before we leave.</p>
+    <p>We also supply and fit water heaters, storage tanks and booster pumps, with a one year warranty on our work.</p>
+  </section>
+
+  <section id="about">
+    <h2>About us</h2>
+    <p>Riverside Plumbing is a family business that has served the town and nearby villages since 2009.</p>
+    <p>Our four plumbers carry common spare parts in their vans, so most jobs are finished in one visit.</p>
+  </section>
+
+  <section id="contact">
+    <h2>Request a visit</h2>
+    <form action="/send-request" method="post">
+      <p><label for="name">Full name</label><input id="name" name="name" type="text" autocomplete="name" required></p>
+      <p><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" required></p>
+      <p><label for="phone">Phone number</label><input id="phone" name="phone" type="tel" autocomplete="tel" required></p>
+      <p><label for="job">Type of job</label>
+        <select id="job" name="job">
+          <option value="leak">Leaking pipe or tap</option>
+          <option value="drain">Blocked drain</option>
+          <option value="heater">Water heater</option>
+          <option value="other">Something else</option>
+        </select></p>
+      <p><label for="details">Describe the problem</label><textarea id="details" name="details" rows="4"></textarea></p>
+      <p class="check"><input id="urgent" name="urgent" type="checkbox" value="yes"><label for="urgent">This is urgent and water is still leaking</label></p>
+      <p><button type="submit">Send request</button></p>
+    </form>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <h2>Maintenance tips by email</h2>
+  <form action="/subscribe" method="post">
+    <label for="news-email">Email for newsletter</label>
+    <input id="news-email" name="email" type="email" autocomplete="email" required>
+    <button type="submit">Subscribe</button>
+  </form>
+  <p>Riverside Plumbing, 28 Jalan Sungai, Ipoh. Open Monday to Saturday, 8am to 6pm.</p>
+</footer>
+</body>
+</html>

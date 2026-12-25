@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Brand colour options</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600&display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div style="width:900px;height:520px;box-sizing:border-box;background:#FDFDFD;padding:36px;font-family:'DM Sans',system-ui,sans-serif;color:#000;display:flex;flex-direction:column;gap:22px">
+<div>
+<h1 style="margin:0;font-size:25px;line-height:32px;font-weight:500;letter-spacing:-0.02em">The site's own colour is used</h1>
+<p style="margin:6px 0 0;font-size:12px;line-height:18px;color:#3C3C3C;max-width:600px">Only two things take the brand colour: the main button and the first card. Everything else stays neutral. Agent 5 tints the colour until text on it is at least 4.5 to 1. Three examples:</p>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;flex:1">
+<div style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:10px"><span style="height:37px;display:inline-flex;align-items:center;padding:0 20px;border-radius:99px;background:#D9EDD9;color:#2F4A31;font-size:12px;font-weight:500">See the menu</span><span style="height:37px;display:inline-flex;align-items:center;padding:0 20px;border-radius:99px;background:#EFEFEF;color:#101010;font-size:12px;font-weight:500">Find us</span></div><div style="flex:1;border-radius:36px;padding:25px;background:#A7A598;color:#000"><div style="font-size:14px;line-height:19px;font-weight:500">Single Origin Coffee</div></div><div style="font-size:12px;font-weight:500">Sage <span style="font-weight:400;color:#3C3C3C">button 8.0 to 1, card 8.5 to 1</span></div></div>
+<div style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:10px"><span style="height:37px;display:inline-flex;align-items:center;padding:0 20px;border-radius:99px;background:#D9E4F2;color:#263F63;font-size:12px;font-weight:500">See the menu</span><span style="height:37px;display:inline-flex;align-items:center;padding:0 20px;border-radius:99px;background:#EFEFEF;color:#101010;font-size:12px;font-weight:500">Find us</span></div><div style="flex:1;border-radius:36px;padding:25px;background:#9DA6B6;color:#000"><div style="font-size:14px;line-height:19px;font-weight:500">Single Origin Coffee</div></div><div style="font-size:12px;font-weight:500">Ink blue <span style="font-weight:400;color:#3C3C3C">button 8.3 to 1, card 8.6 to 1</span></div></div>
+<div style="display:flex;flex-direction:column;gap:12px"><div style="display:flex;gap:10px"><span style="height:37px;display:inline-flex;align-items:center;padding:0 20px;border-radius:99px;background:#F2DFD6;color:#6E2F1A;font-size:12px;font-weight:500">See the menu</span><span style="height:37px;display:inline-flex;align-items:center;padding:0 20px;border-radius:99px;background:#EFEFEF;color:#101010;font-size:12px;font-weight:500">Find us</span></div><div style="flex:1;border-radius:36px;padding:25px;background:#B8A296;color:#000"><div style="font-size:14px;line-height:19px;font-weight:500">Single Origin Coffee</div></div><div style="font-size:12px;font-weight:500">Terracotta <span style="font-weight:400;color:#3C3C3C">button 7.8 to 1, card 8.6 to 1</span></div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":520}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

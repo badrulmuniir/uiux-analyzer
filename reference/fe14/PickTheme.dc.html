@@ -1,0 +1,619 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>App: jobs, progress and results</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:ital,wght@0,400;0,600;1,400&family=Fraunces:ital,wght@1,300&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#1F1E1D;--panel:#262624;--panel2:#2E2D2B;--line:#3A3936;--line2:#4C4B47;--line3:#6B6A65;--text:#F5F3EF;--muted:#ADAAA3;--accent:#EC4899;--accent-bg:#3A1228;--ok:#4ADE80;--warn:#FBBF24;--bad:#F87171;--ok-bg:#10301D;--bad-bg:#3A1A1D;--warn-bg:#3A2C12;--btn-hover:#E4E2DD}
+[data-theme="light"]{--bg:#FAF9F7;--panel:#FFFFFF;--panel2:#F1EFEA;--line:#E4E0D8;--line2:#CFCAC0;--line3:#9A978F;--text:#1F1E1D;--muted:#5F5C55;--accent:#BE185D;--accent-bg:#FCE7F3;--ok:#166534;--warn:#92400E;--bad:#B42318;--ok-bg:#DCF5E5;--bad-bg:#FDE8E8;--warn-bg:#FEF0D8;--btn-hover:#3A3936}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.h{font-family:'Source Serif 4',Georgia,serif;font-weight:400;letter-spacing:-0.02em;margin:0}
+.wordmark{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:300;letter-spacing:-0.01em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 22px;border-radius:999px;font:600 13px Inter,sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--line2);color:var(--text);background:transparent}
+.btn-w{background:var(--text);color:var(--bg);border-color:var(--text)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;box-sizing:border-box}
+.chip{font-size:12px;font-weight:500;padding:5px 11px;border-radius:99px;background:var(--accent-bg);color:var(--accent)}
+.out{display:flex;align-items:center;gap:10px;min-height:44px;padding:6px 8px;border-radius:12px;text-decoration:none;color:var(--text);box-sizing:border-box}
+.out:hover{background:var(--panel2)}
+.btn{transition:background-color .15s,border-color .15s,color .15s}
+.btn:hover{background:var(--panel2);border-color:var(--line3)}
+.btn-w:hover{background:var(--btn-hover);border-color:var(--btn-hover)}
+.btn:active{opacity:.85}
+.out{transition:background-color .15s}
+.side-row{transition:background-color .15s}
+.side-row:hover{background:var(--panel2)!important}
+.tabb{transition:background-color .15s,color .15s}
+.tabb:not([aria-selected="true"]):hover{background:var(--line)!important;color:var(--text)!important}
+.iconb{transition:background-color .15s}
+.iconb:hover{background:var(--line)!important}
+.card2{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 22px;box-sizing:border-box}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--line)}
+.srow:first-child{border-top:0}
+.sl{font-size:13px;font-weight:500}
+.sd{font-size:12px;color:var(--muted);margin-top:2px}
+.segb{min-height:30px;padding:0 14px;border:0;border-radius:8px;font:500 13px Inter,sans-serif;transition:background-color .15s,color .15s}
+.segb:not([aria-checked="true"]):hover{background:var(--line)!important;color:var(--text)!important}
+.sw{position:relative;width:40px;height:24px;border:0;border-radius:99px;flex:none;transition:background-color .15s}
+.sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:99px;background:#fff;transition:transform .15s}
+.dangerb{min-height:32px;padding:0 14px;border-radius:8px;border:1px solid var(--bad);background:transparent;color:var(--bad);font:500 13px Inter,sans-serif;transition:background-color .15s}
+.dangerb:hover{background:var(--bad-bg)}
+.upl{position:relative;overflow:hidden}
+.upl>*:not(iframe){position:relative;z-index:1}
+.bgf{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:0;background:transparent}
+.themeb{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:500 13px Inter,sans-serif;text-align:left;transition:background-color .15s,color .15s}
+.themeb:hover{background:var(--panel2);color:var(--text)}
+.newb{display:flex;align-items:center;gap:8px;width:100%;min-height:36px;padding:0 10px;border:0;border-radius:8px;background:var(--panel2);color:var(--text);font:500 13px Inter,sans-serif;text-align:left;transition:background-color .15s}
+.newb:hover{background:var(--line)}
+.pinkb{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 18px;border:0;border-radius:8px;background:#F9A8D4;color:#3A1228;font:600 13px Inter,sans-serif;transition:background-color .15s}
+.pinkb:hover{background:#FBCFE8}
+button{cursor:pointer}
+.side-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:10px;color:var(--text);font:500 12px Inter,sans-serif;text-align:left;cursor:pointer}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation:none!important}}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="display:flex;height:900px;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;overflow:hidden">
+
+<sc-if value="{{sideOpen}}" hint-placeholder-val="{{ true }}">
+<aside id="sidebar" aria-label="Sidebar" style="width:272px;flex:none;border-right:1px solid var(--line);background:var(--panel);display:flex;flex-direction:column;padding:16px;box-sizing:border-box;gap:14px">
+<div style="display:flex;align-items:center;justify-content:space-between">
+<a href="Main.dc.html" class="h" style="display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;font-size:13px;min-height:44px"><img src="/_blob/4349ca2f3d2c90612190c261c64d2ce1" alt="" style="width:26px;height:26px;object-fit:contain"><span class="wordmark" style="font-size:19px">ArcWise</span></a>
+<button type="button" class="iconb" onClick="{{toggleSide}}" aria-expanded="{{sideOpen}}" aria-controls="sidebar" aria-label="Close sidebar" title="Close sidebar" style="width:36px;height:36px;border-radius:8px;border:0;display:flex;align-items:center;justify-content:center;color:var(--muted);background:transparent;font:inherit;flex:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<span style="color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;padding-left:2px">JOBS</span>
+<button type="button" onClick="{{newJob}}" class="newb"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>New job</button>
+</div>
+<div style="display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow:auto">
+<sc-for list="{{jobs}}" as="job" hint-placeholder-count="3">
+<button type="button" onClick="{{job.open}}" class="side-row" style="background:{{job.bg}}">
+<span style="min-width:0"><span style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{job.name}}</span></span>
+<span style="font-size:11px;color:var(--muted);flex:none">{{job.when}}</span>
+</button>
+</sc-for>
+</div>
+<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:2px">
+<button type="button" onClick="{{openSettings}}" class="side-row" aria-current="{{setCur}}" style="background:{{setBg}};color:{{setColor}}">Settings</button>
+<div style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;font-size:12px;color:var(--muted)"><span style="width:24px;height:24px;border-radius:99px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text)">G</span>Guest session</div>
+</div>
+</aside>
+</sc-if>
+<sc-if value="{{sideClosed}}" hint-placeholder-val="{{ false }}">
+<div style="width:64px;flex:none;border-right:1px solid var(--line);background:var(--panel);padding:16px 0;box-sizing:border-box;display:flex;justify-content:center;align-items:flex-start"><div style="margin-top:4px"><button type="button" class="iconb" onClick="{{toggleSide}}" aria-expanded="{{sideOpen}}" aria-controls="sidebar" aria-label="Open sidebar" title="Open sidebar" style="width:36px;height:36px;border-radius:8px;border:0;display:flex;align-items:center;justify-content:center;color:var(--muted);background:transparent;font:inherit;flex:none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></svg></button></div></div>
+</sc-if>
+
+<div style="flex:1;min-width:0;display:flex;flex-direction:column;overflow:auto">
+
+<sc-if value="{{showSettings}}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;min-width:0;padding:28px 36px;overflow:auto;box-sizing:border-box">
+<div style="max-width:720px;display:flex;flex-direction:column;gap:20px">
+<div style="display:flex;align-items:center;gap:8px;margin-left:-8px"><button type="button" class="iconb" onClick="{{goHome}}" aria-label="Back to home" title="Back to home" style="width:44px;height:44px;border-radius:10px;border:0;display:flex;align-items:center;justify-content:center;color:var(--muted);background:transparent;font:inherit"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="M12 19l-7-7 7-7"/></svg></button><h1 class="h" style="font-size:20px">Settings</h1></div>
+
+<section aria-labelledby="set-app">
+<h2 id="set-app" class="sd" style="margin:0 0 8px 2px;font-weight:600">Appearance</h2>
+<div class="card2"><div class="srow">
+<div><div class="sl">Theme</div><div class="sd">System follows your device setting.</div></div>
+<div role="radiogroup" aria-label="Theme" style="display:inline-flex;gap:2px;padding:3px;border-radius:10px;background:var(--panel2)">
+<sc-for list="{{segs}}" as="g" hint-placeholder-count="3">
+<button type="button" role="radio" aria-checked="{{g.on}}" onClick="{{g.pick}}" class="segb" style="background:{{g.bg}};color:{{g.color}}">{{g.label}}</button>
+</sc-for>
+</div></div></div>
+</section>
+
+<section aria-labelledby="set-an">
+<h2 id="set-an" class="sd" style="margin:0 0 8px 2px;font-weight:600">Analysis</h2>
+<div class="card2"><div class="srow">
+<div><div class="sl" id="fix-l">Apply fixes</div><div class="sd">{{fixDesc}}</div></div>
+<button type="button" role="switch" aria-checked="{{fixOn}}" aria-labelledby="fix-l" onClick="{{toggleFix}}" class="sw" style="background:{{fixBg}}"><i style="transform:{{knobX}}"></i></button>
+</div></div>
+</section>
+
+<section aria-labelledby="set-sv">
+<h2 id="set-sv" class="sd" style="margin:0 0 8px 2px;font-weight:600">Server</h2>
+<div class="card2">
+<div class="srow"><div class="sl">Fix agents</div><span style="font-size:13px;color:var(--ok);font-weight:500">On</span></div>
+<div class="srow"><div class="sl">AI key</div><span style="font-size:13px;color:var(--ok);font-weight:500">Configured</span></div>
+<div class="srow"><div class="sl">Upload limit</div><span style="font-size:13px;color:var(--muted)">50 MB</span></div>
+<div class="srow"><div class="sl">Queue</div><span style="font-size:13px;color:var(--muted)">One job at a time</span></div>
+<div class="srow"><div class="sl">Results kept</div><span style="font-size:13px;color:var(--muted)">24 hours</span></div>
+</div>
+<p class="sd" style="margin:8px 0 0 2px">These are set on the server and cannot be changed here.</p>
+</section>
+
+<section aria-labelledby="set-dt">
+<h2 id="set-dt" class="sd" style="margin:0 0 8px 2px;font-weight:600">Data</h2>
+<div class="card2"><div class="srow">
+<div><div class="sl">Delete all jobs</div><div class="sd">Removes every uploaded site and result from the server. This cannot be undone.</div></div>
+<button type="button" class="dangerb">Delete all</button>
+</div></div>
+</section>
+
+<p class="sd" style="margin:0 2px 8px">ArcWise v1.1 &middot; WCAG 2.2 Level AA &middot; axe-core and 17 project checks</p>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{showNew}}" hint-placeholder-val="{{ true }}">
+<main class="upl" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:40px 32px;text-align:center">
+<iframe class="bgf" title="Background animation with a pause button" srcdoc="{{bgDoc}}"></iframe>
+<img src="/_blob/4349ca2f3d2c90612190c261c64d2ce1" alt="" style="width:60px;height:60px;object-fit:contain">
+<h1 class="h" style="font-size:28px;line-height:1.15">Upload a site to begin</h1>
+<p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55;max-width:460px">A static WordPress export as a .zip. Your original is never changed.</p>
+<div class="card" style="width:100%;max-width:640px;padding:20px;display:flex;flex-direction:column;gap:18px;text-align:left">
+<div style="border:2px dashed var(--line2);border-radius:14px;padding:30px 20px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+<div style="font-weight:600;font-size:14px">Drop your .zip here</div>
+<div style="color:var(--muted);font-size:12px">With index.html, CSS and images. Up to 50 MB.</div>
+<input id="zip" class="sr" type="file" accept=".zip">
+<label for="zip" class="btn" style="min-height:40px">Choose a file</label>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between">
+<div style="display:flex;flex-direction:column;gap:6px;min-width:220px">
+<label for="entry" style="font-weight:600;font-size:12px">Entry page</label>
+<select id="entry" style="min-height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:10px;font:inherit;font-size:13px;color:var(--text);background:var(--panel2)">
+<option>Auto-detect (index.html)</option>
+<option>Let me pick after upload</option>
+</select>
+</div>
+<button type="button" onClick="{{goTheme}}" class="pinkb">Next: pick theme</button>
+</div>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{showTheme}}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;display:flex;flex-direction:column;align-items:center;padding:40px 32px;gap:22px">
+<ol aria-label="Steps" style="list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;font-size:12px">
+<li style="padding:6px 12px;border-radius:99px;border:1px solid var(--line2);color:var(--ok);background:var(--ok-bg)">1 Upload, done</li>
+<li aria-current="step" style="padding:6px 12px;border-radius:99px;border:1px solid var(--text);background:var(--text);color:var(--bg);font-weight:600">2 Pick theme</li>
+<li style="padding:6px 12px;border-radius:99px;border:1px solid var(--line2);color:var(--muted)">3 Analyze</li>
+<li style="padding:6px 12px;border-radius:99px;border:1px solid var(--line2);color:var(--muted)">4 Fix and validate</li>
+<li style="padding:6px 12px;border-radius:99px;border:1px solid var(--line2);color:var(--muted)">5 Done</li>
+</ol>
+<div style="text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center">
+<h1 class="h" style="font-size:28px;line-height:1.15">Pick a theme for your new site</h1>
+<p style="margin:0;color:var(--muted);font-size:14px;line-height:1.55;max-width:520px">Your words, links and images are kept. Nothing is added that was not on your page. Each preview scrolls through a whole page. Hover or press Pause to look closely. You can rebuild with the other theme later.</p>
+</div>
+<div class="card" style="width:100%;max-width:980px;padding:20px;display:flex;flex-direction:column;gap:18px;text-align:left">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:12px"><span style="color:var(--muted)">File</span><span style="font-weight:600">demo-site.zip &middot; 1 page found</span></div>
+<div style="display:flex;flex-direction:column;gap:8px">
+<div id="tpl-l" style="font-weight:600;font-size:12px">Theme</div>
+<div role="group" aria-labelledby="tpl-l" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px">
+<div style="border:{{minBorder}};border-radius:14px;background:var(--panel2);padding:10px;display:flex;flex-direction:column;gap:10px">
+<button type="button" onClick="{{pickMin}}" aria-pressed="{{minPressed}}" style="text-align:left;font:inherit;color:var(--text);cursor:pointer;background:transparent;border:0;padding:4px 6px;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span><span style="display:block;font-size:14px;font-weight:600">Light minimal</span><span style="display:block;font-size:12px;color:var(--muted);margin-top:2px">Floating pill menu on top, one centred column.</span></span><span style="font-size:12px;font-weight:600;color:var(--accent)">{{minSel}}</span></button>
+<iframe title="Light minimal theme preview. It scrolls through a whole page by itself and has a pause button." srcdoc="{{prevMinDoc}}" style="width:100%;height:290px;border:0;border-radius:10px;background:#FDFDFD"></iframe>
+</div>
+<div style="border:{{sideBorder}};border-radius:14px;background:var(--panel2);padding:10px;display:flex;flex-direction:column;gap:10px">
+<button type="button" onClick="{{pickSide}}" aria-pressed="{{sidePressed}}" style="text-align:left;font:inherit;color:var(--text);cursor:pointer;background:transparent;border:0;padding:4px 6px;min-height:44px;display:flex;justify-content:space-between;align-items:center;gap:10px"><span><span style="display:block;font-size:14px;font-weight:600">Sidebar</span><span style="display:block;font-size:12px;color:var(--muted);margin-top:2px">Floating menu on the left, big rounded cards.</span></span><span style="font-size:12px;font-weight:600;color:var(--accent)">{{sideSel}}</span></button>
+<iframe title="Sidebar theme preview. It scrolls through a whole page by itself and has a pause button." srcdoc="{{prevSideDoc}}" style="width:100%;height:290px;border:0;border-radius:10px;background:#FDFDFD"></iframe>
+</div>
+</div>
+<p style="margin:0;font-size:12px;line-height:1.5;color:var(--muted)">Both themes fade blocks in once while you scroll, work on phones, and keep your brand colour readable.</p>
+</div>
+<div style="display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between">
+<button type="button" onClick="{{goBack}}" class="btn">Back</button>
+<button type="button" onClick="{{start}}" class="pinkb">Start analysis</button>
+</div>
+</div>
+</main>
+</sc-if>
+
+<sc-if value="{{showRunning}}" hint-placeholder-val="{{ false }}">
+<main style="flex:1;padding:28px 40px;display:flex;flex-direction:column;gap:20px;max-width:860px;width:100%;box-sizing:border-box;margin:0 auto">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+<h1 class="h" style="font-size:20px">demo-site.zip</h1>
+<span class="chip">Running</span>
+</div>
+<div style="align-self:flex-end;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 18px;font-size:13px">Improve demo-site.zip (entry: demo-site.html) and build a React site.</div>
+<section class="card" style="padding:22px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px">
+<div style="display:flex;flex-direction:column;gap:10px;flex:1;min-width:0">
+<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:600"><span>Task list</span><span style="color:var(--muted)">{{stepText}}</span></div>
+<div role="progressbar" aria-label="Pipeline progress" aria-valuenow="{{step}}" aria-valuemin="0" aria-valuemax="7" style="height:8px;border-radius:99px;background:var(--line);overflow:hidden"><div style="width:{{pct}};height:100%;background:var(--accent);border-radius:99px"></div></div>
+</div>
+<div style="text-align:right;flex:none"><div style="font-size:12px;color:var(--muted)">Score before</div><div class="h" style="font-size:28px;line-height:1">19</div></div>
+</div>
+<ol aria-live="polite" style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px">
+<sc-for list="{{items}}" as="item" hint-placeholder-count="7">
+<li style="display:flex;gap:12px;align-items:flex-start;padding:9px 10px;border-radius:12px;background:{{item.rowBg}}">
+<sc-if value="{{item.done}}" hint-placeholder-val="{{ false }}"><span style="flex:none;width:22px;height:22px;border-radius:99px;background:var(--ok-bg);color:var(--ok);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span></sc-if>
+<sc-if value="{{item.running}}" hint-placeholder-val="{{ false }}"><span class="spin" style="flex:none;box-sizing:border-box;width:22px;height:22px;border-radius:99px;border:3px solid var(--line2);border-top-color:var(--accent);animation:spin 0.9s linear infinite"></span></sc-if>
+<sc-if value="{{item.pending}}" hint-placeholder-val="{{ true }}"><span style="flex:none;box-sizing:border-box;width:22px;height:22px;border-radius:99px;border:2px solid var(--line2)"></span></sc-if>
+<div><div style="font-size:13px;font-weight:600;color:{{item.titleColor}}">{{item.title}}</div><div style="color:var(--muted);font-size:12px;margin-top:2px">{{item.detail}}</div></div>
+</li>
+</sc-for>
+</ol>
+</section>
+<div style="display:flex;justify-content:flex-start"><button type="button" onClick="{{newJob}}" class="btn" style="min-height:40px">Cancel</button></div>
+</main>
+</sc-if>
+
+<sc-if value="{{showDone}}" hint-placeholder-val="{{ false }}">
+<div style="flex:1;display:flex;min-height:0">
+<main style="flex:1;min-width:0;padding:28px 36px;display:flex;flex-direction:column;gap:20px;box-sizing:border-box;overflow:auto">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+<h1 class="h" style="font-size:20px">demo-site.zip</h1>
+<div style="display:flex;align-items:center;gap:10px">
+<button type="button" class="iconb" onClick="{{toggleOuts}}" aria-pressed="{{outsOpen}}" aria-controls="outputs-panel" aria-label="{{outsText}}" title="{{outsText}}" style="width:44px;height:44px;border-radius:10px;border:0;cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text);background:{{outsBg}};font:inherit"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11"/><path d="M9 12h11"/><path d="M9 18h11"/><path d="M4 6h.01"/><path d="M4 12h.01"/><path d="M4 18h.01"/></svg></button>
+</div>
+</div>
+
+<section class="card" style="padding:22px 26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px">
+<div>
+<div class="h" style="font-size:20px;line-height:1.2">Your site is ready</div>
+<div style="color:var(--muted);font-size:13px;margin-top:6px">Fixes accepted on attempt 1. 13 problems fixed, 0 remaining.</div>
+</div>
+<div style="display:flex;align-items:center;gap:16px">
+<div style="text-align:center"><div style="font-size:12px;color:var(--muted)">Score before</div><div class="h" style="font-size:34px;line-height:1;color:var(--bad)">19</div></div>
+<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+<div style="text-align:center"><div style="font-size:12px;color:var(--muted)">Score after</div><div class="h" style="font-size:34px;line-height:1;color:var(--ok)">100</div></div>
+</div>
+</section>
+
+<section class="card" style="padding:22px;display:flex;flex-direction:column;gap:16px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+<h2 class="h" style="font-size:17px">Live preview</h2>
+<div role="tablist" aria-label="Preview version" style="display:flex;gap:2px;padding:2px;border-radius:99px;background:var(--panel2)">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-list="{{ [{label:'Before',on:true,bg:'var(--text)',color:'var(--bg)'}] }}">
+<button type="button" class="tabb" role="tab" aria-selected="{{t.on}}" onClick="{{t.pick}}" style="min-height:28px;padding:0 10px;border-radius:99px;border:0;cursor:pointer;font:500 12px Inter,sans-serif;background:{{t.bg}};color:{{t.color}}">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="border-radius:12px;overflow:hidden;border:1px solid var(--line2);background:#fff">
+<div style="display:flex;align-items:center;gap:8px;padding:8px 12px;background:var(--panel2);border-bottom:1px solid var(--line2)">
+<span style="display:flex;gap:6px" aria-hidden="true"><i style="width:10px;height:10px;border-radius:99px;background:var(--line2)"></i><i style="width:10px;height:10px;border-radius:99px;background:var(--line2)"></i><i style="width:10px;height:10px;border-radius:99px;background:var(--line2)"></i></span>
+<span style="flex:1;text-align:center;font-size:12px;color:var(--muted)">{{frameUrl}}</span>
+<span style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:{{chipBg}};color:{{chipColor}}">{{chipText}}</span>
+</div>
+
+<sc-if value="{{showBefore}}" hint-placeholder-val="{{ true }}">
+<div role="img" aria-label="Original site before any fix: pale grey text on a light background, an image with no description and a very small button" style="position:relative;height:330px;background:#FFFFFF;color:#9CA3AF;overflow:hidden">
+<div style="display:flex;justify-content:space-between;padding:12px 20px;font-size:11px;border-bottom:1px solid #F3F4F6"><b style="color:#B6BCC8">Tech Solutions</b><span style="color:#C4C9D2">Home Services Contact</span></div>
+<div style="display:flex;gap:24px;padding:26px 20px;align-items:center">
+<div style="flex:1;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:26px;line-height:1.15;color:#B6BCC8;font-weight:500">Welcome to Tech Solutions</div>
+<div style="font-size:12px;line-height:1.5;color:#C4C9D2">We build reliable software for small business. Ask us anything about our services and pricing.</div>
+<div style="width:62px;height:20px;border-radius:4px;background:#E5E7EB;color:#C4C9D2;font-size:9px;display:flex;align-items:center;justify-content:center">Go</div>
+</div>
+<div style="width:260px;height:150px;border-radius:10px;background:#F3F4F6;border:2px dashed #D1D5DB"></div>
+</div>
+<div style="display:flex;gap:12px;padding:0 20px"><div style="flex:1;height:70px;border-radius:8px;background:#F9FAFB;border:1px solid #F3F4F6"></div><div style="flex:1;height:70px;border-radius:8px;background:#F9FAFB;border:1px solid #F3F4F6"></div><div style="flex:1;height:70px;border-radius:8px;background:#F9FAFB;border:1px solid #F3F4F6"></div></div>
+<span style="position:absolute;left:20px;top:52px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:#7F1D1D;color:#FECACA">color-contrast</span>
+<span style="position:absolute;right:30px;top:52px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:#7F1D1D;color:#FECACA">image-alt</span>
+<span style="position:absolute;left:20px;top:176px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:#7F1D1D;color:#FECACA">target-size</span>
+</div>
+</sc-if>
+
+<sc-if value="{{showAfter}}" hint-placeholder-val="{{ false }}">
+<div role="img" aria-label="Same site after accessibility fixes: dark readable text, an image with a description and a large button" style="position:relative;height:330px;background:#FFFFFF;color:#1F2937;overflow:hidden">
+<div style="display:flex;justify-content:space-between;padding:12px 20px;font-size:12px;border-bottom:1px solid #E5E7EB"><b style="color:#111827">Tech Solutions</b><span style="color:#374151">Home Services Contact</span></div>
+<div style="display:flex;gap:24px;padding:26px 20px;align-items:center">
+<div style="flex:1;display:flex;flex-direction:column;gap:10px">
+<div style="font-size:26px;line-height:1.15;color:#111827;font-weight:500">Welcome to Tech Solutions</div>
+<div style="font-size:13px;line-height:1.5;color:#374151">We build reliable software for small business. Ask us anything about our services and pricing.</div>
+<div style="width:150px;height:44px;border-radius:6px;background:#1A4A8A;color:#fff;font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center">Contact us</div>
+</div>
+<div style="width:260px;height:150px;border-radius:10px;background:#DBEAFE;border:1px solid #BFDBFE;display:flex;align-items:flex-end;padding:8px"><span style="font-size:11px;color:#1E3A8A;background:#fff;border-radius:4px;padding:2px 6px">alt: Our team at work</span></div>
+</div>
+<div style="display:flex;gap:12px;padding:0 20px"><div style="flex:1;height:70px;border-radius:8px;background:#F3F4F6;border:1px solid #E5E7EB"></div><div style="flex:1;height:70px;border-radius:8px;background:#F3F4F6;border:1px solid #E5E7EB"></div><div style="flex:1;height:70px;border-radius:8px;background:#F3F4F6;border:1px solid #E5E7EB"></div></div>
+<span style="position:absolute;left:20px;top:52px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:#14532D;color:#BBF7D0">color-contrast fixed</span>
+<span style="position:absolute;right:30px;top:52px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:#14532D;color:#BBF7D0">image-alt fixed</span>
+<span style="position:absolute;left:20px;top:176px;font-size:11px;font-weight:600;padding:3px 9px;border-radius:99px;background:#14532D;color:#BBF7D0">target-size fixed</span>
+</div>
+</sc-if>
+
+<sc-if value="{{showThemeMin}}" hint-placeholder-val="{{ false }}">
+<div role="img" aria-label="React site in the Light minimal template: floating pill menu, large heading, three columns, grey panel and a form with underlines. All words come from your fixed site." tabindex="0" style="position:relative;height:380px;background:#FFFFFF;color:#111;overflow-y:auto;font-family:Inter,'Segoe UI',system-ui,sans-serif;letter-spacing:-.005em">
+<div style="position:sticky;top:0;background:linear-gradient(#fff 70%,rgba(255,255,255,0));padding:12px 20px 8px;z-index:2"><div style="display:flex;align-items:center;justify-content:space-between;max-width:330px;margin:0 auto;padding:4px 5px 4px 14px;border:1px solid #E5E5E5;border-radius:50px;background:#fff"><b style="font-size:12px;font-weight:600">Tech Solutions</b><span style="display:flex;gap:2px;align-items:center;font-size:11px;color:#333"><span style="padding:0 8px">Home</span><span style="padding:0 8px">Services</span><span style="padding:0 8px">About</span><span style="padding:8px 13px;border-radius:50px;background:#111;color:#fff">Contact</span></span></div></div>
+<div style="padding:14px 28px 6px"><div style="font-size:32px;line-height:1.05;font-weight:600;letter-spacing:-.035em;color:#111;max-width:340px">Welcome to Tech Solutions</div>
+<div style="font-size:12.5px;line-height:1.65;color:#555;margin-top:10px;max-width:340px">We build reliable software for small business. Ask us anything about our services and pricing.</div>
+<div style="display:inline-flex;align-items:center;margin-top:14px;height:40px;padding:0 20px;border-radius:50px;background:#111;color:#fff;font-size:12px;font-weight:500">Contact us</div></div>
+<div style="margin:16px 28px 0;height:120px;border-radius:14px;background:#DBEAFE;display:flex;align-items:flex-end;padding:8px"><span style="font-size:11px;color:#1E3A8A;background:#fff;border-radius:4px;padding:2px 6px">alt: Our team at work</span></div>
+<div style="padding:26px 28px 0"><div style="font-size:20px;font-weight:600;letter-spacing:-.025em;margin-bottom:12px">What we do</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px"><div style="border-top:1px solid #111;padding-top:10px"><div style="font-size:13px;font-weight:600">Web apps</div><div style="font-size:11.5px;line-height:1.55;color:#555;margin-top:3px">Fast, simple websites and web applications.</div></div><div style="border-top:1px solid #111;padding-top:10px"><div style="font-size:13px;font-weight:600">Mobile apps</div><div style="font-size:11.5px;line-height:1.55;color:#555;margin-top:3px">Apps for iPhone and Android.</div></div><div style="border-top:1px solid #111;padding-top:10px"><div style="font-size:13px;font-weight:600">Cloud hosting</div><div style="font-size:11.5px;line-height:1.55;color:#555;margin-top:3px">Secure and reliable hosting with backups.</div></div></div></div>
+<div style="padding:26px 28px 0"><div style="font-size:20px;font-weight:600;letter-spacing:-.025em;margin-bottom:12px">About us</div>
+<div style="background:#F4F4F4;border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;font-size:11.5px;line-height:1.55;color:#222"><div>"They delivered on time." Amira</div><div>"Clear prices and good support." Daniel</div><div>"Our site loads fast now." Mei Ling</div></div></div>
+<div style="padding:26px 28px 0"><div style="font-size:20px;font-weight:600;letter-spacing:-.025em;margin-bottom:10px">Contact us</div>
+<div style="max-width:250px"><div style="font-size:11px;font-weight:500;color:#333">Name *</div><div style="border-bottom:1px solid #666;height:22px;margin-bottom:10px"></div><div style="font-size:11px;font-weight:500;color:#333">Email *</div><div style="border-bottom:1px solid #666;height:22px;margin-bottom:12px"></div><div style="display:inline-flex;align-items:center;height:36px;padding:0 18px;border-radius:50px;background:#111;color:#fff;font-size:12px;font-weight:500">Send</div></div></div>
+<div style="margin:26px 28px 0;border-top:1px solid #E5E5E5;padding:12px 0 18px;display:flex;justify-content:space-between;font-size:11px;color:#555"><span>&copy; 2026 Tech Solutions. All rights reserved.</span><span style="color:#111;text-decoration:underline">Privacy policy</span></div>
+</div>
+</sc-if>
+<sc-if value="{{showThemeSide}}" hint-placeholder-val="{{ false }}">
+<div role="img" aria-label="React site in the Sidebar template: a floating white sidebar with the menu on the left, and large rounded cards on the right. All words come from your fixed site." tabindex="0" style="position:relative;height:380px;background:#ECECE6;color:#1B1B18;overflow-y:auto;font-family:'DM Sans',Inter,'Segoe UI',system-ui,sans-serif;letter-spacing:-.005em;padding:12px;box-sizing:border-box">
+<div style="display:grid;grid-template-columns:128px minmax(0,1fr);gap:10px;align-items:start">
+<div style="position:sticky;top:0;background:#fff;border-radius:20px;padding:14px 10px;display:flex;flex-direction:column;gap:3px"><b style="font-size:13px;font-weight:600;letter-spacing:-.02em;margin:0 0 10px 6px">Tech Solutions</b><span style="font-size:11.5px;font-weight:500;padding:8px 10px;border-radius:11px;background:#1E3A8A;color:#fff">Home</span><span style="font-size:11.5px;padding:8px 10px;border-radius:11px;color:#55554F">Services</span><span style="font-size:11.5px;padding:8px 10px;border-radius:11px;color:#55554F">About</span><span style="font-size:11.5px;padding:8px 10px;border-radius:11px;color:#55554F">Contact</span></div>
+<div style="display:flex;flex-direction:column;gap:10px;min-width:0">
+<div style="background:#fff;border-radius:28px;padding:22px 22px 20px"><div style="font-size:27px;line-height:1.08;font-weight:600;letter-spacing:-.035em;color:#1B1B18">Welcome to Tech Solutions</div><div style="font-size:27px;line-height:1.08;font-weight:600;letter-spacing:-.035em;color:#6B6B64;margin-top:2px">We build reliable software for small business.</div><div style="display:flex;gap:8px;margin-top:16px"><span style="font-size:11.5px;font-weight:500;padding:8px 15px;border-radius:99px;background:#1E3A8A;color:#fff">Contact us</span><span style="font-size:11.5px;font-weight:500;padding:8px 15px;border-radius:99px;background:#F3F3EE;color:#1B1B18">Our services</span></div></div>
+<div style="background:#DDE3F0;border-radius:28px;padding:18px 18px 14px"><div style="font-size:15px;font-weight:600;letter-spacing:-.02em;margin-bottom:10px">What we do</div><div style="height:86px;border-radius:18px;background:#fff;display:flex;align-items:flex-end;padding:7px"><span style="font-size:10.5px;color:#1E3A8A;background:#F3F3EE;border-radius:4px;padding:2px 6px">alt: Our team at work</span></div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px"><div style="background:#fff;border-radius:14px;padding:9px 10px"><div style="font-size:11.5px;font-weight:600">Web apps</div><div style="font-size:10.5px;line-height:1.5;color:#55554F;margin-top:2px">Fast, simple websites.</div></div><div style="background:#fff;border-radius:14px;padding:9px 10px"><div style="font-size:11.5px;font-weight:600">Mobile apps</div><div style="font-size:10.5px;line-height:1.5;color:#55554F;margin-top:2px">iPhone and Android.</div></div><div style="background:#fff;border-radius:14px;padding:9px 10px"><div style="font-size:11.5px;font-weight:600">Cloud hosting</div><div style="font-size:10.5px;line-height:1.5;color:#55554F;margin-top:2px">Secure, with backups.</div></div></div></div>
+<div style="background:#fff;border-radius:28px;padding:18px"><div style="font-size:15px;font-weight:600;letter-spacing:-.02em;margin-bottom:8px">Contact us</div><div style="display:flex;flex-direction:column;gap:6px;max-width:230px"><div style="font-size:10.5px;font-weight:500;color:#33332E">Name *</div><div style="height:28px;border-radius:99px;background:#F3F3EE;border:1px solid #D4D4CC"></div><div style="font-size:10.5px;font-weight:500;color:#33332E">Email *</div><div style="height:28px;border-radius:99px;background:#F3F3EE;border:1px solid #D4D4CC"></div><span style="align-self:flex-start;font-size:11.5px;font-weight:500;padding:8px 16px;border-radius:99px;background:#1E3A8A;color:#fff;margin-top:4px">Send</span></div></div>
+<div style="background:#fff;border:1px solid #D4D4CC;border-radius:99px;padding:10px 18px;display:flex;justify-content:space-between;font-size:10.5px;color:#55554F"><span>&copy; 2026 Tech Solutions. All rights reserved.</span><span style="color:#1B1B18;text-decoration:underline">Privacy policy</span></div>
+</div>
+</div>
+</div>
+</sc-if>
+
+
+</div>
+</section>
+
+<section class="card" style="padding:22px;display:flex;flex-direction:column;gap:14px">
+<h2 class="h" style="font-size:17px">React site checks</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px">
+<div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0"><div style="font-size:12px;color:var(--muted)">Build</div><div style="font-size:13px;font-weight:600;margin:3px 0">npm run build</div><span style="font-size:12px;font-weight:600;color:var(--ok)">Pass</span></div>
+<div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0"><div style="font-size:12px;color:var(--muted)">Accessibility</div><div style="font-size:13px;font-weight:600;margin:3px 0">Score 100, fixed site 100</div><span style="font-size:12px;font-weight:600;color:var(--ok)">Pass</span></div>
+<div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0"><div style="font-size:12px;color:var(--muted)">Content kept</div><div style="font-size:13px;font-weight:600;margin:3px 0">100% of words, links, labels</div><span style="font-size:12px;font-weight:600;color:var(--ok)">Pass</span></div>
+<div style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px 14px;min-width:0"><div style="font-size:12px;color:var(--muted)">Scroll reveal</div><div style="font-size:13px;font-weight:600;margin:3px 0">All text visible after scrolling</div><span style="font-size:12px;font-weight:600;color:var(--ok)">Pass</span></div>
+</div>
+<p style="margin:0;font-size:13px;line-height:1.55;color:var(--muted)">{{tplNote}}1 page converted (index.html). 2 pages not converted. 2 scripts dropped and 1 form needs a server, both listed in the report.</p>
+</section>
+
+<section class="card" style="padding:22px;display:flex;flex-direction:column;gap:18px">
+<div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px">
+<h2 class="h" style="font-size:17px">Problems: before and after</h2>
+</div>
+
+<div style="display:flex;flex-wrap:wrap;gap:12px">
+<div style="flex:1 1 140px;background:var(--panel2);border-radius:12px;padding:14px 16px"><div style="font-size:12px;color:var(--muted)">Problems found</div><div class="h" style="font-size:24px;line-height:1.2;color:var(--bad)">13</div></div>
+<div style="flex:1 1 140px;background:var(--panel2);border-radius:12px;padding:14px 16px"><div style="font-size:12px;color:var(--muted)">Problems fixed</div><div class="h" style="font-size:24px;line-height:1.2;color:var(--ok)">13</div></div>
+<div style="flex:1 1 140px;background:var(--panel2);border-radius:12px;padding:14px 16px"><div style="font-size:12px;color:var(--muted)">Remaining</div><div class="h" style="font-size:24px;line-height:1.2">0</div></div>
+</div>
+
+<div role="table" aria-label="Problems found and fixed" style="display:flex;flex-direction:column">
+<div role="row" style="display:grid;grid-template-columns:1.5fr 1.7fr 64px 64px 84px;gap:12px;padding:8px 12px;font-size:12px;font-weight:600;color:var(--muted)">
+<div role="columnheader">Problem</div><div role="columnheader">WCAG rule</div><div role="columnheader" style="text-align:right">Before</div><div role="columnheader" style="text-align:right">After</div><div role="columnheader">Status</div>
+</div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+<div role="row" style="display:grid;grid-template-columns:1.5fr 1.7fr 64px 64px 84px;gap:12px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);font-size:12px">
+<div role="cell" style="min-width:0"><div style="font-weight:500">{{r.id}}</div><span class="tag" style="display:inline-block;margin-top:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;background:{{r.sevBg}};color:{{r.sevColor}}">{{r.sev}}</span></div>
+<div role="cell" style="color:var(--muted)">{{r.wcag}}</div>
+<div role="cell" style="text-align:right;color:var(--bad);font-weight:600">{{r.before}}</div>
+<div role="cell" style="text-align:right;color:var(--ok);font-weight:600">{{r.after}}</div>
+<div role="cell"><span class="tag" style="font-size:12px;font-weight:600;padding:3px 10px;border-radius:99px;background:var(--ok-bg);color:var(--ok)">Fixed</span></div>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+<button type="button" onClick="{{toggleAll}}" aria-expanded="{{showAll}}" class="btn" style="min-height:32px;padding:0 14px;font-size:12px">{{toggleText}}</button>
+</div>
+</section>
+
+</main>
+
+<sc-if value="{{outsOpen}}" hint-placeholder-val="{{ true }}">
+<aside id="outputs-panel" aria-label="Outputs" style="width:300px;flex:none;border-left:1px solid var(--line);background:var(--panel);padding:24px 16px;display:flex;flex-direction:column;gap:22px;box-sizing:border-box;overflow:auto">
+<div style="display:flex;flex-direction:column;gap:6px">
+<h2 style="margin:0 0 4px 8px;font:600 12px Inter,sans-serif;color:var(--muted)">Outputs</h2>
+<a href="#" download class="out">
+<span style="width:32px;height:32px;border-radius:8px;background:var(--bad-bg);color:var(--bad);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6"/><path d="M9 17h6"/></svg></span>
+<span style="min-width:0;flex:1"><span style="display:block;font-size:12px;font-weight:500">Accessibility report</span><span style="display:block;font-size:11px;color:var(--muted)">PDF &middot; before and after</span></span>
+<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+</a>
+<a href="#" download class="out">
+<span style="width:32px;height:32px;border-radius:8px;background:var(--accent-bg);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg></span>
+<span style="min-width:0;flex:1"><span style="display:block;font-size:12px;font-weight:500">React site</span><span style="display:block;font-size:11px;color:var(--muted)">ZIP &middot; source and dist</span></span>
+<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+</a>
+<a href="#" download class="out">
+<span style="width:32px;height:32px;border-radius:8px;background:var(--accent-bg);color:var(--accent);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9"/><path d="M10 13h4"/></svg></span>
+<span style="min-width:0;flex:1"><span style="display:block;font-size:12px;font-weight:500">Fixed site</span><span style="display:block;font-size:11px;color:var(--muted)">ZIP &middot; 2 KB</span></span>
+<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+</a>
+<a href="#" download class="out">
+<span style="width:32px;height:32px;border-radius:8px;background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg></span>
+<span style="min-width:0;flex:1"><span style="display:block;font-size:12px;font-weight:500">Before screenshot</span><span style="display:block;font-size:11px;color:var(--muted)">PNG &middot; 1280 x 1190</span></span>
+<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+</a>
+<a href="#" download class="out">
+<span style="width:32px;height:32px;border-radius:8px;background:var(--panel2);color:var(--muted);display:flex;align-items:center;justify-content:center;flex:none"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.6"/><path d="M21 16l-5-5-8 9"/></svg></span>
+<span style="min-width:0;flex:1"><span style="display:block;font-size:12px;font-weight:500">After screenshot</span><span style="display:block;font-size:11px;color:var(--muted)">PNG &middot; 1280 x 1048</span></span>
+<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M7 11l5 5 5-5"/><path d="M5 20h14"/></svg>
+</a>
+</div>
+
+
+</aside>
+</sc-if>
+</div>
+</sc-if>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { view: 'theme', step: 0, showAll: false, outs: true, tab: 'before', tpl: 'minimal', theme: 'dark', fix: true, side: true };
+  }
+  componentWillUnmount() {
+    if (this.timer) clearInterval(this.timer);
+  }
+  renderVals() {
+    const view = this.state.view;
+    const step = this.state.step;
+    const tplName = this.state.tpl === 'sidebar' ? 'Sidebar' : 'Light minimal';
+    const steps = [
+      ['Upload received', 'Zip extracted, entry page found: demo-site.html'],
+      ['Analyze accessibility', '17 checks with Playwright and axe-core: 13 issues found'],
+      ['Fix issues', 'AI improver: HTML pass, then CSS pass'],
+      ['Validate fixes', 'Re-scoring the edited copy. Kept only if the score goes up.'],
+      ['Detect page structure', 'Header, hero, cards, form and footer'],
+      ['Build React site', 'Your content in a clean template (' + tplName + ')'],
+      ['Check the React site', 'Build, accessibility score and content kept']
+    ];
+    const items = steps.map((s, i) => {
+      const done = i < step;
+      const running = i === step;
+      return {
+        title: s[0], detail: s[1], done: done, running: running,
+        pending: !done && !running,
+        rowBg: running ? 'var(--panel2)' : 'transparent',
+        titleColor: done || running ? 'var(--text)' : 'var(--muted)'
+      };
+    });
+    const sevMap = {
+      critical: ['var(--bad-bg)', 'var(--bad)'],
+      serious: ['var(--warn-bg)', 'var(--warn)'],
+      moderate: ['var(--accent-bg)', 'var(--accent)'],
+      minor: ['var(--panel2)', 'var(--muted)']
+    };
+    const all = [
+      ['image-alt', 'critical', '1.1.1 Non-text Content', 3],
+      ['button-name', 'critical', '4.1.2 Name, Role, Value', 2],
+      ['meta-viewport', 'critical', '1.4.4 Resize Text', 1],
+      ['link-name', 'serious', '2.4.4 Link Purpose', 2],
+      ['color-contrast', 'serious', '1.4.3 Contrast (Minimum)', 5],
+      ['document-title', 'serious', '2.4.2 Page Titled', 1],
+      ['html-has-lang', 'serious', '3.1.1 Language of Page', 1],
+      ['target-size', 'serious', '2.5.8 Target Size (Minimum)', 4],
+      ['placeholder-only-label', 'serious', '3.3.2 Labels or Instructions', 4],
+      ['focus-visible', 'serious', '2.4.7 Focus Visible', 1],
+      ['line-height', 'moderate', '1.4.12 Text Spacing', 3],
+      ['page-has-heading-one', 'moderate', 'Best practice', 1],
+      ['duplicate-id', 'minor', 'Best practice', 2]
+    ];
+    const shown = this.state.showAll ? all : all.slice(0, 6);
+    const rows = shown.map((r) => ({
+      id: r[0], sev: r[1], wcag: r[2], before: r[3], after: 0,
+      sevBg: sevMap[r[1]][0], sevColor: sevMap[r[1]][1]
+    }));
+    const openDone = () => {
+      if (this.timer) clearInterval(this.timer);
+      this.setState({ view: 'done', step: 7 });
+    };
+    let sys = false;
+    try { sys = window.matchMedia('(prefers-color-scheme: light)').matches; } catch (e) {}
+    const light = this.state.theme === 'light' || (this.state.theme === 'system' && sys);
+    const current = view === 'running' || view === 'done';
+    const bgCss = 'html,body{margin:0;height:100%;background:transparent;overflow:hidden}canvas{position:fixed;inset:0;width:100%;height:100%;display:block}button{position:fixed;top:12px;right:12px;width:36px;height:36px;border-radius:8px;border:1px solid ' + (light ? '#CFCAC0' : '#4C4B47') + ';background:' + (light ? '#FFFFFF' : '#262624') + ';color:' + (light ? '#1F1E1D' : '#F5F3EF') + ';cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0}button:hover{background:' + (light ? '#F1EFEA' : '#2E2D2B') + '}button:focus-visible{outline:2px solid #F472B6;outline-offset:2px}svg{width:16px;height:16px}';
+    const bgJs = [
+      'var cv=document.getElementById("c"),x=cv.getContext("2d"),W=0,H=0,t=0,last=0,paused=false,P=[],mx=0,my=0,tx=0,ty=0,dark=' + (light ? 'false' : 'true') + ',COL=' + (light ? '["136,19,55","190,24,93","232,112,170","202,138,4"]' : '["190,40,90","232,52,132","249,168,212","251,191,36"]') + ',WT=[.2,.5,.8,1];',
+      'var rm=false;try{rm=window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}',
+      'var btn=document.getElementById("b");if(rm){btn.style.display="none"}',
+      'function pk(){var r=Math.random();for(var i=0;i<4;i++){if(r<WT[i])return COL[i]}return COL[1]}function mk(z){return{x:(Math.random()-.5)*3,y:(Math.random()-.5)*2,z:z===undefined?Math.random():z,s:.015+Math.random()*.025,r:1+Math.random()*1.4,ph:Math.random()*6.28,c:pk()}}',
+      'for(var i=0;i<150;i++)P.push(mk());',
+      'function size(){W=innerWidth;H=innerHeight;cv.width=W;cv.height=H;draw()}',
+      'function pr(a,b,z){var f=1/(1+z*1.8);return[W/2+a*W*.42*f,H*.5+b*H*.55*f,f]}',
+      'function draw(){x.clearRect(0,0,W,H);x.globalCompositeOperation=dark?"lighter":"source-over";var s=P.slice().sort(function(a,b){return b.z-a.z});for(var i=0;i<s.length;i++){var q=s[i],c=q.c,f=1/(1+q.z*1.8),n=1-q.z,px=W/2+(q.x+Math.sin(t*.35+q.ph)*.06)*W*.42*f+mx*n*38,py=H*.5+(q.y+Math.cos(t*.3+q.ph)*.06)*H*.55*f+my*n*26,core=q.r*f*(1.4+n*2.2),bl=core*(1.4+n*3.2),a=(dark?.55:.5)*(.25+n*.75);if(px<-60||px>W+60||py<-60||py>H+60)continue;var g=x.createRadialGradient(px,py,0,px,py,bl);g.addColorStop(0,"rgba("+c+","+a+")");g.addColorStop(.35,"rgba("+c+","+a*.45+")");g.addColorStop(1,"rgba("+c+",0)");x.fillStyle=g;x.beginPath();x.arc(px,py,bl,0,6.283);x.fill();if(n<.45){x.beginPath();x.arc(px,py,Math.max(.8,core*.45),0,6.283);x.fillStyle="rgba("+c+","+Math.min(1,a*1.6)+")";x.fill()}}x.globalCompositeOperation="source-over"}',
+      'function fr(ts){if(!paused&&!rm&&!document.hidden){var d=Math.min((ts-last)/1000,.05);t+=d;mx+=(tx-mx)*Math.min(1,d*3);my+=(ty-my)*Math.min(1,d*3);for(var i=0;i<P.length;i++){var q=P[i];q.z-=q.s*d*.5;if(q.z<0){P[i]=mk(1)}}draw()}last=ts;requestAnimationFrame(fr)}',
+      'var pa=\'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>\',pl=\'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>\';',
+      'btn.innerHTML=pa;btn.onclick=function(){paused=!paused;btn.setAttribute("aria-pressed",paused);btn.setAttribute("aria-label",paused?"Play background":"Pause background");btn.title=btn.getAttribute("aria-label");btn.innerHTML=paused?pl:pa};',
+      'function pm(e){var w=e.view&&e.view.innerWidth||W,h=e.view&&e.view.innerHeight||H;tx=(e.clientX/w-.5)*2;ty=(e.clientY/h-.5)*2}if(!rm){addEventListener("pointermove",pm);try{parent.addEventListener("pointermove",pm)}catch(e){}}',
+      'addEventListener("resize",size);size();requestAnimationFrame(fr);'
+    ].join('\n');
+    const bgDoc = '<!doctype html><html lang="en"><head><meta charset="utf-8"><style>' + bgCss + '</style></head><body><canvas id="c" aria-hidden="true"></canvas><button id="b" type="button" aria-pressed="false" aria-label="Pause background" title="Pause background"></button><script>' + bgJs + '<\/script></body></html>';
+
+
+    const prevMinDoc = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><style>html,body{margin:0;height:100%;background:#FDFDFD;font-family:Inter,system-ui,sans-serif}\n.fr{position:absolute;inset:0;overflow:hidden}\n.pgc{position:absolute;left:0;top:0;width:960px;transform-origin:0 0}\n.rv{opacity:0;transform:translateY(22px);transition:opacity .5s ease,transform .5s ease}\n.rv.in{opacity:1;transform:none}\n.nr .rv{transition:none;opacity:1;transform:none}\n#pb{position:absolute;right:10px;bottom:10px;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid #CFCAC0;background:#fff;color:#1F1E1D;font:500 12px Inter,system-ui,sans-serif;cursor:pointer;z-index:3}\n#pb:focus-visible{outline:3px solid #BE185D;outline-offset:2px}\n#bar{position:absolute;left:0;bottom:0;height:3px;background:#BE185D;width:0;z-index:3}<\/style><\/head><body><div class=\"fr\" id=\"fr\"><div class=\"pgc\" id=\"pg\"><\/div><\/div><div id=\"bar\"><\/div><button id=\"pb\" type=\"button\" aria-pressed=\"false\">Pause<\/button><script>\nvar KIND=\"minimal\";\nvar ph=function(h,r){return '<div style=\"height:'+h+'px;border-radius:'+r+'px;background:#E9E7E1\"><\/div>'};\nvar H='font-size:40px;line-height:46px;font-weight:500;letter-spacing:-.02em';\nvar tbl=['Header A &nbsp; | &nbsp; Header B &nbsp; | &nbsp; Header C','Row text &nbsp; | &nbsp; Row text &nbsp; | &nbsp; Row text','Row text &nbsp; | &nbsp; Row text &nbsp; | &nbsp; Row text'];\nvar form='<div class=\"rv\" style=\"margin-top:22px;height:50px;border-radius:99px;border:1px solid #767676;padding:0 22px;line-height:48px;font-size:15px;color:#3C3C3C\">Name<\/div><div class=\"rv\" data-d=\"80\" style=\"margin-top:12px;height:50px;border-radius:99px;border:1px solid #767676;padding:0 22px;line-height:48px;font-size:15px;color:#3C3C3C\">Email<\/div>';\nvar minNav='<div style=\"position:absolute;left:200px;top:14px;width:560px;height:46px;border-radius:99px;border:1px solid #E4E0D8;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.07);display:flex;align-items:center;justify-content:space-between;padding:0 24px;box-sizing:border-box;font-size:15px\"><b style=\"font-weight:500\">Site name<\/b><span style=\"color:#3C3C3C\">Home &nbsp; Menu &nbsp; About<\/span><\/div>';\nvar minimal='<div style=\"padding:24px 120px 60px\">'\n+'<div style=\"text-align:center;margin-top:90px\"><div class=\"rv\" style=\"'+H+';font-size:52px;line-height:58px\">Your main heading<\/div><div class=\"rv\" style=\"'+H+';font-size:52px;line-height:58px;color:#6E6E6E\">in your own words.<\/div><div class=\"rv\" style=\"margin-top:18px;font-size:17px;color:#3C3C3C\">Your intro paragraph sits here.<\/div><div class=\"rv\" style=\"margin-top:22px;display:inline-flex;gap:10px\"><span style=\"padding:12px 26px;border-radius:99px;background:#111;color:#fff;font-size:15px\">Button<\/span><span style=\"padding:12px 26px;border-radius:99px;border:1px solid #CFCAC0;font-size:15px\">Link<\/span><\/div><\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:110px\">Section heading<\/div>'\n+'<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:22px\">'+[0,80,160].map(function(d){return '<div class=\"rv\" data-d=\"'+d+'\" style=\"border-top:2px solid #111;padding-top:14px\"><div style=\"font-size:19px;font-weight:500\">Card title<\/div><div style=\"font-size:15px;color:#5F5C55;margin-top:6px;line-height:22px\">Card text from your page.<\/div><\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:110px\">Photos<\/div>'\n+'<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px\">'+[0,80,160].map(function(d){return '<div class=\"rv\" data-d=\"'+d+'\">'+ph(150,14)+'<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:110px\">Table<\/div>'\n+'<div class=\"rv\" style=\"margin-top:22px;border-top:2px solid #111;font-size:15px\">'+tbl.map(function(t){return '<div style=\"padding:12px 0;border-bottom:1px solid #E4E0D8\">'+t+'<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:110px\">Your form<\/div>'+form\n+'<div class=\"rv\" style=\"margin-top:80px;border-top:1px solid #E4E0D8;padding-top:20px;font-size:14px;color:#5F5C55\">Footer text from your page<\/div><\/div>';\nvar sbNav='<div style=\"position:absolute;left:16px;top:16px;width:200px;height:560px;border-radius:26px;background:#fff;box-shadow:0 0 24px rgba(0,0,0,.10);padding:22px 14px;box-sizing:border-box\"><div style=\"font-size:14px;font-weight:500;margin:0 0 20px 10px\">Site name<\/div><div style=\"height:34px;line-height:34px;padding:0 14px;border-radius:99px;background:#EFEFEF;font-size:14px;font-weight:500\">Home<\/div><div style=\"height:34px;line-height:34px;padding:0 14px;font-size:14px;color:#3C3C3C\">Menu<\/div><div style=\"height:34px;line-height:34px;padding:0 14px;font-size:14px;color:#3C3C3C\">About<\/div><\/div>';\nvar side='<div style=\"padding:16px 20px 60px 250px;position:relative\">'\n+'<div style=\"margin-top:56px\"><div class=\"rv\" style=\"'+H+';font-size:44px;line-height:52px\">Your main heading<\/div><div class=\"rv\" style=\"'+H+';font-size:44px;line-height:52px;color:#6E6E6E\">in your own words.<\/div><div class=\"rv\" style=\"margin-top:16px;display:flex;gap:10px\"><span style=\"padding:11px 24px;border-radius:99px;background:#D9EDD9;color:#2F4A31;font-size:14px;font-weight:500\">Button<\/span><span style=\"padding:11px 24px;border-radius:99px;background:#EFEFEF;font-size:14px;font-weight:500\">Link<\/span><\/div><\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:100px\">Section heading<\/div>'\n+'<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px\">'+[['#A7A598',0],['#EFEFEF',80],['#EFEFEF',160]].map(function(c){return '<div class=\"rv\" data-d=\"'+c[1]+'\" style=\"height:210px;border-radius:44px;background:'+c[0]+';padding:28px;box-sizing:border-box;font-size:17px;font-weight:500\">Card title<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:100px\">Photos<\/div>'\n+'<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px\">'+[0,80,160].map(function(d){return '<div class=\"rv\" data-d=\"'+d+'\">'+ph(150,30)+'<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:100px\">Table<\/div>'\n+'<div class=\"rv\" style=\"margin-top:22px;border-radius:30px;background:#EFEFEF;padding:10px 26px;font-size:15px\">'+tbl.map(function(t){return '<div style=\"padding:12px 0\">'+t+'<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:100px\">Your form<\/div>'+form\n+'<div class=\"rv\" style=\"margin-top:70px;height:60px;border-radius:99px;border:2px solid #EFEFEF;box-shadow:0 2px 14px rgba(0,0,0,.06);padding:0 28px;line-height:56px;font-size:14px;color:#3C3C3C\">Footer text from your page<\/div><\/div>';\nvar fr=document.getElementById('fr'),pg=document.getElementById('pg'),bar=document.getElementById('bar'),btn=document.getElementById('pb');\npg.innerHTML=KIND==='sidebar'?side:minimal;\nvar sb=document.createElement('div');sb.className='pgc';sb.style.height='0';sb.style.zIndex='2';sb.innerHTML=KIND==='sidebar'?sbNav:minNav;fr.appendChild(sb);\nvar reduce=false;try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||(parent.document.documentElement.getAttribute('data-reduce-motion')!==null)}catch(e){}\nvar items=[].slice.call(pg.querySelectorAll('.rv')),tops=[],sc=1,vh=0,total=0,pos=0,paused=reduce,last=0,hold=0;\nfunction measure(){sc=fr.clientWidth/960;sb.style.transform='scale('+sc+')';vh=fr.clientHeight/sc;total=Math.max(1,pg.scrollHeight-vh+20);tops=items.map(function(e){var y=0,n=e;while(n&&n!==pg){y+=n.offsetTop;n=n.offsetParent;}return y;});}\nfunction show(){items.forEach(function(e,i){if(e.classList.contains('in'))return;if(tops[i]-pos<vh-40){e.style.transitionDelay=(e.dataset.d||0)+'ms';e.classList.add('in');}});}\nfunction draw(){pg.style.transform='scale('+sc+') translateY('+(-pos)+'px)';bar.style.width=Math.min(100,pos/total*100)+'%';}\nfunction reset(){pos=0;hold=0;items.forEach(function(e){e.classList.remove('in');e.style.transitionDelay='0ms'});show();draw();}\nfunction tick(ts){if(!last)last=ts;var dt=Math.min(50,ts-last);last=ts;\nif(!paused){if(hold>0){hold-=dt;if(hold<=0)reset();}else{pos+=dt*0.07;if(pos>=total){pos=total;hold=1800;}show();draw();}}\nrequestAnimationFrame(tick);}\nbtn.addEventListener('click',function(){paused=!paused;btn.textContent=paused?'Play':'Pause';btn.setAttribute('aria-pressed',paused?'true':'false');});\nfr.addEventListener('mouseenter',function(){if(!reduce){paused=true;btn.textContent='Play';btn.setAttribute('aria-pressed','true');}});\nfr.addEventListener('mouseleave',function(){if(!reduce){paused=false;btn.textContent='Pause';btn.setAttribute('aria-pressed','false');}});\nif(reduce){fr.classList.add('nr');btn.textContent='Play';btn.setAttribute('aria-pressed','true');}\nmeasure();show();draw();\nif(reduce){items.forEach(function(e){e.classList.add('in')});}\naddEventListener('resize',function(){measure();draw();});\nrequestAnimationFrame(tick);\n<\/script><\/body><\/html>";
+    const prevSideDoc = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><style>html,body{margin:0;height:100%;background:#FDFDFD;font-family:Inter,system-ui,sans-serif}\n.fr{position:absolute;inset:0;overflow:hidden}\n.pgc{position:absolute;left:0;top:0;width:960px;transform-origin:0 0}\n.rv{opacity:0;transform:translateY(22px);transition:opacity .5s ease,transform .5s ease}\n.rv.in{opacity:1;transform:none}\n.nr .rv{transition:none;opacity:1;transform:none}\n#pb{position:absolute;right:10px;bottom:10px;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid #CFCAC0;background:#fff;color:#1F1E1D;font:500 12px Inter,system-ui,sans-serif;cursor:pointer;z-index:3}\n#pb:focus-visible{outline:3px solid #BE185D;outline-offset:2px}\n#bar{position:absolute;left:0;bottom:0;height:3px;background:#BE185D;width:0;z-index:3}<\/style><\/head><body><div class=\"fr\" id=\"fr\"><div class=\"pgc\" id=\"pg\"><\/div><\/div><div id=\"bar\"><\/div><button id=\"pb\" type=\"button\" aria-pressed=\"false\">Pause<\/button><script>\nvar KIND=\"sidebar\";\nvar ph=function(h,r){return '<div style=\"height:'+h+'px;border-radius:'+r+'px;background:#E9E7E1\"><\/div>'};\nvar H='font-size:40px;line-height:46px;font-weight:500;letter-spacing:-.02em';\nvar tbl=['Header A &nbsp; | &nbsp; Header B &nbsp; | &nbsp; Header C','Row text &nbsp; | &nbsp; Row text &nbsp; | &nbsp; Row text','Row text &nbsp; | &nbsp; Row text &nbsp; | &nbsp; Row text'];\nvar form='<div class=\"rv\" style=\"margin-top:22px;height:50px;border-radius:99px;border:1px solid #767676;padding:0 22px;line-height:48px;font-size:15px;color:#3C3C3C\">Name<\/div><div class=\"rv\" data-d=\"80\" style=\"margin-top:12px;height:50px;border-radius:99px;border:1px solid #767676;padding:0 22px;line-height:48px;font-size:15px;color:#3C3C3C\">Email<\/div>';\nvar minNav='<div style=\"position:absolute;left:200px;top:14px;width:560px;height:46px;border-radius:99px;border:1px solid #E4E0D8;background:#fff;box-shadow:0 2px 12px rgba(0,0,0,.07);display:flex;align-items:center;justify-content:space-between;padding:0 24px;box-sizing:border-box;font-size:15px\"><b style=\"font-weight:500\">Site name<\/b><span style=\"color:#3C3C3C\">Home &nbsp; Menu &nbsp; About<\/span><\/div>';\nvar minimal='<div style=\"padding:24px 120px 60px\">'\n+'<div style=\"text-align:center;margin-top:90px\"><div class=\"rv\" style=\"'+H+';font-size:52px;line-height:58px\">Your main heading<\/div><div class=\"rv\" style=\"'+H+';font-size:52px;line-height:58px;color:#6E6E6E\">in your own words.<\/div><div class=\"rv\" style=\"margin-top:18px;font-size:17px;color:#3C3C3C\">Your intro paragraph sits here.<\/div><div class=\"rv\" style=\"margin-top:22px;display:inline-flex;gap:10px\"><span style=\"padding:12px 26px;border-radius:99px;background:#111;color:#fff;font-size:15px\">Button<\/span><span style=\"padding:12px 26px;border-radius:99px;border:1px solid #CFCAC0;font-size:15px\">Link<\/span><\/div><\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:110px\">Section heading<\/div>'\n+'<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:22px\">'+[0,80,160].map(function(d){return '<div class=\"rv\" data-d=\"'+d+'\" style=\"border-top:2px solid #111;padding-top:14px\"><div style=\"font-size:19px;font-weight:500\">Card title<\/div><div style=\"font-size:15px;color:#5F5C55;margin-top:6px;line-height:22px\">Card text from your page.<\/div><\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:110px\">Photos<\/div>'\n+'<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:22px\">'+[0,80,160].map(function(d){return '<div class=\"rv\" data-d=\"'+d+'\">'+ph(150,14)+'<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:110px\">Table<\/div>'\n+'<div class=\"rv\" style=\"margin-top:22px;border-top:2px solid #111;font-size:15px\">'+tbl.map(function(t){return '<div style=\"padding:12px 0;border-bottom:1px solid #E4E0D8\">'+t+'<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:110px\">Your form<\/div>'+form\n+'<div class=\"rv\" style=\"margin-top:80px;border-top:1px solid #E4E0D8;padding-top:20px;font-size:14px;color:#5F5C55\">Footer text from your page<\/div><\/div>';\nvar sbNav='<div style=\"position:absolute;left:16px;top:16px;width:200px;height:560px;border-radius:26px;background:#fff;box-shadow:0 0 24px rgba(0,0,0,.10);padding:22px 14px;box-sizing:border-box\"><div style=\"font-size:14px;font-weight:500;margin:0 0 20px 10px\">Site name<\/div><div style=\"height:34px;line-height:34px;padding:0 14px;border-radius:99px;background:#EFEFEF;font-size:14px;font-weight:500\">Home<\/div><div style=\"height:34px;line-height:34px;padding:0 14px;font-size:14px;color:#3C3C3C\">Menu<\/div><div style=\"height:34px;line-height:34px;padding:0 14px;font-size:14px;color:#3C3C3C\">About<\/div><\/div>';\nvar side='<div style=\"padding:16px 20px 60px 250px;position:relative\">'\n+'<div style=\"margin-top:56px\"><div class=\"rv\" style=\"'+H+';font-size:44px;line-height:52px\">Your main heading<\/div><div class=\"rv\" style=\"'+H+';font-size:44px;line-height:52px;color:#6E6E6E\">in your own words.<\/div><div class=\"rv\" style=\"margin-top:16px;display:flex;gap:10px\"><span style=\"padding:11px 24px;border-radius:99px;background:#D9EDD9;color:#2F4A31;font-size:14px;font-weight:500\">Button<\/span><span style=\"padding:11px 24px;border-radius:99px;background:#EFEFEF;font-size:14px;font-weight:500\">Link<\/span><\/div><\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:100px\">Section heading<\/div>'\n+'<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px\">'+[['#A7A598',0],['#EFEFEF',80],['#EFEFEF',160]].map(function(c){return '<div class=\"rv\" data-d=\"'+c[1]+'\" style=\"height:210px;border-radius:44px;background:'+c[0]+';padding:28px;box-sizing:border-box;font-size:17px;font-weight:500\">Card title<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:100px\">Photos<\/div>'\n+'<div style=\"display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:22px\">'+[0,80,160].map(function(d){return '<div class=\"rv\" data-d=\"'+d+'\">'+ph(150,30)+'<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:100px\">Table<\/div>'\n+'<div class=\"rv\" style=\"margin-top:22px;border-radius:30px;background:#EFEFEF;padding:10px 26px;font-size:15px\">'+tbl.map(function(t){return '<div style=\"padding:12px 0\">'+t+'<\/div>'}).join('')+'<\/div>'\n+'<div class=\"rv\" style=\"'+H+';margin-top:100px\">Your form<\/div>'+form\n+'<div class=\"rv\" style=\"margin-top:70px;height:60px;border-radius:99px;border:2px solid #EFEFEF;box-shadow:0 2px 14px rgba(0,0,0,.06);padding:0 28px;line-height:56px;font-size:14px;color:#3C3C3C\">Footer text from your page<\/div><\/div>';\nvar fr=document.getElementById('fr'),pg=document.getElementById('pg'),bar=document.getElementById('bar'),btn=document.getElementById('pb');\npg.innerHTML=KIND==='sidebar'?side:minimal;\nvar sb=document.createElement('div');sb.className='pgc';sb.style.height='0';sb.style.zIndex='2';sb.innerHTML=KIND==='sidebar'?sbNav:minNav;fr.appendChild(sb);\nvar reduce=false;try{reduce=matchMedia('(prefers-reduced-motion: reduce)').matches||(parent.document.documentElement.getAttribute('data-reduce-motion')!==null)}catch(e){}\nvar items=[].slice.call(pg.querySelectorAll('.rv')),tops=[],sc=1,vh=0,total=0,pos=0,paused=reduce,last=0,hold=0;\nfunction measure(){sc=fr.clientWidth/960;sb.style.transform='scale('+sc+')';vh=fr.clientHeight/sc;total=Math.max(1,pg.scrollHeight-vh+20);tops=items.map(function(e){var y=0,n=e;while(n&&n!==pg){y+=n.offsetTop;n=n.offsetParent;}return y;});}\nfunction show(){items.forEach(function(e,i){if(e.classList.contains('in'))return;if(tops[i]-pos<vh-40){e.style.transitionDelay=(e.dataset.d||0)+'ms';e.classList.add('in');}});}\nfunction draw(){pg.style.transform='scale('+sc+') translateY('+(-pos)+'px)';bar.style.width=Math.min(100,pos/total*100)+'%';}\nfunction reset(){pos=0;hold=0;items.forEach(function(e){e.classList.remove('in');e.style.transitionDelay='0ms'});show();draw();}\nfunction tick(ts){if(!last)last=ts;var dt=Math.min(50,ts-last);last=ts;\nif(!paused){if(hold>0){hold-=dt;if(hold<=0)reset();}else{pos+=dt*0.07;if(pos>=total){pos=total;hold=1800;}show();draw();}}\nrequestAnimationFrame(tick);}\nbtn.addEventListener('click',function(){paused=!paused;btn.textContent=paused?'Play':'Pause';btn.setAttribute('aria-pressed',paused?'true':'false');});\nfr.addEventListener('mouseenter',function(){if(!reduce){paused=true;btn.textContent='Play';btn.setAttribute('aria-pressed','true');}});\nfr.addEventListener('mouseleave',function(){if(!reduce){paused=false;btn.textContent='Pause';btn.setAttribute('aria-pressed','false');}});\nif(reduce){fr.classList.add('nr');btn.textContent='Play';btn.setAttribute('aria-pressed','true');}\nmeasure();show();draw();\nif(reduce){items.forEach(function(e){e.classList.add('in')});}\naddEventListener('resize',function(){measure();draw();});\nrequestAnimationFrame(tick);\n<\/script><\/body><\/html>";
+    const jobs = [];
+    if (current) {
+      jobs.push({
+        name: 'demo-site.zip',
+        meta: view === 'running' ? 'Running' : 'Score 19 to 100',
+        metaColor: view === 'running' ? 'var(--accent)' : 'var(--ok)',
+        when: 'now', bg: 'var(--panel2)', open: openDone
+      });
+    }
+    jobs.push({ name: 'school-portal.zip', meta: 'Score 42 to 96', metaColor: 'var(--muted)', when: '2d', bg: 'transparent', open: openDone });
+    jobs.push({ name: 'cafe-menu.zip', meta: 'Score 55 to 100', metaColor: 'var(--muted)', when: '5d', bg: 'transparent', open: openDone });
+    return {
+      showNew: view === 'new',
+      showTheme: view === 'theme',
+      prevMinDoc: prevMinDoc,
+      prevSideDoc: prevSideDoc,
+      minSel: this.state.tpl === 'minimal' ? 'Selected' : '',
+      sideSel: this.state.tpl === 'sidebar' ? 'Selected' : '',
+      goTheme: () => this.setState({ view: 'theme' }),
+      goBack: () => this.setState({ view: 'new' }),
+      showRunning: view === 'running',
+      showDone: view === 'done',
+      rows: rows,
+      showAll: this.state.showAll,
+      tabs: [['before','Before'],['after','After fix'],['theme','React site']].map(x => ({
+        label: x[1], on: this.state.tab === x[0],
+        bg: this.state.tab === x[0] ? 'var(--text)' : 'transparent',
+        color: this.state.tab === x[0] ? 'var(--bg)' : 'var(--muted)',
+        pick: () => this.setState({ tab: x[0] })
+      })),
+      showBefore: this.state.tab === 'before',
+      showAfter: this.state.tab === 'after',
+      showThemeMin: this.state.tab === 'theme' && this.state.tpl === 'minimal',
+      showThemeSide: this.state.tab === 'theme' && this.state.tpl === 'sidebar',
+      frameUrl: this.state.tab === 'theme' ? 'preview / react.png' : (this.state.tab === 'after' ? 'preview / after.png' : 'preview / before.png'),
+      chipText: this.state.tab === 'before' ? '13 problems' : (this.state.tab === 'after' ? '0 problems' : tplName + ' template'),
+      chipBg: this.state.tab === 'before' ? 'var(--bad-bg)' : 'var(--ok-bg)',
+      chipColor: this.state.tab === 'before' ? 'var(--bad)' : 'var(--ok)',
+      frameNote: this.state.tab === 'before' ? 'Your original site. Red tags show where each rule broke.' : (this.state.tab === 'after' ? 'Same site after the AI fixes. Layout is unchanged, only accessibility problems are fixed.' : 'The React site built from your fixed site in the ' + tplName + ' template. Every word, link and image description is kept. Scroll inside the preview. 1 page converted, 2 not converted.'),
+      theme: light ? 'light' : 'dark',
+      segs: [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']].map(x => ({
+        label: x[1], on: this.state.theme === x[0],
+        bg: this.state.theme === x[0] ? 'var(--text)' : 'transparent',
+        color: this.state.theme === x[0] ? 'var(--bg)' : 'var(--muted)',
+        pick: () => this.setState({ theme: x[0] })
+      })),
+      bgDoc: bgDoc,
+      tplNote: this.state.tpl === 'sidebar' ? 'Template: Sidebar, with DM Sans font bundled in the site. Blocks fade in once as you scroll. ' : 'Template: Light minimal, with Inter font bundled in the site. Blocks fade in once as you scroll. ',
+      minPressed: this.state.tpl === 'minimal' ? 'true' : 'false',
+      sidePressed: this.state.tpl === 'sidebar' ? 'true' : 'false',
+      minBorder: this.state.tpl === 'minimal' ? '2px solid var(--accent)' : '2px solid var(--line)',
+      sideBorder: this.state.tpl === 'sidebar' ? '2px solid var(--accent)' : '2px solid var(--line)',
+      pickMin: () => this.setState({ tpl: 'minimal' }),
+      pickSide: () => this.setState({ tpl: 'sidebar' }),
+      sideOpen: this.state.side,
+      sideClosed: !this.state.side,
+      toggleSide: () => this.setState({ side: !this.state.side }),
+      fixOn: this.state.fix,
+      fixBg: this.state.fix ? 'var(--accent)' : 'var(--line2)',
+      knobX: this.state.fix ? 'translateX(16px)' : 'translateX(0)',
+      fixDesc: this.state.fix ? 'AI repairs the problems and every fix is checked.' : 'Analyze only. Nothing is changed and no AI is used.',
+      toggleFix: () => this.setState({ fix: !this.state.fix }),
+      showSettings: view === 'settings',
+      setCur: view === 'settings' ? 'page' : 'false',
+      setBg: view === 'settings' ? 'var(--panel2)' : 'transparent',
+      setColor: view === 'settings' ? 'var(--text)' : 'var(--muted)',
+      goHome: () => { if (this.timer) clearInterval(this.timer); this.setState({ view: 'new' }); },
+      openSettings: () => { if (this.timer) clearInterval(this.timer); this.setState({ view: 'settings' }); },
+      outsOpen: this.state.outs,
+      outsBg: this.state.outs ? 'var(--panel2)' : 'transparent',
+      outsText: this.state.outs ? 'Hide outputs' : 'Show outputs',
+      toggleOuts: () => this.setState({ outs: !this.state.outs }),
+      toggleText: this.state.showAll ? 'Show fewer' : 'Show all 13 problems',
+      toggleAll: () => this.setState({ showAll: !this.state.showAll }),
+      jobs: jobs,
+      items: items,
+      step: step,
+      pct: Math.round((step / 7) * 100) + '%',
+      stepText: step + ' / 7',
+      start: () => {
+        if (this.timer) clearInterval(this.timer);
+        this.setState({ view: 'running', step: 0 });
+        this.timer = setInterval(() => {
+          const next = this.state.step + 1;
+          if (next >= 7) {
+            clearInterval(this.timer);
+            this.setState({ view: 'done', step: 7 });
+          } else {
+            this.setState({ step: next });
+          }
+        }, 1000);
+      },
+      newJob: () => {
+        if (this.timer) clearInterval(this.timer);
+        this.setState({ view: 'new', step: 0 });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

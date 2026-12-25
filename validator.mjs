@@ -4,12 +4,13 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { evaluate, runAnalyzer } from './evaluate.mjs';
+import { parseJobArgs } from './jobkit.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-export function validate(edits, dir = 'sample', entry = 'index.html') {
+export function validate(edits, dir = 'sample', entry = 'index.html', candidateDir = 'candidate') {
   const srcDir = path.resolve(HERE, dir);
-  const candDir = path.resolve(HERE, 'candidate');
+  const candDir = path.resolve(HERE, candidateDir);
 
   // Copy the sample folder to candidate (overwrite if it exists).
   fs.rmSync(candDir, { recursive: true, force: true });
@@ -38,7 +39,7 @@ export function validate(edits, dir = 'sample', entry = 'index.html') {
   }
 
   const before = evaluate(runAnalyzer(path.join(dir, entry)));
-  const after = evaluate(runAnalyzer(path.join('candidate', entry)));
+  const after = evaluate(runAnalyzer(path.join(candDir, entry)));
   const scoreBefore = before.score;
   const scoreAfter = after.score;
 
@@ -70,7 +71,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     process.exit(1);
   }
 
-  const res = validate(edits, 'sample', 'index.html');
+  const job = parseJobArgs(process.argv.slice(2)); // --workdir <dir>: candidate/ goes inside it
+  const res = validate(edits, 'sample', 'index.html', job.paths.candidate);
   console.log(`Score before: ${res.scoreBefore}/100`);
   console.log(`Score after: ${res.scoreAfter}/100`);
   console.log(`Decision: ${res.accepted ? 'ACCEPTED' : 'REJECTED'}`);

@@ -1,0 +1,7 @@
+body{font-family:Arial,sans-serif;margin:0;color:#222}
+.top{background:#1b3a6b;color:#fff;padding:12px 20px}
+.top a{color:#fff;margin-right:14px;text-decoration:none}
+.hero{background:url(images/office.png);padding:60px 20px}
+.btn{background:#1b3a6b;color:#fff;padding:10px 18px;text-decoration:none}
+.box{float:left;width:30%;margin:1%}
+.foot{background:#eee;padding:20px;clear:both}

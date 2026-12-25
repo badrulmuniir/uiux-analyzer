@@ -2,6 +2,7 @@ import { chromium } from "playwright";
 import { pathToFileURL, fileURLToPath } from "node:url";
 import path from "node:path";
 import fs from "node:fs";
+import { parseJobArgs } from "./jobkit.mjs";
 
 const TIMEOUT = 15000;
 
@@ -35,9 +36,12 @@ function report(label, p) {
 }
 
 async function main() {
-  const folder = process.argv[2] || "sample/";
-  const entry = process.argv[3] || "index.html";
-  const outDir = "previews";
+  // usage: node preview.mjs [folder] [entry] [--workdir <dir>] [--input <file>]
+  const job = parseJobArgs(process.argv.slice(2));
+  let [folder = "sample/", entry = "index.html"] = job.rest;
+  if (job.input) { folder = path.dirname(path.resolve(job.input)); entry = path.basename(job.input); }
+  const outDir = job.paths.previews;
+  const candDir = job.paths.candidate;
   fs.mkdirSync(outDir, { recursive: true });
 
   const before = path.join(outDir, "before.png");
@@ -49,11 +53,11 @@ async function main() {
   report("before", before);
 
   const after = path.join(outDir, "after.png");
-  if (!fs.existsSync(path.resolve("candidate", entry))) {
-    console.log(`after: skipped - candidate/${entry} does not exist`);
+  if (!fs.existsSync(path.resolve(candDir, entry))) {
+    console.log(`after: skipped - ${path.join(candDir, entry)} does not exist`);
     return;
   }
-  await screenshot("candidate", entry, after);
+  await screenshot(candDir, entry, after);
   report("after", after);
 }
 

@@ -1,0 +1,109 @@
+/*
+Theme Name: Adaptive Demo
+Author: Badrul Munir
+Version: 1.0
+Requires at least: 6.0
+Requires PHP: 7.4
+License: GPL-2.0-or-later
+Text Domain: adaptive-demo
+*/
+
+/* ---- tokens ---------------------------------------------------------------------------------------- */
+:root {
+  --space-xs: 8px;
+  --space-sm: 16px;
+  --space-md: 24px;
+  --space-lg: 40px;
+  --space-xl: 64px;
+  --space-2xl: 96px;
+  --brand: var(--wp--preset--color--primary);
+  --on-brand: var(--wp--preset--color--base);
+  --radius-card: 12px;
+  --fs-small: clamp(0.875rem, 0.84rem + 0.12vw, 0.9375rem);
+  --fs-body: clamp(1rem, 0.95rem + 0.2vw, 1.125rem);
+  --fs-h3: clamp(1.25rem, 1.1rem + 0.5vw, 1.5rem);
+  --fs-h2: clamp(1.563rem, 1.2rem + 1.2vw, 2.25rem);
+  --fs-h1: clamp(2.25rem, 1.2rem + 3.4vw, 4rem);
+}
+
+/* ---- header ---------------------------------------------------------------------------------------- */
+.site-header { border-bottom: 1px solid color-mix(in srgb, var(--wp--preset--color--contrast) 12%, transparent); }
+.wp-block-navigation-item__content, .site-header a { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---- hero ------------------------------------------------------------------------------------------ */
+h1.wp-block-heading { font-size: var(--fs-h1); line-height: 1.08; text-wrap: balance; }
+.wp-block-cover h1, .wp-block-group h1 { margin-bottom: var(--space-md); }
+.wp-block-cover .wp-block-cover__inner-container > p { margin-bottom: var(--space-lg); }
+
+/* ---- section dividers: 3px brand gradient fading out -------------------------------------------------- */
+hr.section-divider {
+  height: 3px; border: 0; margin: 0 auto; opacity: 0.55;
+  width: min(calc(100% - 2 * var(--space-lg)), 1200px);
+  background: linear-gradient(90deg, var(--brand), transparent);
+}
+
+/* ---- cards ----------------------------------------------------------------------------------------- */
+.wp-block-group.adaptive-cards.adaptive-cards { display: grid; grid-template-columns: 1fr; gap: var(--space-md); }
+@media (min-width: 782px) {
+  .wp-block-group.adaptive-cards.adaptive-cards.cols-2, .wp-block-group.adaptive-cards.adaptive-cards.cols-3 { grid-template-columns: repeat(2, 1fr); }
+}
+@media (min-width: 1000px) {
+  .wp-block-group.adaptive-cards.adaptive-cards.cols-3 { grid-template-columns: repeat(3, 1fr); }
+}
+.adaptive-card {
+  border: 1px solid color-mix(in srgb, var(--wp--preset--color--contrast) 10%, transparent);
+  border-radius: var(--radius-card);
+  padding: var(--space-lg);
+}
+.adaptive-card h3 { font-size: var(--fs-h3); margin-top: 0; }
+.card-badge {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 56px; height: 56px; border-radius: 14px;
+  background: var(--brand); color: var(--on-brand);
+  margin-bottom: var(--space-sm);
+}
+
+/* ---- buttons: pill, outline, fills on hover --------------------------------------------------------- */
+.wp-block-button .wp-block-button__link, .wp-element-button, .adaptive-form button[type="submit"] {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-height: 44px; min-width: 44px; box-sizing: border-box;
+  padding: 0.7rem 1.75rem; border-radius: 999px;
+  border: 2px solid var(--brand); background: transparent; color: var(--brand);
+  font-weight: 600; text-decoration: none; cursor: pointer;
+}
+.wp-block-button .wp-block-button__link:hover, .wp-element-button:hover, .adaptive-form button[type="submit"]:hover {
+  background: var(--brand); color: var(--on-brand);
+}
+.wp-block-buttons.on-dark .wp-block-button__link { border-color: var(--on-brand); color: var(--on-brand); }
+.wp-block-buttons.on-dark .wp-block-button__link:hover { background: var(--on-brand); color: var(--wp--preset--color--contrast); }
+.wp-block-buttons { gap: var(--space-sm); }
+
+:where(a, button, input, select, textarea, .wp-element-button):focus-visible {
+  outline: 3px solid var(--brand); outline-offset: 3px; border-radius: inherit;
+}
+.wp-block-buttons.on-dark .wp-block-button__link:focus-visible { outline-color: var(--on-brand); }
+
+/* ---- form ------------------------------------------------------------------------------------------ */
+.adaptive-form input, .adaptive-form select, .adaptive-form textarea { min-height: 44px; }
+.adaptive-form.two-col { display: grid; grid-template-columns: 1fr; column-gap: var(--space-md); }
+@media (min-width: 782px) {
+  .adaptive-form.two-col { grid-template-columns: 1fr 1fr; }
+  .adaptive-form.two-col .field-textarea, .adaptive-form.two-col button[type="submit"] { grid-column: 1 / -1; }
+  .adaptive-form.two-col button[type="submit"] { justify-self: start; }
+}
+
+/* ---- footer: dark band, light text; columns on desktop, stacked on mobile ---------------------------- */
+.site-footer .wp-block-group.alignwide { gap: var(--space-md); }
+@media (max-width: 781px) { .site-footer .wp-block-group.alignwide { flex-direction: column; align-items: flex-start; } }
+
+/* ---- motion: only for people who have not asked for less --------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  .adaptive-card { transition: transform 200ms ease, box-shadow 200ms ease; }
+  .adaptive-card:hover { transform: translateY(-4px); box-shadow: 0 12px 28px color-mix(in srgb, var(--wp--preset--color--contrast) 10%, transparent); }
+  .wp-block-button .wp-block-button__link, .wp-element-button { transition: background-color 180ms ease, color 180ms ease; }
+}
+
+/* ---- breakpoints: 782px (single column below) and 1000px ---------------------------------------------- */
+@media (min-width: 1000px) {
+  .wp-block-cover .wp-block-cover__inner-container { max-width: 900px; margin-inline: auto; }
+}

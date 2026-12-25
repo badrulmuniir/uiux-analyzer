@@ -1,0 +1,28 @@
+@import './theme.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+@layer base {
+  body { font-weight: 400; }
+  h1, h2, h3, h4, h5, h6 { font-weight: 600; letter-spacing: -0.03em; }
+}
+html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+/* Sidebar and Pill templates */
+:is(.tpl-sidebar, .tpl-pill) { font-family: 'DM Sans Variable', system-ui, sans-serif; }
+:is(.tpl-sidebar, .tpl-pill) :where(h1, h2, h3, h4, h5, h6) { font-weight: 500; }
+:is(.tpl-sidebar, .tpl-pill) main > section:first-child > :is(img, picture, figure):first-of-type { margin-top: 0; }
+:is(.tpl-sidebar, .tpl-pill) :focus-visible { outline: 3px solid #1B1B18; outline-offset: 2px; }
+/* Pill: text that follows a row of cards keeps clear of it */
+.tpl-pill main section > ul + p { margin-top: 20px; }
+/* no hidden state by default: App.jsx adds .reveal-wait to below-the-fold sections and removes it once */
+.reveal-wait { opacity: 0; transform: translateY(14px); }
+.reveal-in { transition: opacity .6s ease, transform .6s ease; }
+@media (prefers-reduced-motion: reduce) {
+  @layer base {
+  body { font-weight: 400; }
+  h1, h2, h3, h4, h5, h6 { font-weight: 600; letter-spacing: -0.03em; }
+}
+html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal, .reveal-wait { opacity: 1 !important; transform: none !important; }
+}
