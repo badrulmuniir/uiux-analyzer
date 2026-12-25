@@ -1,0 +1,23 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-12-24T17:55:00Z" },
+  "title": "Theme 2",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1280, "h": 800, "expand": "fill", "is_interactive": true, "title": "Desktop" },
+    "Phone.dc.html": { "x": 1360, "y": 0, "w": 390, "h": 1350, "expand": "fill", "is_interactive": true, "title": "Phone" },
+    "Colours.dc.html": { "x": 1830, "y": 0, "w": 900, "h": 520, "title": "Brand colour options" }
+  },
+  "order": ["Main.dc.html", "Phone.dc.html", "Colours.dc.html"],
+  "notes": {
+    "title": {
+      "kind": "title1",
+      "x": 0,
+      "y": -300,
+      "maxW": 2730,
+      "text": "Theme 2: Sidebar template, with Green Leaf Cafe content"
+    }
+  },
+  "designSystems": []
+}

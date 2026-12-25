@@ -1,0 +1,88 @@
+{
+  "v": 3,
+  "attachments": {},
+  "boards": {
+    "Main.dc.html": {
+      "expand": "fill",
+      "h": 3300,
+      "is_interactive": true,
+      "title": "1 Landing",
+      "w": 1280,
+      "x": 0,
+      "y": 0
+    },
+    "System.dc.html": {
+      "expand": "fill",
+      "h": 900,
+      "is_interactive": true,
+      "title": "2 App (start here)",
+      "w": 1280,
+      "x": 1360,
+      "y": 0
+    },
+    "Done.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "3 Done v1.1 (report + outputs)",
+      "w": 1280,
+      "x": 2720,
+      "y": 0
+    },
+    "Settings.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "4 Settings",
+      "w": 1280,
+      "x": 4080,
+      "y": 0
+    },
+    "DoneSidebar.dc.html": {
+      "expand": "fill",
+      "h": 1200,
+      "is_interactive": true,
+      "title": "3b Done with Sidebar template",
+      "w": 1280,
+      "x": 5440,
+      "y": 0
+    },
+    "PickTheme.dc.html": {
+      "expand": "fill",
+      "h": 1000,
+      "is_interactive": true,
+      "title": "2b Pick theme (after upload)",
+      "w": 1280,
+      "x": 6800,
+      "y": 0
+    }
+  },
+  "createdOnFiles": {
+    "at": "2026-12-14T05:10:00Z",
+    "v": 1
+  },
+  "designSystems": [],
+  "launch": {
+    "view": "canvas"
+  },
+  "notes": {
+    "flow": {
+      "kind": "title1",
+      "maxW": 2640,
+      "text": "Kiro-style structure: Landing explains, App runs jobs. Colours are placeholders.",
+      "w": 240,
+      "x": 0,
+      "y": -300
+    }
+  },
+  "order": [
+    "Main.dc.html",
+    "System.dc.html",
+    "PickTheme.dc.html",
+    "Done.dc.html",
+    "DoneSidebar.dc.html",
+    "Settings.dc.html"
+  ],
+  "pages": [],
+  "title": "FE1.4"
+}
