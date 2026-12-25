@@ -1,42 +1,53 @@
-// npm run test:sites -> loops tests/sites/*.zip, runs the React-site step on each (no AI), prints one row per site.
+// npm run test:sites -> every tests/sites/*.zip with every template (React-site step only, no AI).
+// Screenshots: tests/.out/<site>/<template>.png and <template>-phone.png. Header link clicks: tests/.out/clicks.txt
+// One site or template only: node tests/run-sites.mjs greenleaf sidebar
 import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
 import { runReact } from '../lib/agent5/react.mjs';
 
+const TEMPLATES = ['minimal', 'sidebar'];
 const SITES = path.resolve('tests/sites');
 const OUT = path.resolve('tests/.out');
-fs.rmSync(OUT, { recursive: true, force: true });
-const zips = fs.readdirSync(SITES).filter((f) => f.endsWith('.zip')).sort((a, b) => (a.startsWith('prototype') ? -1 : b.startsWith('prototype') ? 1 : a.localeCompare(b)));
-const rows = [];
-const clicks = [];
-for (const z of zips) {
-  const name = z.replace(/\.zip$/, '');
-  const dir = path.join(OUT, name);
-  const upload = path.join(dir, 'upload');
-  new AdmZip(path.join(SITES, z)).extractAllTo(upload, true);
+const only = process.argv.slice(2);
+const pick = (all) => (all.some((x) => only.includes(x)) ? all.filter((x) => only.includes(x)) : all);
+const sites = pick(fs.readdirSync(SITES).filter((f) => f.endsWith('.zip')).map((f) => f.slice(0, -4)).sort());
+const templates = pick(TEMPLATES);
+if (!only.length) fs.rmSync(OUT, { recursive: true, force: true });
+
+const rows = [], clicks = [], reasons = [];
+for (const name of sites) {
+  const upload = path.join(OUT, name, 'upload');
+  fs.rmSync(upload, { recursive: true, force: true });
+  new AdmZip(path.join(SITES, `${name}.zip`)).extractAllTo(upload, true);
   const html = []; const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).forEach((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : /\.html?$/i.test(e.name) && html.push(path.relative(upload, path.join(d, e.name)))));
   walk(upload);
   const entry = html.includes('index.html') ? 'index.html' : html.sort((a, b) => a.split(path.sep).length - b.split(path.sep).length)[0];
-  process.stderr.write(`running ${name} ...\n`);
-  try {
-    const { react: r, ok } = await runReact({ fixedDir: upload, entry, jobDir: dir, skipAi: true, previewPath: path.join(dir, 'react.png') });
-    const s = r.sections;
-    if (r.stopReason) process.stderr.write(`  ${name}: ${r.stopReason}\n`);
-    for (const c of r.navClicks) clicks.push({ site: name, ...c });
-    for (const d of r.deadLinks) clicks.push({ site: name, where: d.where, label: d.label, href: d.href, target: 'plain text', happened: d.reason });
-    rows.push({ site: name, template: r.template, sections: `${s.hero + s.section + s.other} (${s.hero}h/${s.section}s/${s.other}o)`, raw: r.rawCount, other: r.otherContentCount, score: `${r.scoreFixedSite} -> ${r.scoreReact}`, kept: r.contentKeptPct == null ? '-' : `${r.contentKeptPct}%`, visible: r.checks.visibility || '-', links: r.checks.links || '-', nav: r.checks.activeNav || '-', forms: r.checks.forms || '-', markup: r.checks.markup || '-', result: ok ? 'PASS' : `FAIL (build ${r.checks.build}, a11y ${r.checks.accessibility}, content ${r.checks.content})` });
-  } catch (e) {
-    rows.push({ site: name, template: '-', sections: '-', raw: '-', other: '-', score: '-', kept: '-', result: `FAIL (${String(e.message).slice(0, 80)})` });
+  for (const template of templates) {
+    process.stderr.write(`running ${name} (${template}) ...\n`);
+    try {
+      const { react: r, ok } = await runReact({ fixedDir: upload, entry, template, jobDir: path.join(OUT, name, template), skipAi: true, previewPath: path.join(OUT, name, `${template}.png`), phonePreviewPath: path.join(OUT, name, `${template}-phone.png`) });
+      for (const c of r.navClicks) clicks.push(`${name} | ${template} | ${c.where} | ${c.label} | ${c.href} | ${c.happened}`);
+      if (!ok) reasons.push(`${name} (${template}): ${r.stopReason || `accessibility ${r.scoreFixedSite} -> ${r.scoreReact}`}`);
+      rows.push([name, template, `${r.scoreFixedSite} -> ${r.scoreReact}`, r.contentKeptPct == null ? '-' : `${r.contentKeptPct}%`, ok ? 'PASS' : 'FAIL']);
+    } catch (e) {
+      reasons.push(`${name} (${template}): ${String(e.message).slice(0, 200)}`);
+      rows.push([name, template, '-', '-', 'FAIL']);
+    }
   }
 }
-const cols = [['site', 'site'], ['template', 'template'], ['sections', 'sections'], ['raw', 'rawCount'], ['other', 'otherContent'], ['score', 'score before->after'], ['kept', 'content kept'], ['visible', 'text visible'], ['links', 'links'], ['nav', 'active link'], ['forms', 'forms'], ['markup', 'images/tables'], ['result', 'result']];
-const w = cols.map(([k, h]) => Math.max(h.length, ...rows.map((r) => String(r[k]).length)));
-const line = (cells) => cells.map((c, i) => String(c).padEnd(w[i])).join(' | ');
-console.log(line(cols.map((c) => c[1])));
+fs.writeFileSync(path.join(OUT, 'clicks.txt'), clicks.join('\n') + '\n');
+const head = ['site', 'template', 'score before->after', 'content kept', 'result'];
+const w = head.map((h, i) => Math.max(h.length, ...rows.map((r) => r[i].length)));
+const line = (cells) => cells.map((c, i) => c.padEnd(w[i])).join(' | ');
+console.log(line(head));
 console.log(w.map((n) => '-'.repeat(n)).join('-|-'));
-rows.forEach((r) => console.log(line(cols.map(([k]) => r[k]))));
-console.log('\nClick list (header links clicked in dist; "plain text" = was dead, no longer a link)');
-for (const c of clicks) console.log(`${c.site} | ${c.where} | ${c.label || '(image)'} | href ${c.href || '(empty)'} | target ${c.target} | ${c.happened}`);
-const formsOk = await (await import('./forms-raw.mjs')).run(path.join(OUT, 'form-site'));
-process.exit(rows.every((r) => r.result === 'PASS') && formsOk ? 0 : 1);
+rows.forEach((r) => console.log(line(r)));
+reasons.forEach((r) => console.log(`  ${r}`));
+
+let formsOk = true;
+if (sites.includes('form-site')) {
+  const raw = (await import('./forms-raw.mjs')).run;
+  for (const template of templates) formsOk = (await raw(path.join(OUT, 'form-site', template), path.join(OUT, 'form-site', 'upload'), template)) && formsOk;
+}
+process.exit(rows.every((r) => r[4] === 'PASS') && formsOk ? 0 : 1);

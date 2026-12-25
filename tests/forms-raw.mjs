@@ -11,11 +11,11 @@ import { checkBehaviour } from '../lib/agent5/behaviour.mjs';
 
 const bareForm = (b) => ({ t: 'raw', html: `<form>${b.fields.map((f) => `<div><label for="${f.id}">${f.label}</label>${f.tag === 'input' ? `<input id="${f.id}" name="${f.name}" type="${f.type}">` : `<${f.tag} id="${f.id}" name="${f.name}"></${f.tag}>`}</div>`).join('')}<button type="submit">${b.submit}</button></form>` });
 
-export async function run(jobDir) {
+export async function run(jobDir, upload, template) {
   const stage = path.join(jobDir, 'react-extract');
   const siteDir = path.join(jobDir, 'raw-site');
   const browser = await chromium.launch();
-  const source = await serveDir(path.join(jobDir, 'upload'));
+  const source = await serveDir(upload);
   const { fields } = await collect(browser, `${source.url}/index.html`);
   const check = async (content) => {
     prepareSite(siteDir, stage, content);
@@ -35,7 +35,7 @@ export async function run(jobDir) {
     for (const part of [...bare.sections, bare.footer]) part.blocks = part.blocks.map((b) => (b.t === 'form' ? bareForm(b) : b));
     const broken = await check(bare);
     const ok = kept.pass && !broken.pass;
-    console.log(`\nForced raw path on form-site: ${ok ? 'PASS' : 'FAIL'}`);
+    console.log(`\nForced raw path on form-site (${template}): ${ok ? 'PASS' : 'FAIL'}`);
     console.log(`  everything raw, forms kept as forms: check ${kept.pass ? 'passes' : `FAILS: ${kept.problems.slice(0, 3).join('; ')}`}`);
     console.log(`  forms as bare HTML: check ${broken.pass ? 'passes (the hole is open)' : `fails, as it must (${broken.problems.length} problems)`}`);
     for (const p of broken.problems.filter((x) => x.startsWith('desktop')).slice(0, 8)) console.log(`    ${p}`);
