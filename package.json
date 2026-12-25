@@ -8,7 +8,9 @@
     "server": "node server/index.mjs",
     "web": "npm --prefix web run dev",
     "test:sites": "node tests/run-sites.mjs",
-    "test:pick": "node tests/pick-theme.mjs"
+    "test:pick": "node tests/pick-theme.mjs",
+    "test:table": "node tests/table-rule.mjs",
+    "test:react-fail": "node tests/react-fail.mjs"
   },
   "keywords": [],
   "author": "",
