@@ -7,6 +7,11 @@
   h1, h2, h3, h4, h5, h6 { font-weight: 600; letter-spacing: -0.03em; }
 }
 html { scroll-behavior: smooth; scroll-padding-top: 5rem; }
+/* Sidebar template only */
+.tpl-sidebar { font-family: 'DM Sans Variable', system-ui, sans-serif; }
+.tpl-sidebar :where(h1, h2, h3, h4, h5, h6) { font-weight: 500; }
+.tpl-sidebar main > section:first-child > :is(img, picture, figure):first-of-type { margin-top: 0; }
+.tpl-sidebar :focus-visible { outline: 3px solid #1B1B18; outline-offset: 2px; }
 /* no hidden state by default: App.jsx adds .reveal-wait to below-the-fold sections and removes it once */
 .reveal-wait { opacity: 0; transform: translateY(14px); }
 .reveal-in { transition: opacity .6s ease, transform .6s ease; }

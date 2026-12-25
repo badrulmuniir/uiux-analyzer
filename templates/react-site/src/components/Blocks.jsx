@@ -22,7 +22,7 @@ function Cards({ b }) {
       {b.items.map((it, i) => {
         const Tag = `h${Math.min(Math.max(it.level || 3, 1), 6)}`;
         return (
-          <li key={i} className={T.card}>
+          <li key={i} className={T.cardFirst ? `${T.card} ${i === 0 && b === T.firstCards ? T.cardFirst : T.cardIdle}` : T.card}>
             {it.title && <Tag className={T.h3}><Html html={it.title} /></Tag>}
             {it.blocks.map((x, j) => <Block key={j} b={x} />)}
           </li>
@@ -42,7 +42,7 @@ function Form({ b }) {
         const tick = f.type === 'checkbox' || f.type === 'radio';
         // No label in the source: show text the source already has (its placeholder, or a select's first option) as the label. Nothing is invented.
         const text = f.label || f.placeholder || (f.tag === 'select' && f.options?.[0]?.label) || '';
-        const common = { id, name: f.name || undefined, required: f.required, placeholder: f.label ? f.placeholder || undefined : undefined, autoComplete: f.autocomplete, className: tick ? T.tick : T.input };
+        const common = { id, name: f.name || undefined, required: f.required, placeholder: f.label ? f.placeholder || undefined : undefined, autoComplete: f.autocomplete, className: tick ? T.tick : (f.tag === 'textarea' && T.textarea) || T.input };
         let field;
         if (f.tag === 'textarea') field = <textarea {...common} rows={f.rows || 5} />;
         else if (f.tag === 'select') field = <select {...common}>{(f.options || []).map((o, k) => <option key={k} value={o.value}>{o.label}</option>)}</select>;
@@ -73,7 +73,7 @@ function Table({ b }) {
   return (
     <div className={T.tableWrap} tabIndex={0} role="region" aria-labelledby={b.caption ? id : undefined} aria-label={b.caption ? undefined : 'Table'}>
       <table className={T.table}>
-        {b.caption && <caption id={id} className="text-left font-semibold mb-2" dangerouslySetInnerHTML={{ __html: b.caption }} />}
+        {b.caption && <caption id={id} className={T.caption || 'text-left font-semibold mb-2'} dangerouslySetInnerHTML={{ __html: b.caption }} />}
         {head > 0 && <thead>{rows(b.rows.slice(0, head), true)}</thead>}
         <tbody>{rows(b.rows.slice(head, end), false)}</tbody>
         {end < b.rows.length && <tfoot>{rows(b.rows.slice(end), false)}</tfoot>}

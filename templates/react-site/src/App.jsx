@@ -1,15 +1,19 @@
 import React, { useEffect } from 'react';
 import business from './templates/business.js';
 import minimal from './templates/minimal.js';
+import sidebar from './templates/sidebar.js';
+import { firstAccents } from './accents.js';
 import { TemplateContext } from './theme-context.js';
 import { Header, Footer } from './components/Chrome.jsx';
 import Section from './components/Section.jsx';
 
-const TEMPLATES = { business, minimal };
+const TEMPLATES = { business, minimal, sidebar };
 
 export default function App({ content }) {
   const { site = {}, header = { nav: [] }, sections = [], footer = { blocks: [] } } = content;
-  const T = TEMPLATES[site.template] || minimal;
+  const base = Object.hasOwn(TEMPLATES, site.template) ? TEMPLATES[site.template] : minimal; // unknown value: minimal
+  // the sidebar template puts the brand colour on one button and one card: find which
+  const T = base.sidebar ? { ...base, ...firstAccents(sections) } : base;
 
   useEffect(() => {
     document.documentElement.lang = site.lang || 'en';
@@ -31,17 +35,33 @@ export default function App({ content }) {
     const timer = setTimeout(revealAll, 1500);
     window.addEventListener('beforeprint', revealAll);
     return () => { clearTimeout(timer); window.removeEventListener('beforeprint', revealAll); revealAll(); io.disconnect(); };
-  }, [T]);
+  }, [base]);
 
+  const skip = <a href="#main" className={T.skip}>Skip to content</a>;
+  const body = (
+    <main id="main" className={T.main}>
+      {sections.map((s, i) => <Section key={i} s={s} />)}
+    </main>
+  );
   return (
     <TemplateContext.Provider value={T}>
       <div className={T.page}>
-        <a href="#main" className={T.skip}>Skip to content</a>
-        <Header header={header} />
-        <main id="main" className={T.main}>
-          {sections.map((s, i) => <Section key={i} s={s} />)}
-        </main>
-        <Footer footer={footer} />
+        {skip}
+        {T.sidebar ? (
+          <div className={T.shell}>
+            <Header header={header} />
+            <div className={T.column}>
+              {body}
+              <Footer footer={footer} />
+            </div>
+          </div>
+        ) : (
+          <>
+            <Header header={header} />
+            {body}
+            <Footer footer={footer} />
+          </>
+        )}
       </div>
     </TemplateContext.Provider>
   );

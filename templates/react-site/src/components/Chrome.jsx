@@ -1,13 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useT } from '../theme-context.js';
 import { Block, Img } from './Blocks.jsx';
+import { isShort } from '../accents.js';
 
 const HOME = ['index.html', './', '#', '#top'];
 
-export function Header({ header }) {
-  const T = useT();
-  const { brand = {}, nav = [], actions = [] } = header;
-  const wide = actions.length > 0; // more to fit: wider bar, and the mobile menu up to a larger screen
+// menu state and the active link, the same for every template
+function useHeader({ brand = {}, nav = [] }) {
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState('');
@@ -21,7 +20,13 @@ export function Header({ header }) {
   }, []);
 
   useEffect(() => {
-    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      // focus goes back to the Menu button if it was inside the menu
+      const button = ref.current?.querySelector('button[aria-expanded="true"]');
+      if (button && ref.current.contains(document.activeElement)) button.focus();
+      setOpen(false);
+    };
     const onClick = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
     document.addEventListener('keydown', onKey);
     document.addEventListener('click', onClick);
@@ -42,7 +47,8 @@ export function Header({ header }) {
       let cur;
       if (y < 8) cur = targets.find((t) => isHome(t.href));
       else if (window.innerHeight + y >= scrollHeight - 2) cur = targets[targets.length - 1];
-      else cur = targets.filter((t) => t.top <= y + Math.max(120, window.innerHeight * 0.35)).pop();
+      // a section that has just landed at the top (a clicked link) wins over a short one's neighbour below it
+      else cur = targets.find((t) => t.top >= y && t.top <= y + 100) || targets.filter((t) => t.top <= y + Math.max(120, window.innerHeight * 0.35)).pop();
       setActive(cur ? cur.href : '');
     };
     update();
@@ -51,6 +57,62 @@ export function Header({ header }) {
     window.addEventListener('load', update);
     return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update); window.removeEventListener('load', update); };
   }, [nav, brand.href]);
+
+  return { scrolled, open, setOpen, active, ref };
+}
+
+export function Header({ header }) {
+  const T = useT();
+  return T.sidebar ? <SidebarHeader header={header} /> : <TopHeader header={header} />;
+}
+
+// Sidebar template: one list of links, a column on desktop and behind the Menu button on a phone.
+function SidebarHeader({ header }) {
+  const T = useT();
+  const { brand = {}, nav = [], actions = [] } = header;
+  const { open, setOpen, active, ref } = useHeader(header);
+  const Brand = brand.href === null ? 'span' : 'a';
+  const item = (x, key, action) => {
+    const inner = x.img ? <Img im={x.img} className="h-6 w-auto" /> : x.label;
+    const current = !action && active && x.href === active;
+    const cls = x.button ? T.navButton : `${T.navLink} ${current ? T.navActive : T.navIdle}`;
+    return (
+      <li key={key} className="flex flex-col">
+        {x.href
+          ? <a data-action={action ? '' : undefined} className={cls} href={x.href} aria-label={x.ariaLabel} aria-current={current ? 'location' : undefined} onClick={() => setOpen(false)}>{inner}</a>
+          : <span className={T.navText}>{inner}</span>}
+      </li>
+    );
+  };
+  const any = nav.length + actions.length > 0;
+  return (
+    <header className={T.header} ref={ref}>
+      <nav aria-label="Main" className={T.headerIn}>
+        <Brand className={T.brand} href={brand.href === null ? undefined : brand.href || 'index.html'}>
+          {brand.img ? <Img im={brand.img} className="h-7 w-auto" /> : null}
+          {brand.text}
+        </Brand>
+        {any && (
+          <>
+            <button type="button" className={T.summary} aria-expanded={open} aria-controls="mobile-nav" onClick={() => setOpen((v) => !v)}>
+              {open ? 'Close' : 'Menu'}
+            </button>
+            <div id="mobile-nav" className={`${open ? 'block' : 'hidden'} ${T.menu}`}>
+              {nav.length > 0 && <ul className={T.navList}>{nav.map((n, i) => item(n, i))}</ul>}
+              {actions.length > 0 && <ul className={`${T.navList} ${T.actions}`}>{actions.map((a, i) => item(a, i, true))}</ul>}
+            </div>
+          </>
+        )}
+      </nav>
+    </header>
+  );
+}
+
+function TopHeader({ header }) {
+  const T = useT();
+  const { brand = {}, nav = [], actions = [] } = header;
+  const wide = actions.length > 0; // more to fit: wider bar, and the mobile menu up to a larger screen
+  const { scrolled, open, setOpen, active, ref } = useHeader(header);
 
   // href null = the link had no target (see extraction.deadLinks): it is shown as plain text
   const links = () => nav.map((n, i) => {
@@ -107,8 +169,10 @@ export function Header({ header }) {
 export function Footer({ footer }) {
   const T = useT();
   const blocks = footer.blocks || [];
+  // Sidebar template: one short line sits in a pill, more content in a rounded box
+  const shape = !T.footerPill ? '' : blocks.length === 1 && blocks[0].t === 'p' && isShort(blocks[0].html) ? T.footerPill : T.footerBox;
   return (
-    <footer className={T.footer}>
+    <footer className={shape ? `${T.footer} ${shape}` : T.footer}>
       <div className={T.footerIn}>
         {blocks.map((b, i) => <Block key={i} b={b} dark />)}
       </div>
