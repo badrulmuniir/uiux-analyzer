@@ -30,14 +30,21 @@ function usePreviews(file, entry) {
   return state;
 }
 
-function Preview({ template, src, error, onPick }) {
+// One theme card. The preview scrolls once by itself. It is paused by mouse hover, by keyboard focus on the
+// card's radio, or by a tap; once it has finished, the same three actions replay it.
+function ThemeCard({ id, theme, selected, src, error, onSelect }) {
   const box = useRef(null);
   const frame = useRef(null);
+  const ended = useRef(false);
+  const pointer = useRef("mouse");
   const [scale, setScale] = useState(0.35);
-  const [paused, setPaused] = useState(reducedMotion); // the user's choice; hover only pauses for a while
   const [hover, setHover] = useState(false);
+  const [focus, setFocus] = useState(false);
+  const [tapped, setTapped] = useState(false);
   const [ready, setReady] = useState(false);
-  const playing = !paused && !hover;
+  const still = reducedMotion();
+  const playing = !still && !hover && !focus && !tapped;
+  const send = (message) => frame.current?.contentWindow.postMessage(message, "*");
 
   useEffect(() => {
     const ro = new ResizeObserver(([e]) => setScale(e.contentRect.width / WIDTH));
@@ -45,32 +52,52 @@ function Preview({ template, src, error, onPick }) {
     return () => ro.disconnect();
   }, []);
   useEffect(() => {
-    const on = (e) => { if (e.source === frame.current?.contentWindow && e.data?.arcwise === "ready") setReady(true); };
+    const on = (e) => {
+      if (e.source !== frame.current?.contentWindow) return;
+      if (e.data?.arcwise === "ready") setReady(true);
+      if (e.data?.arcwise === "ended") ended.current = true;
+    };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
   }, []);
-  useEffect(() => { setReady(false); }, [src]);
-  useEffect(() => {
-    if (ready) frame.current?.contentWindow.postMessage({ arcwise: "play", value: playing }, "*");
-  }, [ready, playing]);
+  useEffect(() => { setReady(false); ended.current = false; }, [src]);
+  useEffect(() => { if (ready) send({ arcwise: "play", value: playing }); }, [ready, playing]);
 
-  const name = THEMES[template].name;
+  // after the end, the action replays instead of pausing
+  function replayed() {
+    if (!ended.current) return false;
+    ended.current = false;
+    setHover(false); setFocus(false); setTapped(false);
+    send({ arcwise: "replay" });
+    send({ arcwise: "play", value: !still });
+    return true;
+  }
+
   return (
-    <div className="pv" ref={box} onMouseEnter={() => setHover(true)} onMouseLeave={() => setHover(false)} onClick={onPick}>
-      {src && (
-        <iframe ref={frame} src={src} title={`${name} theme preview of your page`} sandbox="allow-scripts" tabIndex={-1} inert
-          style={{ width: WIDTH, height: HEIGHT / scale, transform: `scale(${scale})` }} />
-      )}
-      {!ready && (
-        <div className="pv-wait" role="status">
-          <span>{error ? `Preview not available: ${error}` : "Building a preview of your page…"}</span>
-          <i style={{ height: 40, width: "60%" }} aria-hidden="true" /><i style={{ height: 18, width: "80%" }} aria-hidden="true" /><i style={{ flex: 1 }} aria-hidden="true" />
-        </div>
-      )}
-      {ready && (
-        <button type="button" className="pv-btn" aria-pressed={paused} aria-label={`${paused ? "Play" : "Pause"} the ${name} preview`}
-          onClick={(e) => { e.stopPropagation(); setPaused((p) => !p); }}>{paused ? "Play" : "Pause"}</button>
-      )}
+    <div className={`tcard${selected ? " on" : ""}`}
+      onPointerEnter={(e) => { if (e.pointerType === "mouse" && !replayed()) setHover(true); }}
+      onPointerLeave={(e) => { if (e.pointerType === "mouse") setHover(false); }}>
+      <label className="tcard-h">
+        <input type="radio" name="template" value={id} checked={selected} onChange={onSelect}
+          onFocus={(e) => { if (e.target.matches(":focus-visible") && !replayed()) setFocus(true); }}
+          onBlur={() => setFocus(false)} />
+        <span className="tx"><b>{theme.name}</b><small>{theme.about}</small></span>
+        <span className="sel" aria-hidden="true">{selected ? "Selected" : ""}</span>
+      </label>
+      <div className="pv" ref={box}
+        onPointerDown={(e) => { pointer.current = e.pointerType; }}
+        onClick={() => { onSelect(); if (pointer.current !== "mouse" && !replayed()) setTapped((t) => !t); }}>
+        {src && (
+          <iframe ref={frame} src={src} title={`${theme.name} theme preview of your page`} sandbox="allow-scripts" tabIndex={-1} inert
+            style={{ width: WIDTH, height: HEIGHT / scale, transform: `scale(${scale})` }} />
+        )}
+        {!ready && (
+          <div className="pv-wait" role="status">
+            <span>{error ? `Preview not available: ${error}` : "Building a preview of your page…"}</span>
+            <i style={{ height: 40, width: "60%" }} aria-hidden="true" /><i style={{ height: 18, width: "80%" }} aria-hidden="true" /><i style={{ flex: 1 }} aria-hidden="true" />
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -91,7 +118,7 @@ export default function PickTheme({ file, entry, pages, template, onTemplate, on
       </ol>
       <div className="pick-head">
         <h1 className="h" ref={heading} tabIndex={-1}>Pick a theme for your new site</h1>
-        <p>Your words, links and images are kept. Nothing is added that was not on your page. Each preview scrolls through a whole page. Hover or press Pause to look closely. You can rebuild with the other theme later.</p>
+        <p>Your words, links and images are kept. Nothing is added that was not on your page. Each preview scrolls through a whole page once. Hover or tap it to pause, and hover again at the end to replay it. You can rebuild with the other theme later.</p>
       </div>
       <form className="card pick-card" onSubmit={(e) => { e.preventDefault(); onStart(); }}>
         <div className="filerow"><span>File</span><strong>{file.name}{pages > 0 && ` · ${pages} page${pages === 1 ? "" : "s"} found`}</strong></div>
@@ -99,14 +126,8 @@ export default function PickTheme({ file, entry, pages, template, onTemplate, on
           <legend>Theme</legend>
           <div className="themes-grid">
             {Object.entries(THEMES).map(([key, t]) => (
-              <div key={key} className={`tcard${template === key ? " on" : ""}`}>
-                <label className="tcard-h">
-                  <input type="radio" name="template" value={key} checked={template === key} onChange={() => onTemplate(key)} />
-                  <span className="tx"><b>{t.name}</b><small>{t.about}</small></span>
-                  <span className="sel" aria-hidden="true">{template === key ? "Selected" : ""}</span>
-                </label>
-                <Preview template={key} src={previews.ready.includes(key) ? themePreviewUrl(previews.id, key) : null} error={previews.error} onPick={() => onTemplate(key)} />
-              </div>
+              <ThemeCard key={key} id={key} theme={t} selected={template === key} onSelect={() => onTemplate(key)}
+                src={previews.ready.includes(key) ? themePreviewUrl(previews.id, key) : null} error={previews.error} />
             ))}
           </div>
         </fieldset>

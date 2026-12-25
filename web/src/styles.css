@@ -219,7 +219,6 @@ img{max-width:100%}
 .pv iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;pointer-events:none}
 .pv-wait{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;padding:20px;background:#FDFDFD;color:#3C3C3C;font-size:12px}
 .pv-wait i{display:block;border-radius:10px;background:#E9E7E1}
-.pv-btn{position:absolute;right:10px;bottom:10px;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid #CFCAC0;background:#fff;color:#1F1E1D;font:500 12px Inter,system-ui,sans-serif}
 .pick-note{margin:0;font-size:12px;line-height:1.5;color:var(--muted)}
 .pick-foot{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between}
 
