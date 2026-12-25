@@ -1,5 +1,5 @@
-// Make a finished job's React site again: the other theme, or Retry after a failed step. Uses the pages the job
-// already fixed: no fix agents. Usage: node rebuild.mjs <jobDir> <minimal|sidebar>. A working site is never
+// Make a finished job's React site again: another theme, or Retry after a failed step. Uses the pages the job
+// already fixed: no fix agents. Usage: node rebuild.mjs <jobDir> <minimal|sidebar|pill>. A working site is never
 // replaced by a failed one.
 import fs from "node:fs";
 import path from "node:path";

@@ -204,7 +204,7 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
   return (
     <section className="card sec" aria-labelledby="rc-h">
       <h2 className="h" id="rc-h">React site checks</h2>
-      {react.checks?.build !== "pass" && <ReactFailed react={react} onRetry={onRebuild} retrying={rebuilding} error={rebuildError} />}
+      {react.checks?.build !== "pass" && <ReactFailed react={react} onRetry={() => onRebuild()} retrying={rebuilding} error={rebuildError} />}
       <div className="checks">
         {boxes.map(([name, value, detail]) => {
           const [text, cls] = CHECK_TAG[value] || ["Not run", "tag-muted"];
@@ -224,7 +224,9 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
       </p>
       <a className="tpl-link" href={downloadUrl(id, "report")} download>Full lists in the report</a>
       <div className="rebuild">
-        <button type="button" className="btn" onClick={onRebuild} disabled={rebuilding} aria-busy={rebuilding}>{rebuilding ? "Rebuilding…" : "Rebuild with the other theme"}</button>
+        {Object.keys(THEMES).filter((t) => t !== react.template).map((t) => (
+          <button key={t} type="button" className="btn" onClick={() => onRebuild(t)} disabled={rebuilding} aria-busy={rebuilding}>{rebuilding ? "Rebuilding…" : `Rebuild with ${THEMES[t].name}`}</button>
+        ))}
         <span className="frame-note">Uses the already fixed pages. Takes about a minute.</span>
       </div>
       {rebuilding && <p className="sr" role="status">Rebuilding the React site</p>}
@@ -264,12 +266,11 @@ function Done({ id, job, problem, onJob }) {
   const built = react?.checks?.build === "pass";
   const fromOriginal = built ? "The React site was built from your original pages." : "No React site was built for this job.";
 
-  async function rebuild() {
+  async function rebuild(theme) {
     setRebuilding(true);
     setRebuildError("");
     try {
-      const next = react.template === "sidebar" ? "minimal" : "sidebar";
-      onJob(await rebuildJob(id, reactFailed ? react.template : next)); // Retry keeps the theme
+      onJob(await rebuildJob(id, theme || react.template)); // Retry passes no theme: it keeps the same one
       setBroken({});
       setTab("react");
     } catch (e) {
@@ -361,7 +362,7 @@ function Done({ id, job, problem, onJob }) {
             <div className="frame-view" id="pv-panel" role="tabpanel" aria-labelledby={`tab-${cur}`} tabIndex={0}>
               {cur === "before" && <img src={previewUrl(id, "before.png")} alt="Screenshot of the original page before any fix" onError={() => setBroken((b) => ({ ...b, "before.png": true }))} />}
               {cur === "after" && <img src={previewUrl(id, "after.png")} alt="Screenshot of the page after the accessibility fixes" onError={() => setBroken((b) => ({ ...b, "after.png": true }))} />}
-              {cur === "react" && reactFailed && <ReactFailed react={react} onRetry={rebuild} retrying={rebuilding} error={rebuildError} />}
+              {cur === "react" && reactFailed && <ReactFailed react={react} onRetry={() => rebuild()} retrying={rebuilding} error={rebuildError} />}
               {cur === "react" && !reactFailed && <img src={`${previewUrl(id, "react.png")}?v=${react.rebuiltAt || ""}`} alt="Screenshot of the React site built from your site" onError={() => setBroken((b) => ({ ...b, "react.png": true }))} />}
             </div>
           </div>

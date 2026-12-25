@@ -13,6 +13,11 @@ export const THEMES = {
     about: "A rounded menu floats on the left and stays in view while you scroll. Content sits in big rounded cards, the first one tinted with your brand colour.",
     points: ["Menu on the left, becomes a top bar on phones", "Big rounded cards and photos", "DM Sans font, bundled offline", ...SHARED],
   },
+  pill: {
+    name: "Pill", font: "DM Sans", subtitle: "Pill menu on top, big rounded cards",
+    about: "A floating pill menu sits above a wide page with a left-aligned heading, big rounded cards, photos with a soft shadow and a pill footer.",
+    points: ["Pill menu on top, with a Menu button on phones", "Rounded cards and photo cards", "DM Sans font, bundled offline", ...SHARED],
+  },
 };
 export const themeName = (t) => THEMES[t]?.name || t;
 

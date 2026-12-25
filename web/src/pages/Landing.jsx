@@ -103,7 +103,7 @@ export default function Landing() {
           <div className="feat">
             <div className="feat-t">
               <h2 className="h">Get a React site<br />with all your content</h2>
-              <p>The builder reads your fixed page and pours its words, links and images into a template you choose: Light minimal or Sidebar. Your brand colour is kept. Nothing is added that was not on your page.</p>
+              <p>The builder reads your fixed page and pours its words, links and images into a template you choose: Light minimal, Sidebar or Pill. Your brand colour is kept. Nothing is added that was not on your page.</p>
               <div><div className="li"><i />Your words in a template you choose</div><div className="li"><i />Content kept, checked 3 ways</div><div className="li"><i />Source and built site in one .zip</div></div>
               <Link to="/app" className="more">Build a site ›</Link>
             </div>

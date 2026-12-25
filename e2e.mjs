@@ -40,7 +40,7 @@ const JOB = !!job.workdir; // job mode: everything inside the workdir + status.j
 const LEGACY_THEME = argv.includes("--legacy-theme"); // the old WordPress theme steps (5-8) are kept in the repo but off by default
 const PRESET = argv.includes("--preset"); // default (no flag) = Agent 5 v2, adaptive
 const SKIP_FIX = argv.includes("--skip-fix");
-const TEMPLATE = argv.includes("--template=sidebar") ? "sidebar" : "minimal"; // React site template; anything else: minimal
+const TEMPLATE = ["sidebar", "pill"].find((t) => argv.includes(`--template=${t}`)) || "minimal"; // React site template; anything else: minimal
 const NO_PLAYGROUND = argv.includes("--no-playground") || (JOB && !argv.includes("--playground")); // web jobs do not wait for Playground
 const positional = argv.filter((a) => !a.startsWith("--"));
 let folder = positional[0] || "testing1/";

@@ -15,7 +15,7 @@ import { buildReportPdf, reportNumber } from "./report.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // JOBS_DIR: a separate jobs folder, so a second (test) server never touches the real one's jobs.
 const JOBS = process.env.JOBS_DIR ? path.resolve(process.env.JOBS_DIR) : path.join(ROOT, "jobs");
-const TEMPLATES = ["minimal", "sidebar"];
+const TEMPLATES = ["minimal", "sidebar", "pill"];
 const pickTemplate = (t) => (TEMPLATES.includes(t) ? t : "minimal"); // unknown or missing: minimal
 const PORT = Number(process.env.PORT) || 3001;
 const ORIGIN = "http://localhost:5173";
@@ -260,7 +260,7 @@ app.post("/api/jobs/:id/previews", (req, res) => { // retry
   res.status(202).json(previewStatus(req.params.id));
 });
 
-// /api/jobs/:id/preview/minimal/ and .../sidebar/ (before.png and friends fall through to the screenshot route)
+// /api/jobs/:id/preview/minimal/, .../sidebar/ and .../pill/ (before.png and friends fall through to the screenshot route)
 app.use("/api/jobs/:id/preview/:template", (req, res, next) => {
   const { id, template } = req.params;
   if (!TEMPLATES.includes(template)) return next();

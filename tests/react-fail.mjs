@@ -59,7 +59,7 @@ try {
 
   fs.rmSync(FLAG); // the cause is gone
   await card.getByRole('button', { name: 'Retry React site' }).click();
-  await card.getByRole('button', { name: 'Rebuild with the other theme' }).waitFor({ timeout: 300000 });
+  await card.getByRole('button', { name: 'Rebuild with Sidebar' }).waitFor({ timeout: 300000 });
   j = await job();
   ok('Retry makes the site', j.result.react.checks.build === 'pass' && !j.result.react.failReason && !!j.result.reactZip, JSON.stringify(j.result.react.checks));
   ok('the React warning is gone', !j.status.warnings.some((w) => w.startsWith('React site:')), j.status.warnings.join(' | '));

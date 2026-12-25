@@ -4,7 +4,8 @@ import { THEMES } from "../util.js";
 
 const WIDTH = 960; // the small previews show the desktop layout, scaled down
 const KEYS = Object.keys(THEMES);
-const other = (key) => KEYS.find((k) => k !== key);
+// the theme `step` places further on, wrapping around
+const turn = (key, step) => KEYS[(KEYS.indexOf(key) + step + KEYS.length) % KEYS.length];
 
 // Watches the server build the two previews. error is set when the build (or the server) failed; retry() builds again.
 function usePreviews(jobId) {
@@ -94,7 +95,7 @@ function FullPreview({ shown, chosen, src, previews, onSwitch, onChoose, onClose
   const dialog = useRef(null);
   const frame = useRef(null);
   const theme = THEMES[shown];
-  const alt = other(shown);
+  const [prev, next] = [turn(shown, -1), turn(shown, 1)];
   useEffect(() => { if (!dialog.current.open) dialog.current.showModal(); }, []);
   // Escape pressed while the focus is inside the preview frame
   useEffect(() => {
@@ -102,7 +103,6 @@ function FullPreview({ shown, chosen, src, previews, onSwitch, onChoose, onClose
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
   }, [onClose]);
-  const switchLabel = `Show the other theme: ${THEMES[alt].name}`;
   return (
     <dialog ref={dialog} className="fp" role="dialog" aria-modal="true" aria-label={`${theme.name} theme, full preview`} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <div className="fp-top">
@@ -116,8 +116,8 @@ function FullPreview({ shown, chosen, src, previews, onSwitch, onChoose, onClose
           {src(shown)
             ? <iframe key={shown} ref={frame} src={`${src(shown)}?full`} title={`${theme.name} theme, full preview. Scroll to see the whole site.`} sandbox="allow-scripts" />
             : <Status error={previews.error} onRetry={previews.retry} />}
-          <button type="button" className="fp-arrow prev" aria-label={switchLabel} onClick={() => onSwitch(alt)}><Chevron d="M10 3L5 8l5 5" /></button>
-          <button type="button" className="fp-arrow next" aria-label={switchLabel} onClick={() => onSwitch(alt)}><Chevron d="M6 3l5 5-5 5" /></button>
+          <button type="button" className="fp-arrow prev" aria-label={`Show the previous theme: ${THEMES[prev].name}`} onClick={() => onSwitch(prev)}><Chevron d="M10 3L5 8l5 5" /></button>
+          <button type="button" className="fp-arrow next" aria-label={`Show the next theme: ${THEMES[next].name}`} onClick={() => onSwitch(next)}><Chevron d="M6 3l5 5-5 5" /></button>
         </div>
         <div className="fp-side">
           <div><h2 className="h">{theme.name}</h2><div className="fp-sub">{theme.subtitle}</div></div>
@@ -125,8 +125,10 @@ function FullPreview({ shown, chosen, src, previews, onSwitch, onChoose, onClose
           <p className="fp-about">{theme.about}</p>
           <ul className="fp-points">{theme.points.map((p) => <li key={p}>{p}</li>)}</ul>
           <div className="fp-other">
-            Other theme
-            <Card label={`Open ${THEMES[alt].name} theme full preview`} src={src(alt)} error={previews.error} onOpen={() => onSwitch(alt)} />
+            Other themes
+            {[next, prev].map((alt) => (
+              <Card key={alt} label={`Open ${THEMES[alt].name} theme full preview`} src={src(alt)} error={previews.error} onOpen={() => onSwitch(alt)} />
+            ))}
           </div>
         </div>
       </div>
@@ -160,7 +162,7 @@ export default function PickTheme({ file, jobId, pages, template, onTemplate, on
       </ol>
       <div className="pick-head">
         <h1 className="h" ref={heading} tabIndex={-1}>Pick a theme for your new site</h1>
-        <p>Your words, links and images are kept. Nothing is added that was not on your page. Open a preview to scroll the whole site, then choose. You can rebuild with the other theme later.</p>
+        <p>Your words, links and images are kept. Nothing is added that was not on your page. Open a preview to scroll the whole site, then choose. You can rebuild with another theme later.</p>
       </div>
       <div className="pick-body">
         <div className="filerow"><span>File</span><strong>{file.name}{pages > 0 && ` · ${pages} page${pages === 1 ? "" : "s"} found`}</strong></div>
