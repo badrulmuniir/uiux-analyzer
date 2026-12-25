@@ -14,8 +14,6 @@ import { buildReportPdf, reportNumber } from "./report.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // JOBS_DIR: a separate jobs folder, so a second (test) server never touches the real one's jobs.
 const JOBS = process.env.JOBS_DIR ? path.resolve(process.env.JOBS_DIR) : path.join(ROOT, "jobs");
-const PREVIEW_DIR = path.join(JOBS, "_previews");
-const PREVIEW_AGE_MS = 60 * 60 * 1000;
 const TEMPLATES = ["minimal", "sidebar"];
 const pickTemplate = (t) => (TEMPLATES.includes(t) ? t : "minimal"); // unknown or missing: minimal
 const PORT = Number(process.env.PORT) || 3001;
@@ -186,91 +184,115 @@ app.use((req, res, next) => {
   next();
 });
 
+// Validate the zip, write the job folder, return its id. Nothing is left behind on failure.
+function createUpload(req, state = {}) {
+  if (!req.file) throw new HttpError(400, 'No file uploaded: send a .zip in the multipart field "file"');
+  const id = newId();
+  const dir = path.join(JOBS, id);
+  try {
+    const files = planExtraction(req.file.buffer, path.join(dir, "upload"));
+    const entry = pickEntry(files, req.body?.entry);
+    for (const f of files) {
+      fs.mkdirSync(path.dirname(f.target), { recursive: true });
+      fs.writeFileSync(f.target, f.entry.getData());
+    }
+    writeJson(path.join(dir, "meta.json"), { originalName: req.file.originalname, createdAt: new Date().toISOString(), entry, template: pickTemplate(req.body?.template) });
+    writeJson(path.join(dir, "status.json"), { ...baseStatus(), ...state });
+    return { id, entry };
+  } catch (e) {
+    fs.rmSync(dir, { recursive: true, force: true });
+    throw e;
+  }
+}
+
 app.post("/api/jobs", (req, res, next) => {
   upload.single("file")(req, res, (err) => {
     if (err) return next(err);
-    let dir;
     try {
-      if (!req.file) throw new HttpError(400, 'No file uploaded: send a .zip in the multipart field "file"');
-      const id = newId();
-      dir = path.join(JOBS, id);
-      const base = path.join(dir, "upload");
-      const files = planExtraction(req.file.buffer, base);
-      const entry = pickEntry(files, req.body?.entry);
-      for (const f of files) {
-        fs.mkdirSync(path.dirname(f.target), { recursive: true });
-        fs.writeFileSync(f.target, f.entry.getData());
-      }
-      writeJson(path.join(dir, "meta.json"), { originalName: req.file.originalname, createdAt: new Date().toISOString(), entry, template: pickTemplate(req.body?.template) });
-      writeJson(path.join(dir, "status.json"), baseStatus());
+      const { id } = createUpload(req);
       enqueue(id);
       res.status(201).json({ id });
-    } catch (e) {
-      if (dir) fs.rmSync(dir, { recursive: true, force: true });
-      next(e);
-    }
+    } catch (e) { next(e); }
   });
 });
 
-// ---- theme previews (Pick theme step): the uploaded page built with each template, before any job exists -----
-let previewChild = null;
-const removeOldPreviews = (maxAge) => {
-  if (!fs.existsSync(PREVIEW_DIR)) return;
-  for (const d of fs.readdirSync(PREVIEW_DIR)) {
-    const p = path.join(PREVIEW_DIR, d);
-    try { if (Date.now() - fs.statSync(p).mtimeMs >= maxAge) fs.rmSync(p, { recursive: true, force: true }); } catch { /* in use: next time */ }
-  }
+// ---- theme previews (Pick theme step): the uploaded page built with each template, cached in jobs/<id>/preview/ ----
+// One build at a time. Served sandboxed: it renders HTML from the upload, so it may run and load only its own files.
+let previewRun = null; // { id, child }
+const previewStatusFile = (id) => path.join(jobDir(id), "preview", "status.json");
+const previewStatus = (id) => {
+  const st = readJson(previewStatusFile(id)) || { state: "building", ready: [] };
+  if (st.state === "building" && previewRun?.id !== id) return { state: "error", ready: st.ready, error: "The preview build was interrupted" };
+  return st;
 };
-const previewDir = (id) => {
-  if (!ID_RE.test(id)) throw new HttpError(404, "Preview not found");
-  return path.join(PREVIEW_DIR, id);
-};
+function buildPreviews(id, entry) {
+  if (previewRun?.id === id) return;
+  previewRun?.child.kill(); // only the newest preview is wanted
+  const file = previewStatusFile(id);
+  writeJson((fs.mkdirSync(path.dirname(file), { recursive: true }), file), { state: "building", ready: [] });
+  const child = spawn(process.execPath, ["lib/agent5/preview-build.mjs", jobDir(id), entry], { cwd: ROOT, stdio: "ignore", windowsHide: true });
+  const run = (previewRun = { id, child });
+  const end = (code) => {
+    if (previewRun === run) previewRun = null;
+    if (code !== 0 && fs.existsSync(file) && readJson(file)?.state === "building") writeJson(file, { state: "error", ready: [], error: "The preview could not be built" });
+  };
+  child.on("error", () => end(1));
+  child.on("close", end);
+}
 
-app.post("/api/previews", (req, res, next) => {
+// Upload without analysing: a "draft" job that only has previews. POST /api/jobs/:id/start runs it.
+app.post("/api/drafts", (req, res, next) => {
   upload.single("file")(req, res, (err) => {
     if (err) return next(err);
-    let dir;
     try {
-      if (!req.file) throw new HttpError(400, 'No file uploaded: send a .zip in the multipart field "file"');
-      removeOldPreviews(PREVIEW_AGE_MS);
-      const id = newId();
-      dir = previewDir(id);
-      const files = planExtraction(req.file.buffer, path.join(dir, "upload"));
-      const entry = pickEntry(files, req.body?.entry);
-      for (const f of files) {
-        fs.mkdirSync(path.dirname(f.target), { recursive: true });
-        fs.writeFileSync(f.target, f.entry.getData());
-      }
-      previewChild?.kill(); // only the newest preview is wanted
-      const child = spawn(process.execPath, ["lib/agent5/preview-build.mjs", dir, entry], { cwd: ROOT, stdio: "ignore", windowsHide: true });
-      previewChild = child;
-      const failed = () => { if (readJson(path.join(dir, "status.json"))?.state !== "done" && fs.existsSync(dir)) writeJson(path.join(dir, "status.json"), { state: "error", ready: [], error: "The preview could not be built" }); };
-      child.on("error", failed);
-      child.on("close", (code) => { if (code !== 0) failed(); if (previewChild === child) previewChild = null; });
+      const { id, entry } = createUpload(req, { state: "draft", stepName: "pick theme" });
+      buildPreviews(id, entry);
       res.status(201).json({ id });
-    } catch (e) {
-      if (dir) fs.rmSync(dir, { recursive: true, force: true });
-      next(e);
-    }
+    } catch (e) { next(e); }
   });
 });
 
-app.get("/api/previews/:id", (req, res) => {
-  const dir = previewDir(req.params.id);
-  if (!fs.existsSync(dir)) throw new HttpError(404, "Preview not found");
-  res.json(readJson(path.join(dir, "status.json")) || { state: "building", ready: [] });
+app.get("/api/jobs/:id/previews", (req, res) => { readJob(req.params.id); res.json(previewStatus(req.params.id)); });
+app.post("/api/jobs/:id/previews", (req, res) => { // retry
+  const { meta } = readJob(req.params.id);
+  buildPreviews(req.params.id, meta.entry);
+  res.status(202).json(previewStatus(req.params.id));
 });
 
-// The preview renders HTML from the upload, so it is sandboxed (opaque origin) and may load only its own files.
-app.use("/api/previews/:id/:template", (req, res, next) => {
+// /api/jobs/:id/preview/minimal/ and .../sidebar/ (before.png and friends fall through to the screenshot route)
+app.use("/api/jobs/:id/preview/:template", (req, res, next) => {
   const { id, template } = req.params;
-  if (!TEMPLATES.includes(template)) return next(new HttpError(404, "Preview not found"));
+  if (!TEMPLATES.includes(template)) return next();
+  readJob(id);
   res.set({
     "Content-Security-Policy": "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; form-action 'none'",
     "Access-Control-Allow-Origin": "*", // a sandboxed page loads its own scripts and fonts as a cross-origin request
     "X-Content-Type-Options": "nosniff",
   });
-  express.static(path.join(previewDir(id), template, "dist"))(req, res, next);
+  express.static(path.join(jobDir(id), "preview", template))(req, res, () => {
+    const failed = previewStatus(id).state === "error";
+    res.status(failed ? 500 : 503).type("html").send(`<!doctype html><html lang="en"><title>Preview</title><p>${failed ? "The preview could not be built." : "The preview is still being built."}</p>`);
+  });
+});
+
+app.post("/api/jobs/:id/start", express.json(), (req, res) => {
+  const { id } = req.params;
+  const { meta, status } = readJob(id);
+  if (status?.state !== "draft") throw new HttpError(409, "This job has already been started");
+  writeJson(path.join(jobDir(id), "meta.json"), { ...meta, createdAt: new Date().toISOString(), template: pickTemplate(req.body?.template) });
+  writeJson(path.join(jobDir(id), "status.json"), baseStatus());
+  enqueue(id);
+  res.json({ id });
+});
+
+// Only a draft (never analysed) can be deleted one at a time; used when another file is chosen.
+app.delete("/api/jobs/:id", (req, res) => {
+  requireLocal(req);
+  const { status } = readJob(req.params.id);
+  if (status?.state !== "draft") throw new HttpError(409, "Only an upload that has not been analysed can be deleted");
+  if (previewRun?.id === req.params.id) previewRun.child.kill();
+  fs.rmSync(jobDir(req.params.id), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  res.json({ deleted: 1 });
 });
 
 // ---- rebuild a finished job with the other template -----------------------------------------------------------
@@ -303,6 +325,7 @@ app.get("/api/jobs", (req, res) => {
     const meta = readJson(path.join(JOBS, d.name, "meta.json"));
     if (!meta) continue; // not a server job (e.g. a manual test run)
     const st = readJson(path.join(JOBS, d.name, "status.json"));
+    if (st?.state === "draft") continue; // uploaded, theme not chosen yet: not a job to list
     out.push({ id: d.name, name: meta.originalName, state: st?.state ?? "error", scoreBefore: st?.scoreBefore ?? null, scoreAfter: st?.scoreAfter ?? null, createdAt: meta.createdAt });
   }
   out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
@@ -323,9 +346,13 @@ app.get("/api/settings", (req, res) => {
 // Delete every finished job. Localhost only (loopback peer and, when the browser sends one, the app's own origin).
 // A queued or running job is never deleted.
 const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);
-app.delete("/api/jobs", (req, res) => {
+function requireLocal(req) {
   const origin = req.headers.origin;
   if (!LOOPBACK.has(req.socket.remoteAddress) || (origin && origin !== ORIGIN)) throw new HttpError(403, "Deleting jobs is only allowed from localhost");
+}
+app.delete("/api/jobs", (req, res) => {
+  requireLocal(req);
+  previewRun?.child.kill();
   let deleted = 0, kept = 0;
   for (const d of fs.readdirSync(JOBS, { withFileTypes: true })) {
     if (!d.isDirectory() || !ID_RE.test(d.name)) continue;
@@ -336,8 +363,6 @@ app.delete("/api/jobs", (req, res) => {
     fs.rmSync(dir, { recursive: true, force: true });
     deleted++;
   }
-  previewChild?.kill();
-  removeOldPreviews(0);
   console.log(`delete all jobs: removed ${deleted}, kept ${kept} active`);
   res.json({ deleted, kept });
 });
@@ -426,7 +451,7 @@ function cleanup() {
 }
 recoverJobs();
 cleanup();
-removeOldPreviews(PREVIEW_AGE_MS);
+fs.rmSync(path.join(JOBS, "_previews"), { recursive: true, force: true }); // left by an earlier version
 setInterval(cleanup, 60 * 60 * 1000).unref();
 
 if (fixEnabled() && !keyConfigured()) {
