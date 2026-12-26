@@ -240,6 +240,30 @@ const phone = ([name, P]) => {
   return out;
 };
 
+// Decisions 29 and 30 (Sidebar), measured on the built page
+const panel = () => {
+  const sb = document.querySelector('.sb'), logo = sb.querySelector('.logo'), nav = sb.querySelector('nav'), address = sb.querySelector('address');
+  const box = (e) => e.getBoundingClientRect();
+  return { gap: logo && nav ? Math.round(box(nav).top - box(logo).bottom) : null, address: address ? Math.round(box(sb).bottom - box(address).bottom) : null };
+};
+const photoRows = () => [...document.querySelectorAll('.gr')].map((grid) => {
+  const rows = new Map();
+  for (const a of grid.querySelectorAll(':scope > article')) {
+    const top = Math.round(a.getBoundingClientRect().top);
+    rows.set(top, [...(rows.get(top) || []), Math.round(a.querySelector('.shot').getBoundingClientRect().height)]);
+  }
+  return [...rows.values()];
+});
+// no item alone in a row (unless the whole grid is one column, or has one item), one photo height in each row
+const rowFaults = (grid) => {
+  const n = grid.flat().length;
+  const oneColumn = grid.every((r) => r.length === 1);
+  return [
+    ...(!oneColumn && n > 1 && grid.some((r) => r.length === 1) ? ['an item is alone in a row'] : []),
+    ...(grid.some((r) => Math.max(...r) - Math.min(...r) > 1) ? [`heights differ: ${grid.map((r) => r.join('/')).join(' ')}`] : []),
+  ];
+};
+
 const browser = await chromium.launch();
 const summary = [];
 for (const TEMPLATE of templates) for (const site of sites) {
@@ -368,6 +392,26 @@ for (const TEMPLATE of templates) for (const site of sites) {
       await page.waitForTimeout(300);
       const nav = await page.$$eval(`${P.bar} nav a:not([aria-current])`, (as) => as.map((a) => [a.textContent, a.getAttribute('href'), getComputedStyle(a).color, getComputedStyle(a).opacity]));
       ok(`greenleaf${P.tag}: "Menu" and "Our Story" are links again, styled alike`, nav.map((x) => x.slice(0, 2).join('=')).join() === 'Menu=menu/index.html,Our Story=about/index.html' && new Set(nav.map((x) => `${x[2]} ${x[3]}`)).size === 1 && nav[0][3] === '1', JSON.stringify(nav));
+    }
+
+    // 29 and 30: the panel, and the rows of photo items
+    if (TEMPLATE === 'sidebar') {
+      for (const width of [820, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.waitForTimeout(250);
+        const p = await page.evaluate(panel);
+        ok(`${label} ${width}px: the menu starts a fixed gap under the name`, p.gap === null || p.gap === 24, `${p.gap}px`);
+        ok(`${label} ${width}px: the address stands at the bottom of the panel`, p.address === null || p.address === 26, `${p.address}px`);
+      }
+      for (const width of [360, 820, 1000, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.waitForTimeout(250);
+        const grids = await page.evaluate(photoRows);
+        const faults = grids.flatMap(rowFaults);
+        const threes = grids.filter((g) => g.flat().length === 3).map((g) => g.map((r) => r.length).join());
+        const room = width >= 1000;
+        ok(`${label} ${width}px: photo items are never alone and share a height in their row`, faults.length === 0 && threes.every((t) => t === (room ? '3' : '1,1,1')), faults.join('; ') || threes.join(' '));
+      }
     }
 
     // 1: without an h1 the first section is the hero, with its own title, at its own level, and the first photo
@@ -559,6 +603,38 @@ if (!only.length || only.includes('rules')) for (const TEMPLATE of templates) {
     await page.close();
     await server.close();
     ok(`demo${P.tag}: the icon-only send button is listed as "Submit button has no name", the form is kept`, demoOut.dropped.filter((d) => d.what === 'Submit button has no name').length === 1 && form.fields === 4 && form.buttons === 0, JSON.stringify(form));
+  }
+
+  // 30: every number of photo items (the sites have only 3 and 4)
+  if (TEMPLATE === 'sidebar') {
+    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+      const dir = path.join(tmp, `photos-${n}`);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.copyFileSync('tests/fixtures/v3/bakery/cake.png', path.join(dir, 'p.png'));
+      const item = (i) => `<div class="card"><img src="p.png" alt="Photo ${i}"><h3>Item ${i}</h3><p>Words about item ${i}.</p></div>`;
+      const made = extract(`photos-${n}`, '<title>P</title>', `<main><section><h1>Shop</h1><p>Words.</p></section><section><h2>Things</h2><div class="cards">${Array.from({ length: n }, (_, i) => item(i + 1)).join('')}</div></section><section><h2>Also</h2><p>Text.</p></section></main>`);
+      if (n === 1) continue; // one card is not a group of items
+      const site = path.join(dir, 'site');
+      prepareSite(site, path.join(dir, 'out'), made.content);
+      let built;
+      try { built = buildSite(site); } finally { unlinkModules(site); }
+      const faults = [];
+      if (built.ok) {
+        const server = await serveDir(path.join(site, 'dist'));
+        const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+        await page.goto(`${server.url}/`, { waitUntil: 'load' });
+        for (const width of [1280, 360]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.waitForTimeout(200);
+          const grids = await page.evaluate(photoRows);
+          if (grids.flat(2).length !== n) faults.push(`${width}px: ${grids.flat(2).length} photos in the grid`);
+          faults.push(...grids.flatMap(rowFaults).map((f) => `${width}px: ${f}`));
+        }
+        await page.close();
+        await server.close();
+      }
+      ok(`${n} photo items: no item alone, one height in each row`, built.ok && faults.length === 0, built.ok ? faults.join('; ') : built.log);
+    }
   }
 
   // a name too long for three lines on a phone (none of the sites has one), on a page without a footer

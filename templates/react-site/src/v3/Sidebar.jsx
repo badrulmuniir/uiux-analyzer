@@ -23,6 +23,18 @@ function shape(s) {
   return { kind: 'text', tone: 'white' };
 }
 
+// Photo items stand in rows that are never left with one: threes, with two at the end where three would leave one over.
+function rows(n) {
+  const out = [];
+  let left = n;
+  while (left > 4) { out.push(3); left -= 3; }
+  if (left === 4) out.push(2, 2);
+  else if (left) out.push(left);
+  return out;
+}
+// the width of each item, in twelfths: two side by side are one wide and one narrow, the other way round in the next row
+const spans = (n) => rows(n).flatMap((size, row) => (size === 2 ? (row % 2 ? [5, 7] : [7, 5]) : Array(size).fill(12 / size)).map((span) => ({ size, span })));
+
 function Section({ s, kind, tone }) {
   const title = s.title ? <Heading n={s.level} html={s.title} className="st" /> : null;
   const label = plain(s.title) || undefined;
@@ -42,6 +54,7 @@ function Section({ s, kind, tone }) {
   if (kind === 'photos') {
     const at = s.blocks.findIndex((b) => b.t === 'cards');
     const [head, tail] = [s.blocks.slice(0, at), s.blocks.slice(at + 1)];
+    const place = spans(s.blocks[at].items.length);
     return box('gr', <>
       {title}
       {head.length > 0 && <div className="pg all"><Blocks blocks={head} label={label} /></div>}
@@ -49,7 +62,7 @@ function Section({ s, kind, tone }) {
         const photo = it.blocks.find(isPhoto);
         const Tag = itemTag(it);
         return (
-          <article key={i} className={`g${i % 4}`}>
+          <article key={i} className={`of${place[i].size}`} style={{ gridColumn: `span ${place[i].span}` }}>
             <Shot im={photo} />
             {it.title && <Tag className="ih" style={{ '--q': plain(it.title).length > 30 ? 0.72 : 1 }}><Rich html={it.title} /></Tag>}
             <div className="stack"><Blocks blocks={it.blocks.filter((b) => b !== photo)} label={label} /></div>

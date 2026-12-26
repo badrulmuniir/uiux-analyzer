@@ -135,6 +135,8 @@ Sidebar and buttons, 2026-12-27:
 26. **Sidebar hero.** The title comes first (decision 11), so the photo stands under it, not above it as in the reference.
 27. **Sidebar height.** No Sidebar section is stretched to the screen. The panel scrolls by itself when the menu is taller than the screen.
 28. **Sidebar, narrow right side.** When the space beside the panel is under 760px, the two-column sections and the photo grid stack in one column.
+29. **Sidebar panel.** The menu starts under the site name with a fixed gap. The address stands at the bottom of the panel. Without an address the menu does not move.
+30. **Sidebar photo items.** Rows of two or three, never one item left alone: 3 items are 3 columns when there is room, else 1 column. All photos of a row have the same height. This replaces the reference's staggered heights.
 
 ## Phases
 - 1: remove the old colour picker and shine; add `template`, `colours`, `font`, the colour sets and the font sets.
