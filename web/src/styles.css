@@ -359,7 +359,7 @@ img{max-width:100%}
 .cols-legend{display:flex;font-size:11px;color:var(--muted);margin-top:4px;white-space:nowrap}
 .chipb{min-height:44px;display:inline-flex;align-items:center;gap:8px;padding:0 16px;border-radius:99px;border:1px solid var(--line2);background:var(--panel2);color:var(--text);font:600 12px Inter,sans-serif}
 .cols-mode .chipb[aria-pressed="true"]{background:var(--text);color:var(--bg)}
-.chipb.set[aria-pressed="true"],.chipb.tab[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 0 1px var(--text)}
+.chipb.preset[aria-pressed="true"],.chipb.tab[aria-pressed="true"]{border-color:var(--text);box-shadow:0 0 0 1px var(--text)}
 .chipb.tab{padding-left:10px}
 .chipb.tab i{width:22px;height:22px;border-radius:50%;border:1px solid var(--line3);flex:none}
 .dots{display:inline-flex}

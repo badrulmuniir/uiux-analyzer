@@ -43,7 +43,7 @@ export default function Colours({ value, onChange }) {
             <div id="set-l" className="cols-label">Start from a set</div>
             <div className="cols-row" role="group" aria-labelledby="set-l">
               {PRESETS.map((p) => (
-                <button key={p.name} type="button" className="chipb set" aria-pressed={same(p.colors)} onClick={() => set({ colors: p.colors })}>
+                <button key={p.name} type="button" className="chipb preset" aria-pressed={same(p.colors)} onClick={() => set({ colors: p.colors })}>
                   <span aria-hidden="true" className="dots">{KEYS.map((k) => <i key={k} style={{ background: p.colors[k] }} />)}</span>{p.name}
                 </button>
               ))}
