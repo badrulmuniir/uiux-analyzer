@@ -26,18 +26,17 @@ function withHero(sections) {
   }
   return [{ ...first, type: 'hero' }, ...rest];
 }
-// Standalone links of the hero all look alike: the one button style, side by side. One whose page is not in the upload
-// looks the same and is plain text.
-const isLink = (b) => b.t === 'link' || (b.t === 'p' && b.dead);
+// Standalone links of the hero all look alike: the one button style, side by side.
+const isLink = (b) => b.t === 'link';
 // a paragraph that holds one link and nothing else is a standalone link too (read here, made again by Rich)
 function alone(b) {
-  if (b.t !== 'p' || b.dead || b.address) return b;
+  if (b.t !== 'p' || b.address) return b;
   const nodes = new DOMParser().parseFromString(b.html, 'text/html').body.childNodes;
   return nodes.length === 1 && nodes[0].nodeName === 'A' ? { t: 'link', html: nodes[0].innerHTML, href: nodes[0].getAttribute('href') } : b;
 }
 const unwrap = (b) => (b.t === 'items' && b.items.every((it) => it.blocks.every(isLink)) ? b.items.flatMap((it) => it.blocks) : [b]);
 function action(b, key) {
-  const href = b.t === 'link' ? safeUrl(b.href) : undefined;
+  const href = safeUrl(b.href);
   return href === undefined ? <span key={key} className="bt"><Rich html={b.html} /></span> : <a key={key} className="bt" href={href}><Rich html={b.html} /></a>;
 }
 function heroBlocks(blocks, label) {

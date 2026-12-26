@@ -328,6 +328,17 @@ for (const site of sites) {
       if (site.name === 'greenleaf') ok(`greenleaf ${width}px: "See the menu" matches "Find us"`, ['See the menu', 'Find us'].every((t) => p.actions.includes(t)), p.actions.join(', '));
     }
 
+    // 24: every link to a page that is not in the upload is still a link
+    const lost = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'extraction.json'), 'utf8')).missingPages;
+    const hrefs = await page.$$eval('#root a[href]', (as) => as.map((a) => a.getAttribute('href')));
+    ok(`${site.name}: links to pages not in the upload are still links`, lost.every((m) => hrefs.includes(m.href)), lost.filter((m) => !hrefs.includes(m.href)).map((m) => m.href).join(' '));
+    if (site.name === 'greenleaf') {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      await page.waitForTimeout(300);
+      const nav = await page.$$eval('.fb nav a:not([aria-current])', (as) => as.map((a) => [a.textContent, a.getAttribute('href'), getComputedStyle(a).color, getComputedStyle(a).opacity]));
+      ok('greenleaf: "Menu" and "Our Story" are links again, styled alike', nav.map((x) => x.slice(0, 2).join('=')).join() === 'Menu=menu/index.html,Our Story=about/index.html' && new Set(nav.map((x) => `${x[2]} ${x[3]}`)).size === 1 && nav[0][3] === '1', JSON.stringify(nav));
+    }
+
     // 1: without an h1 the first section is the hero, with its own title, at its own level, and the first photo
     const content = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8'));
     if (!content.sections.some((s) => s.type === 'hero')) {
@@ -512,6 +523,52 @@ if (!only.length || only.includes('rules')) {
     await page.waitForTimeout(400);
     const wide = await read();
     ok('on a computer the name is whole again and no footer is added', wide.shown === long && !wide.label && wide.footer === '', JSON.stringify(wide));
+    await page.close();
+    await server.close();
+  }
+
+  // missing pages stay links in the hero, the menu, "More" and the footer; only links that go nowhere become text
+  const filler = Array.from({ length: 8 }, (_, i) => `<li><a href="#a">Section number ${i + 1}</a></li>`).join('');
+  const gone = extract('gone', '<title>G</title>', `<header><a class="logo" href="index.html">Shop</a><nav><ul><li><a href="menu/index.html">Menu</a></li><li><a href="#a">Here</a></li>${filler}<li><a href="#nowhere">Nowhere menu</a></li><li><a href="about/index.html">Our Story</a></li></ul></nav></header>
+    <main><section><h1>Shop</h1><p>Words.</p><a href="menu/index.html">See the menu</a> <div><a href="#a">Find us</a></div> <div><a href="">Empty hero</a></div></section><section><h2 id="a">A</h2><p>Text.</p></section></main>
+    <footer><div><a href="feed/index.html">RSS</a></div><div><a href="https://example.org/">Live</a></div><div><a href="#missing">Lost anchor</a></div><p><a href="brochure.pdf">Brochure</a></p></footer>`);
+  const names = (list) => list.map((d) => d.label).sort().join();
+  ok('missing pages and files are listed apart from links that go nowhere', names(gone.extraction.missingPages) === 'Brochure,Menu,Our Story,RSS,See the menu' && names(gone.extraction.deadLinks) === 'Empty hero,Lost anchor,Nowhere menu', `${names(gone.extraction.missingPages)} / ${names(gone.extraction.deadLinks)}`);
+  const report = buildHtml({ id: 'test', meta: {}, status: {}, result: { react: { missingPages: gone.extraction.missingPages, deadLinks: gone.extraction.deadLinks, checks: {} } }, jobDir: tmp }).html;
+  const part = (title) => report.slice(report.indexOf(title)).split('</ul>')[0];
+  ok('the report lists "Links to pages not in this upload"', ['menu/index.html', 'about/index.html', 'feed/index.html', 'brochure.pdf'].every((s) => part('Links to pages not in this upload').includes(s)));
+  ok('the report lists the links shown as plain text', ['#nowhere', '#missing', 'Empty hero'].every((s) => part('Links shown as plain text').includes(s)));
+  const goneSite = path.join(tmp, 'gone', 'site');
+  prepareSite(goneSite, path.join(tmp, 'gone', 'out'), gone.content);
+  let goneBuilt;
+  try { goneBuilt = buildSite(goneSite); } finally { unlinkModules(goneSite); }
+  ok('the page with missing links builds', goneBuilt.ok, goneBuilt.ok ? '' : goneBuilt.log);
+  if (goneBuilt.ok) {
+    const server = await serveDir(path.join(goneSite, 'dist'));
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${server.url}/`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(250);
+    await page.locator('[data-more]').click();
+    const seen = await page.evaluate(() => {
+      const look = (e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor, c.opacity, c.fontWeight, c.textDecorationLine].join('|'); };
+      const find = (where, text) => [...document.querySelectorAll(where)].find((e) => e.textContent === text);
+      const pair = (where, a, b) => { const x = find(where, a), y = find(where, b); return !!x && !!y && look(x) === look(y); };
+      const links = [...document.querySelectorAll('#root a')].map((a) => `${a.textContent}=${a.getAttribute('href')}`);
+      return {
+        links,
+        text: document.getElementById('root').textContent,
+        hero: pair('.p1 a.bt', 'See the menu', 'Find us'),
+        menu: pair('.fb nav > a.nl:not([aria-current])', 'Menu', 'Section number 1'),
+        more: [...document.querySelectorAll('#more-links a')].some((a) => a.textContent === 'Our Story') && pair('#more-links a:not([aria-current])', 'Our Story', 'Section number 8'),
+        footer: pair('footer a', 'RSS', 'Live'),
+      };
+    });
+    const want = ['See the menu=menu/index.html', 'Menu=menu/index.html', 'Our Story=about/index.html', 'RSS=feed/index.html', 'Brochure=brochure.pdf'];
+    ok('hero, menu, More and footer keep the original href', want.every((w) => seen.links.includes(w)), seen.links.join(' '));
+    ok('a missing page looks like the other links in its place (hero, menu, More, footer)', seen.hero && seen.menu && seen.more && seen.footer, JSON.stringify({ hero: seen.hero, menu: seen.menu, more: seen.more, footer: seen.footer }));
+    const dead = ['Nowhere menu', 'Empty hero', 'Lost anchor'];
+    ok('a link that goes nowhere is plain text', dead.every((t) => seen.text.includes(t) && !seen.links.some((l) => l.startsWith(`${t}=`))), seen.links.join(' '));
     await page.close();
     await server.close();
   }

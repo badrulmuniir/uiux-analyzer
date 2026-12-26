@@ -126,7 +126,8 @@ Polish, 2026-12-27:
 20. **Long name on a phone.** Never under 12px in the menu bar. When it needs more than three lines, the words that fit are shown with "…"; the whole name is in the footer.
 21. **Hero title on a phone.** Line height at least 1.05.
 22. **Buttons that say nothing.** A button outside any form that shows only a symbol, has no label and has no field beside it is left out and listed in the report.
-23. **Hero links.** Standalone links in the hero all use the one button style. One whose page is not in the upload looks the same and is plain text.
+23. **Hero links.** Standalone links in the hero all use the one button style. 
+24. **Links to missing pages.** A link to a page or file that is not in the upload stays a real link with its original href, styled like the other links in that place (hero, menu, More, footer). The report lists them as "Links to pages not in this upload". Only a link that goes nowhere at all (an empty href, `#`, a `#anchor` with no matching section, or a `javascript:` or similar address) becomes plain text, and is listed too.
 
 ## Phases
 - 1: remove the old colour picker and shine; add `template`, `colours`, `font`, the colour sets and the font sets.

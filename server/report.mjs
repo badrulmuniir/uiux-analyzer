@@ -146,7 +146,7 @@ export function buildHtml({ id, meta, status, result: r, jobDir }) {
 <p class="small" style="margin-top:4px">Template: ${val(re.template)}. The React site was built from ${r.fixedSiteIsOriginal ? "the original site" : "the fixed site"}.</p>
 ${list("Improvements", re.improvements || [])}
 ${list("Table warnings", re.tableWarnings || [])}
-${list("Page links skipped", re.pagesSkipped || [])}
+${re.missingPages ? list("Links to pages not in this upload", re.missingPages.map((m) => `${m.label || "(image)"} -> ${m.href} (${m.where}): ${m.reason}`)) : list("Page links skipped", re.pagesSkipped || [])}
 ${list("Scripts dropped", dropped.filter((d) => d.what === "script").map((d) => d.src || "inline"))}
 ${list("Videos, maps and frames dropped (they are not in the React site)", dropped.filter((d) => EMBED.includes(d.what)).map((d) => [d.what === "iframe" ? "frame" : d.what, d.title, d.src].filter(Boolean).join(": ")))}
 ${list("Other content dropped", dropped.filter((d) => d.what !== "script" && !EMBED.includes(d.what)).map((d) => [d.what, d.src || d.name || d.label || d.title || d.alt || d.tag].filter(Boolean).join(": ")))}
