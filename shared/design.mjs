@@ -19,10 +19,12 @@ export const COLOUR_SETS = {
 // templates change letter width.
 const face = (pkg, css, family) => ({ pkg: `@fontsource-variable/${pkg}`, css, family });
 const instrument = face('instrument-sans', 'index.css', 'Instrument Sans Variable');
+// hw weight, w width, n narrow width, ls letter spacing, z heading size: html[data-f] in reference styles.css
+const shape = (hw, w, n, ls, z) => ({ hw, w, n, ls, z });
 export const FONT_SETS = {
-  strong: { heading: face('archivo', 'wdth.css', 'Archivo Variable'), body: face('archivo', 'wdth.css', 'Archivo Variable') },
-  friendly: { heading: face('bricolage-grotesque', 'wdth.css', 'Bricolage Grotesque Variable'), body: instrument },
-  classic: { heading: face('roboto-serif', 'wdth.css', 'Roboto Serif Variable'), body: instrument },
+  strong: { ...shape(760, '118%', '62%', '-.035em', 1), heading: face('archivo', 'wdth.css', 'Archivo Variable'), body: face('archivo', 'wdth.css', 'Archivo Variable') },
+  friendly: { ...shape(750, '100%', '75%', '-.012em', 1), heading: face('bricolage-grotesque', 'wdth.css', 'Bricolage Grotesque Variable'), body: instrument },
+  classic: { ...shape(560, '92%', '60%', '-.022em', 0.92), heading: face('roboto-serif', 'wdth.css', 'Roboto Serif Variable'), body: instrument },
 };
 
 // ---- choices ----------------------------------------------------------------------------------------------------------
@@ -62,5 +64,5 @@ export function parseChoice(body = {}, saved = null) {
   return out;
 }
 
-// Phase 1 only: the new templates are not built yet, so each key is drawn by the old template it replaces.
-export const drawnBy = (template) => ({ floatbar: 'pill', sidebar: 'sidebar', bigname: 'minimal' })[savedChoice({ template }).template];
+// Until phase 2b: Sidebar and Big name are not built yet, so those keys are drawn by the old template they replace.
+export const drawnBy = (template) => ({ floatbar: 'floatbar', sidebar: 'sidebar', bigname: 'minimal' })[savedChoice({ template }).template];

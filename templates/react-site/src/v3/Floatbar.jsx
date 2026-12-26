@@ -1,0 +1,164 @@
+// Floatbar (design direction v3, styles.css #A): a small menu bar floats on top, full-screen sections below.
+// No motion here yet: sections do not stack and the current link is simply filled.
+import React, { useEffect } from 'react';
+import { Block, Blocks, Heading, Img, Linked, Table, columns, plain } from './Blocks.jsx';
+import Rich from './Rich.jsx';
+import Nav from './Nav.jsx';
+import Footer from './Footer.jsx';
+import { safeUrl } from './url.js';
+import { useHeader } from '../useHeader.js';
+
+// a photo the templates can give its own place: the file is there and it has no caption of its own
+const isPhoto = (b) => b?.t === 'img' && !b.missing && !b.caption && !!safeUrl(b.src, { image: true });
+const isText = (b) => b.t === 'p' || b.t === 'link';
+const Shot = ({ im }) => <figure className="shot"><Linked href={im.href}><Img im={im} /></Linked></figure>;
+
+// what a section mainly holds decides its layout; its other blocks still show, in source order
+function shape(s) {
+  if (s.type === 'hero') return { kind: 'hero', tone: 'primary' };
+  const cards = s.blocks.filter((b) => b.t === 'cards');
+  if (cards.length) {
+    const items = cards[0].items;
+    const photos = cards.length === 1 && items.length >= 2 && items.length <= 4 && items.every((it) => it.blocks.some(isPhoto));
+    return { kind: photos ? 'photos' : 'list', tone: 'secondary' };
+  }
+  const table = s.blocks.find((b) => b.t === 'table');
+  if (table) return columns(table) > 3 ? { kind: 'wide', tone: 'white' } : { kind: 'table', tone: 'third' };
+  if (s.blocks.some((b) => b.t === 'form')) return { kind: 'form', tone: 'secondary' };
+  return { kind: 'text', tone: 'white' };
+}
+// two sections side by side never share a background
+function shapes(sections) {
+  let before = null;
+  return sections.map((s) => {
+    const x = shape(s);
+    if (x.tone === before && x.tone !== 'primary') x.tone = before === 'secondary' ? 'white' : 'secondary';
+    before = x.tone;
+    return x;
+  });
+}
+
+function Section({ s, kind, tone, site }) {
+  const anchors = (s.anchors || []).map((id) => <span key={id} id={id} />);
+  const title = s.title ? <Heading n={s.level} html={s.title} className="st" /> : null;
+  const label = plain(s.title) || undefined;
+  const box = (cls, children) => <section className={`pn ${cls} t-${tone}`} id={s.id || undefined}>{anchors}{children}</section>;
+
+  if (kind === 'hero') {
+    const all = [...(s.lead || []), ...s.blocks];
+    const photo = all.find(isPhoto);
+    const others = all.filter((b) => b !== photo);
+    const cut = others.findIndex((b) => !isText(b));
+    const [text, rest] = cut < 0 ? [others, []] : [others.slice(0, cut), others.slice(cut)];
+    const button = s.cta && <Linked href={s.cta.href}><Rich html={s.cta.html} /></Linked>;
+    const words = <><Blocks blocks={text} />{s.cta && (safeUrl(s.cta.href) === undefined ? button : <a className="bt" href={safeUrl(s.cta.href)}><Rich html={s.cta.html} /></a>)}</>;
+    return box(photo ? 'p1' : 'p1 np', <>
+      {title}
+      {photo ? <div className="lo"><div>{words}</div><Shot im={photo} /></div> : <div className="nx">{words}</div>}
+      {rest.length > 0 && <div className="pg rest"><Blocks blocks={rest} label={label} /></div>}
+    </>);
+  }
+
+  if (kind === 'photos') {
+    const at = s.blocks.findIndex((b) => b.t === 'cards');
+    const [head, tail] = [s.blocks.slice(0, at), s.blocks.slice(at + 1)];
+    const items = s.blocks[at].items.map((it) => {
+      const photo = it.blocks.find(isPhoto);
+      const Tag = `h${Math.min(Math.max(it.level || 3, 1), 6)}`;
+      return { photo, words: <>{it.title && <Tag className="ih" style={{ '--q': plain(it.title).length > 30 ? 0.72 : 1 }}><Rich html={it.title} /></Tag>}<Blocks blocks={it.blocks.filter((b) => b !== photo)} /></> };
+    });
+    return box('p2', <>
+      {head.length > 0 ? <div className="sh">{title}<Blocks blocks={head} label={label} /></div> : title}
+      <div className="big"><Shot im={items[0].photo} /><div className="cap">{items[0].words}</div></div>
+      <div className="rows">
+        {items.slice(1).map((x, i) => <article key={i}><Shot im={x.photo} /><div>{x.words}</div></article>)}
+      </div>
+      {tail.length > 0 && <div className="pg rest"><Blocks blocks={tail} label={label} /></div>}
+    </>);
+  }
+
+  if (kind === 'list') {
+    return box('pl', <>
+      {title}
+      {s.blocks.map((b, i) => (b.t === 'cards' ? (
+        <div className="li" key={i}>
+          {b.items.map((it, j) => {
+            const Tag = `h${Math.min(Math.max(it.level || 3, 1), 6)}`;
+            const thumbs = it.blocks.filter((x) => x.t === 'img'); // only some items have photos: they stay small
+            return (
+              <article key={j}>
+                <div>{it.title && <Tag className="ih"><Rich html={it.title} /></Tag>}{thumbs.map((im, k) => <figure key={k} className="thumb"><Linked href={im.href}><Img im={im} /></Linked>{im.caption && <figcaption><Rich html={im.caption} /></figcaption>}</figure>)}</div>
+                <div className="stack"><Blocks blocks={it.blocks.filter((x) => x.t !== 'img')} label={label} /></div>
+              </article>
+            );
+          })}
+        </div>
+      ) : <div className="pg" key={i}><Block b={b} label={label} /></div>))}
+    </>);
+  }
+
+  if (kind === 'table' || kind === 'wide') {
+    const own = s.blocks.some((b) => b.address);
+    return box(kind === 'wide' ? 'pw' : 'p3', <>
+      {title}
+      <div className="stack">{s.blocks.map((b, i) => (b.t === 'table' ? <Table key={i} b={b} label={label} /> : <div className="pg" key={i}><Block b={b} /></div>))}</div>
+      {kind === 'table' && !own && site.address?.length > 0 && <address>{site.address.map((line, i) => <span key={i}>{line}<br /></span>)}</address>}
+    </>);
+  }
+
+  if (kind === 'form') {
+    const photo = s.blocks.find(isPhoto);
+    const rest = s.blocks.filter((b) => b !== photo);
+    return photo
+      ? box('p4', <><div className="fm">{title}<div className="stack"><Blocks blocks={rest} label={label} /></div></div><Shot im={photo} /></>)
+      : box(title ? 'p4 nf' : 'p4 nf one', <>{title}<div className="stack"><Blocks blocks={rest} label={label} /></div></>);
+  }
+
+  return box(title ? 'pt' : 'pt one', <>{title}<div className="pg"><Blocks blocks={s.blocks} label={label} /></div></>);
+}
+
+// the bar is too wide: it leaves the window, or the menu runs into the site name
+function tooWide(nav) {
+  const bar = nav.getBoundingClientRect();
+  const name = nav.parentElement.querySelector('.logo')?.getBoundingClientRect();
+  return nav.scrollWidth > nav.clientWidth + 1 || bar.right > document.documentElement.clientWidth - 7 || bar.left < 4 || (!!name && (name.left < 4 || name.right > bar.left + 1));
+}
+
+// Logo and site name. The link says what it said on the source page: where the logo has its own description that is
+// not the name, the name stands beside the link, not in it.
+function Logo({ brand, name }) {
+  const href = brand.href === null ? undefined : safeUrl(brand.href || 'index.html');
+  const img = brand.img;
+  const inside = !img || !img.alt || img.alt === name || brand.text === name;
+  const picture = img && (img.missing && inside && name ? <img className="gone" src={safeUrl(img.src, { image: true })} alt={img.alt || ''} /> : <Img im={img} />);
+  const words = name ? <span>{name}</span> : null;
+  const Link = href === undefined ? 'span' : 'a';
+  return inside
+    ? <div className="logo"><Link className="in" href={href}>{picture}{words}</Link></div>
+    : <div className="logo"><Link className="in" href={href}>{picture}</Link>{words}</div>;
+}
+
+export default function Floatbar({ content }) {
+  const { site = {}, header = { nav: [] }, sections = [] } = content;
+  const brand = header.brand || {};
+  const items = [...(header.nav || []), ...(header.actions || []).map((a) => ({ ...a, action: true }))];
+  const { active } = useHeader(header);
+  const list = shapes(sections);
+  useEffect(() => {
+    document.documentElement.lang = site.lang || 'en';
+    if (site.title) document.title = site.title;
+  }, [site.lang, site.title]);
+
+  const logo = <Logo brand={brand} name={site.name} />;
+  return (
+    <div className={site.name?.length > 20 ? 'fbt long' : 'fbt'}>
+      <a className="skip" href="#main">Skip to content</a>
+      <header className="fb">
+        {(site.name || brand.img) && logo}
+        {items.length > 0 && <Nav items={items} active={active} tooWide={tooWide} />}
+      </header>
+      <main id="main">{sections.map((s, i) => <Section key={i} s={s} {...list[i]} site={site} />)}</main>
+      <Footer content={content} edge={list.at(-1)?.tone === 'primary'} />
+    </div>
+  );
+}

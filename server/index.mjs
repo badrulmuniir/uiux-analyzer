@@ -111,6 +111,8 @@ function runJob(id) {
       const args = ["e2e.mjs", "--workdir", dir, "--input", path.join(dir, "upload", ...meta.entry.split("/"))];
       if (!fixEnabled()) args.push("--skip-fix");
       args.push(`--template=${drawnBy(meta.template)}`);
+      if (meta.colours) args.push(`--colours=${meta.colours}`);
+      if (meta.font) args.push(`--font=${meta.font}`);
       setStatus(id, { state: "running", step: 0, stepName: "starting" });
       const log = fs.createWriteStream(path.join(dir, "server.log"));
       const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
@@ -311,7 +313,7 @@ app.post("/api/jobs/:id/rebuild", express.json(), (req, res, next) => {
   const dir = jobDir(id);
   current = id; // holds the queue: one build at a time
   let tail = "";
-  const child = spawn(process.execPath, ["rebuild.mjs", dir, drawnBy(choice.template)], { cwd: ROOT, stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+  const child = spawn(process.execPath, ["rebuild.mjs", dir, drawnBy(choice.template), choice.colours, choice.font], { cwd: ROOT, stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
   child.stderr.on("data", (b) => { tail = (tail + b).slice(-600); });
   child.on("error", (e) => { tail = e.message; });
   child.on("close", (code) => {

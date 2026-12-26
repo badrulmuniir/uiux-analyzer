@@ -1,0 +1,131 @@
+// Every block the extractor can give, as plain readable content. The templates lay out some of them their own way;
+// what they do not lay out comes here, so nothing is left out.
+import React, { useId } from 'react';
+import Rich from './Rich.jsx';
+import { safeUrl } from './url.js';
+
+export const plain = (html) => String(html || '').replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, '').replace(/&[a-z#0-9]+;/gi, 'x').replace(/\s+/g, ' ').trim();
+const level = (n, fallback = 3) => `h${Math.min(Math.max(n || fallback, 1), 6)}`;
+// a long heading is set smaller: up to 30 letters full size, up to 55 at 72%, longer at 52%
+const scale = (html) => { const n = plain(html).length; return n <= 30 ? 1 : n <= 55 ? 0.72 : 0.52; };
+
+export function Heading({ n, html, id, className }) {
+  const Tag = level(n, 2);
+  return <Tag id={id} className={className} style={{ '--q': scale(html) }}><Rich html={html} /></Tag>;
+}
+
+// A picture whose file is not in the upload draws no box: screen readers keep its description, which is also
+// written out as text.
+export function Img({ im, className }) {
+  const src = safeUrl(im.src, { image: true });
+  if (im.missing || !src) {
+    return <>{<img className="gone" src={src} alt={im.alt || ''} />}{im.alt ? <span className="alt" aria-hidden="true">{im.alt}</span> : null}</>;
+  }
+  return <img className={className} src={src} alt={im.alt} width={im.width} height={im.height} loading={im.lazy ? 'lazy' : undefined} decoding="async" />;
+}
+
+export function Linked({ href, children }) {
+  const to = safeUrl(href);
+  return to === undefined ? children : <a href={to}>{children}</a>;
+}
+
+function Figure({ im }) {
+  // a missing picture without a caption has nothing to show: no figure around it
+  if (im.missing && !im.caption) return <Linked href={im.href}><Img im={im} /></Linked>;
+  return (
+    <figure>
+      <Linked href={im.href}><Img im={im} /></Linked>
+      {im.caption && <figcaption><Rich html={im.caption} /></figcaption>}
+    </figure>
+  );
+}
+
+const NUMBER = /^\s*(?:[$€£¥]|RM|MYR|USD)?\s*[-+]?\d[\d.,:]*\s*(?:%|[ap]\.?m\.?)?\s*$/i;
+export const columns = (b) => Math.max(0, ...b.rows.map((r) => r.reduce((n, c) => n + (c.colSpan || 1), 0)));
+
+export function Table({ b, label }) {
+  const id = useId();
+  const head = b.head || 0, end = b.rows.length - (b.foot || 0);
+  const wide = columns(b) > 3;
+  const body = b.rows.slice(head, end);
+  // a column of numbers is set to the right, its header with it
+  const spans = b.rows.some((r) => r.some((c) => (c.colSpan || 1) > 1 || (c.rowSpan || 1) > 1));
+  const numeric = spans ? [] : Array.from({ length: columns(b) }, (_, i) => body.length > 0 && body.every((r) => r[i] && !r[i].th && NUMBER.test(plain(r[i].html))));
+  const rows = (list, inHead) => list.map((r, i) => (
+    <tr key={i}>{r.map((c, j) => {
+      const Cell = c.th ? 'th' : 'td';
+      // scope as in the source; only a header without one gets the usual default
+      const scope = c.th ? c.scope || (inHead || r.every((x) => x.th) ? 'col' : 'row') : undefined;
+      const num = numeric[j] ? NUMBER.test(plain(c.html)) || inHead : !c.th && NUMBER.test(plain(c.html));
+      return <Cell key={j} scope={scope} colSpan={c.colSpan} rowSpan={c.rowSpan} className={num ? 'num' : undefined}><Rich html={c.html} /></Cell>;
+    })}</tr>
+  ));
+  const table = (
+    <table className={wide ? 'wd' : undefined}>
+      {b.caption && <caption id={id}><Rich html={b.caption} /></caption>}
+      {head > 0 && <thead>{rows(b.rows.slice(0, head), true)}</thead>}
+      <tbody>{rows(body, false)}</tbody>
+      {end < b.rows.length && <tfoot>{rows(b.rows.slice(end), false)}</tfoot>}
+    </table>
+  );
+  // more than 3 columns: its own box that scrolls sideways, reachable by keyboard and named
+  if (!wide) return table;
+  return <div className="tw" role="region" tabIndex={0} aria-labelledby={b.caption ? id : undefined} aria-label={b.caption ? undefined : label || 'Table'}>{table}</div>;
+}
+
+export function Form({ b }) {
+  const uid = useId(); // two forms must not share the generated ids
+  return (
+    <form method="post" onSubmit={(e) => e.preventDefault()} noValidate>
+      {b.fields.map((f, i) => {
+        const id = f.id || `${uid}-${i}`;
+        const tick = f.type === 'checkbox' || f.type === 'radio';
+        // No label in the source: show text the source already has (placeholder, first option). Nothing is invented.
+        const text = f.label || f.placeholder || (f.tag === 'select' && f.options?.[0]?.label) || '';
+        const common = { id, name: f.name || undefined, required: f.required, placeholder: f.label ? f.placeholder || undefined : undefined, autoComplete: f.autocomplete, className: tick ? 'tick' : undefined };
+        let field;
+        if (f.tag === 'textarea') field = <textarea {...common} rows={f.rows || 4} />;
+        else if (f.tag === 'select') field = <select {...common}>{(f.options || []).map((o, k) => <option key={k} value={o.value}>{o.label}</option>)}</select>;
+        else field = <input {...common} type={f.type || 'text'} defaultValue={f.value} defaultChecked={f.checked} />;
+        const label = text ? <label htmlFor={id}>{text}{f.required ? <span aria-hidden="true"> *</span> : null}</label> : null;
+        return tick ? <div key={i} className="tickrow">{field}{label}</div> : <div key={i} className="field">{label}{field}</div>;
+      })}
+      {b.submit && <button type="submit">{b.submit}</button>}
+    </form>
+  );
+}
+
+export function Block({ b, label }) {
+  switch (b.t) {
+    case 'p': return <p className={b.address ? 'addr' : undefined}><Rich html={b.html} /></p>;
+    case 'h': { const Tag = level(b.level); return <Tag id={b.id} className="sub"><Rich html={b.html} /></Tag>; }
+    case 'link': return <p><Linked href={b.href}><Rich html={b.html} /></Linked></p>;
+    case 'img': return <Figure im={b} />;
+    case 'list': {
+      const L = b.ordered ? 'ol' : 'ul';
+      return <L>{b.items.map((x, i) => <li key={i}><Rich html={x} /></li>)}</L>;
+    }
+    case 'cards': return (
+      <div className="stack">{b.items.map((it, i) => {
+        const Tag = level(it.level);
+        return <article key={i}>{it.title && <Tag className="sub"><Rich html={it.title} /></Tag>}<Blocks blocks={it.blocks} label={label} /></article>;
+      })}</div>
+    );
+    case 'items': return <ul className="items">{b.items.map((it, i) => <li key={i}><Blocks blocks={it.blocks} label={label} /></li>)}</ul>;
+    case 'gallery': return <div className="gal">{b.images.map((im, i) => <Figure key={i} im={im} />)}</div>;
+    case 'media': return (
+      <div className="media">
+        <div className={b.imageFirst ? undefined : 'last'}><Block b={b.image} /></div>
+        <div className="stack"><Blocks blocks={b.blocks} label={label} /></div>
+      </div>
+    );
+    case 'table': return <Table b={b} label={label} />;
+    case 'dl': return <dl>{b.items.map((x, i) => (x.tag === 'dt' ? <dt key={i}><Rich html={x.html} /></dt> : <dd key={i}><Rich html={x.html} /></dd>))}</dl>;
+    case 'form': return <Form b={b} />;
+    case 'quote': return <blockquote><Rich html={b.html} /></blockquote>;
+    case 'pre': return <pre><code>{b.text}</code></pre>;
+    default: return b.html ? <div className="stack"><Rich html={b.html} /></div> : b.text ? <p>{b.text}</p> : null;
+  }
+}
+
+export const Blocks = ({ blocks = [], label }) => blocks.map((b, i) => <Block key={i} b={b} label={label} />);

@@ -7,6 +7,7 @@ import { firstAccents } from './accents.js';
 import { TemplateContext } from './theme-context.js';
 import { Header, Footer } from './components/Chrome.jsx';
 import Section from './components/Section.jsx';
+import Floatbar from './v3/Floatbar.jsx';
 
 const TEMPLATES = { business, minimal, sidebar, pill };
 
@@ -37,6 +38,8 @@ export default function App({ content }) {
     window.addEventListener('beforeprint', revealAll);
     return () => { clearTimeout(timer); window.removeEventListener('beforeprint', revealAll); revealAll(); io.disconnect(); };
   }, [base]);
+
+  if (site.template === 'floatbar') return <Floatbar content={content} />;
 
   const skip = <a href="#main" className={T.skip}>Skip to content</a>;
   const body = (

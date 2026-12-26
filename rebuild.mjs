@@ -1,12 +1,12 @@
 // Make a finished job's React site again: another theme, or Retry after a failed step. Uses the pages the job
-// already fixed: no fix agents. Usage: node rebuild.mjs <jobDir> <minimal|sidebar|pill>. A working site is never
+// already fixed: no fix agents. Usage: node rebuild.mjs <jobDir> <minimal|sidebar|pill|floatbar> [colours] [font]. A working site is never
 // replaced by a failed one.
 import fs from "node:fs";
 import path from "node:path";
 import { reactStep } from "./lib/agent5/outcome.mjs";
 import { writeJsonAtomic, zipFolder } from "./jobkit.mjs";
 
-const [, , dirArg, template] = process.argv;
+const [, , dirArg, template, colours, font] = process.argv;
 const dir = path.resolve(dirArg);
 const read = (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8"));
 const meta = read("meta.json");
@@ -17,7 +17,7 @@ const original = result.fixedSiteIsOriginal ? path.join(dir, "upload", path.dirn
 const work = path.join(dir, "rebuild");
 fs.rmSync(work, { recursive: true, force: true });
 const react = await reactStep({
-  fixedDir: original, entry: path.basename(meta.entry), jobDir: work, template,
+  fixedDir: original, entry: path.basename(meta.entry), jobDir: work, template, look: { colours, font },
   skipAi: result.react?.failReason ? result.fixSkipped : !result.react?.aiUsed, previewPath: path.join(work, "react.png"),
 });
 if (react.failReason && !hadFailed) {

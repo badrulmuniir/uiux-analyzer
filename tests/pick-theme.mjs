@@ -58,7 +58,7 @@ try {
       const text = await p.locator('body').innerText();
       await sleep(1500);
       const media = await p.evaluate(async () => { await document.fonts.ready; return { images: document.images.length, broken: [...document.images].filter((i) => !i.complete || !i.naturalWidth).length, fonts: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family) }; });
-      ok(`${label}: ${t} preview pictures and font load`, media.images > 0 && media.broken === 0 && media.fonts.some((f) => f.includes(t === 'minimal' ? 'Inter' : 'DM Sans')), JSON.stringify(media));
+      ok(`${label}: ${t} preview pictures and font load`, media.images > 0 && media.broken === 0 && media.fonts.some((f) => f.includes(t === 'minimal' ? 'Inter' : t === 'pill' ? 'Archivo' : 'DM Sans')), JSON.stringify(media));
       await p.close();
       ok(`${label}: ${t} preview 200 with the site's words`, res.status === 200 && WORDS.every((w) => text.includes(w)), `status ${res.status}`);
     }
@@ -80,7 +80,7 @@ try {
   await page.getByRole('heading', { level: 1 }).focus();
   ok('cards hold only the preview', (await cards.allInnerTexts()).every((t) => !t.trim()) && (await page.locator('.gallery button').count()) === 3);
   const labels = await page.locator('.gopen').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label')));
-  ok('card labels, minimal chosen by default', labels[0] === 'Light minimal theme, chosen. Open full preview.' && labels[1] === 'Sidebar theme. Open full preview.' && labels[2] === 'Pill theme. Open full preview.', labels.join(' | '));
+  ok('card labels, minimal chosen by default', labels[0] === 'Light minimal theme, chosen. Open full preview.' && labels[1] === 'Sidebar theme. Open full preview.' && labels[2] === 'Floatbar theme. Open full preview.', labels.join(' | '));
   ok('one tick', (await page.locator('.tick').count()) === 1);
   ok('gallery scrolls', await moving());
   await cards.first().hover(); ok('hover pauses', !(await moving()));
@@ -108,7 +108,7 @@ try {
   await side.click();
   const seen = [];
   for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: /Show the next theme/ }).click(); seen.push((await dialog.getAttribute('aria-label')).split(' theme')[0]); }
-  ok('next arrow cycles through all three', seen.join() === 'Pill,Light minimal,Sidebar', seen.join());
+  ok('next arrow cycles through all three', seen.join() === 'Floatbar,Light minimal,Sidebar', seen.join());
   await page.getByRole('button', { name: 'Show the previous theme: Light minimal' }).click();
   ok('arrows switch theme', (await dialog.getAttribute('aria-label')).startsWith('Light minimal') && (await page.getByRole('button', { name: 'Chosen', exact: true }).getAttribute('aria-pressed')) === 'true');
   await page.getByRole('button', { name: 'Open Sidebar theme full preview' }).click();

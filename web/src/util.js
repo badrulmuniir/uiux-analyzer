@@ -14,9 +14,9 @@ export const THEMES = {
     points: ["Menu on the left, becomes a top bar on phones", "Big rounded cards and photos", "DM Sans font, bundled offline", ...SHARED],
   },
   pill: {
-    name: "Pill", font: "DM Sans", subtitle: "Pill menu on top, big rounded cards",
-    about: "A floating pill menu sits above a wide page with a left-aligned heading, big rounded cards, photos with a soft shadow and a pill footer.",
-    points: ["Pill menu on top, with a Menu button on phones", "Rounded cards and photo cards", "DM Sans font, bundled offline", ...SHARED],
+    name: "Floatbar", font: "Archivo", subtitle: "Small floating menu, full-screen sections",
+    about: "A small menu bar floats on top of full-screen sections, each on its own colour, with large headings and a footer on the main colour.",
+    points: ["Floating menu, with a More button for links that do not fit", "Full-screen sections, photos large", "Archivo font, bundled offline", ...SHARED],
   },
 };
 // until the new picker: a job saved with a v3 key is shown under the old template that draws it

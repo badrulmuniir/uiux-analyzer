@@ -47,7 +47,7 @@ ok('old saved keys are mapped, old custom colours ignored', same(savedChoice({ t
 const kept = { template: 'sidebar', colours: 'fiesta', font: 'strong' };
 ok('same template again keeps the saved colours and font', same(parseChoice({ template: 'sidebar' }, kept), kept));
 ok('another template takes its suggestions', same(parseChoice({ template: 'bigname' }, kept), { template: 'bigname', colours: 'fiesta', font: 'classic' }));
-ok('Phase 1: every key has a template that can draw it', ['floatbar', 'sidebar', 'bigname', 'pill', 'minimal'].map(drawnBy).join() === 'pill,sidebar,minimal,pill,minimal');
+ok('Phase 2a: every key has a template that can draw it', ['floatbar', 'sidebar', 'bigname', 'pill', 'minimal'].map(drawnBy).join() === 'floatbar,sidebar,minimal,floatbar,minimal');
 
 // ---- the server: a hand-made draft job in a throw-away folder
 const jobs = fs.mkdtempSync(path.join(os.tmpdir(), 'arcwise-design-'));
