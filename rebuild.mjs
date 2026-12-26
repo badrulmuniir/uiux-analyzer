@@ -18,6 +18,7 @@ const work = path.join(dir, "rebuild");
 fs.rmSync(work, { recursive: true, force: true });
 const react = await reactStep({
   fixedDir: original, entry: path.basename(meta.entry), jobDir: work, template,
+  custom: meta.colors ? { colors: meta.colors, shine: meta.shine } : null,
   skipAi: result.react?.failReason ? result.fixSkipped : !result.react?.aiUsed, previewPath: path.join(work, "react.png"),
 });
 if (react.failReason && !hadFailed) {

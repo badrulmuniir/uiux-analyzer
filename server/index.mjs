@@ -11,6 +11,7 @@ import { spawn } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildReportPdf, reportNumber } from "./report.mjs";
+import { parseChoice } from "../shared/colors.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // JOBS_DIR: a separate jobs folder, so a second (test) server never touches the real one's jobs.
@@ -111,6 +112,7 @@ function runJob(id) {
       const args = ["e2e.mjs", "--workdir", dir, "--input", path.join(dir, "upload", ...meta.entry.split("/"))];
       if (!fixEnabled()) args.push("--skip-fix");
       args.push(`--template=${pickTemplate(meta.template)}`);
+      if (meta.colors) args.push(`--colors=${Object.values(meta.colors).join(",")}`, ...(meta.shine ? ["--shine"] : []));
       setStatus(id, { state: "running", step: 0, stepName: "starting" });
       const log = fs.createWriteStream(path.join(dir, "server.log"));
       const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
@@ -280,7 +282,9 @@ app.post("/api/jobs/:id/start", express.json(), (req, res) => {
   const { id } = req.params;
   const { meta, status } = readJob(id);
   if (status?.state !== "draft") throw new HttpError(409, "This job has already been started");
-  writeJson(path.join(jobDir(id), "meta.json"), { ...meta, createdAt: new Date().toISOString(), template: pickTemplate(req.body?.template) });
+  const choice = parseChoice(req.body?.colors, req.body?.shine); // no colors: "from my site"
+  if (choice.error) throw new HttpError(400, choice.error);
+  writeJson(path.join(jobDir(id), "meta.json"), { ...meta, createdAt: new Date().toISOString(), template: pickTemplate(req.body?.template), ...(choice.colors && choice) });
   writeJson(path.join(jobDir(id), "status.json"), baseStatus());
   enqueue(id);
   res.json({ id });

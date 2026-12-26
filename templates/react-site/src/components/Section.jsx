@@ -12,7 +12,7 @@ const H = { 1: 'h1', 2: 'h2', 3: 'h3', 4: 'h4', 5: 'h5', 6: 'h6' };
 // Tags and order stay as in the source; only the classes differ.
 function HeroBlocks({ s }) {
   const T = useT();
-  const chip = (link, key) => <a key={key} data-chip="" href={link.href} className={link === T.firstChip ? T.chipFirst : T.chip} dangerouslySetInnerHTML={{ __html: link.html }} />;
+  const chip = (link, key) => <a key={key} data-chip="" href={link.href} className={link === T.firstChip ? `${T.chipFirst} arc-btn` : T.chip} dangerouslySetInnerHTML={{ __html: link.html }} />;
   const out = [];
   let row = s.cta ? [chip(s.cta, 'cta')] : [];
   const flush = () => { if (row.length) out.push(<div key={`row-${out.length}`} className={T.chipRow}>{row}</div>); row = []; };
@@ -50,7 +50,7 @@ export default function Section({ s }) {
         {s.lead?.map((b, i) => <Block key={`lead-${i}`} b={b} />)}
         <Tag id={s.id || undefined} className={T.heroTitle}><Html html={s.title} /></Tag>
         {s.blocks.map((b, i) => <Block key={i} b={b} hero />)}
-        {s.cta && <a href={s.cta.href} className={T.button}><Html html={s.cta.html} inline /></a>}
+        {s.cta && <a href={s.cta.href} className={`${T.button} arc-btn`}><Html html={s.cta.html} inline /></a>}
       </section>
     );
   }
