@@ -10,7 +10,9 @@ export default function Footer({ content, edge }) {
   const blocks = footer.blocks || [];
   // an address the page shows nowhere else (it stood in the header)
   const extra = !hasAddress(blocks) && !hasAddress(sections) && site.address?.length ? site.address : null;
-  if (!blocks.length && !extra) return null;
+  // No footer on the source page: none here, except on a phone for a long name, which the menu bar may shorten
+  const onlyName = !blocks.length && !extra;
+  if (onlyName && !(site.name?.length > 20)) return null;
   const address = blocks.filter((b) => b.address);
   // A line of the footer that is just the site name is shown as the footer's name, not a second time. It keeps its
   // heading level or its link.
@@ -19,7 +21,7 @@ export default function Footer({ content, edge }) {
   const rest = blocks.filter((b) => !b.address && !isName(b));
   const Name = own?.t === 'h' ? `h${Math.min(Math.max(own.level || 2, 1), 6)}` : 'div';
   return (
-    <footer className={edge ? 'ft edge' : 'ft'}>
+    <footer className={['ft', edge && 'edge', onlyName && 'narrow'].filter(Boolean).join(' ')}>
       {site.name && (
         <Name className="fn">
           {own?.t === 'link' ? <Linked href={own.href}><Rich html={own.html} /></Linked> : own ? <Rich html={own.html} /> : site.name}

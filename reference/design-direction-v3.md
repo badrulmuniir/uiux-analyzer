@@ -120,6 +120,14 @@ Look fixes, 2026-12-27 (Floatbar; the same rules apply to the other templates):
 17. **Long site name.** The box fits its text. The name is set small only when it does not fit on one line at full size beside "More"; menu links move into "More" first.
 18. **Footer links** that stand next to each other have a space between them.
 
+Polish, 2026-12-27:
+
+19. **Tables on a phone.** No cell is cut and no word is broken. A table that does not fit scrolls sideways as a whole, in a box that takes keyboard focus, has a name and shows an edge while there is more to see.
+20. **Long name on a phone.** Never under 12px in the menu bar. When it needs more than three lines, the words that fit are shown with "…"; the whole name is in the footer.
+21. **Hero title on a phone.** Line height at least 1.05.
+22. **Buttons that say nothing.** A button outside any form that shows only a symbol, has no label and has no field beside it is left out and listed in the report.
+23. **Hero links.** Standalone links in the hero all use the one button style. One whose page is not in the upload looks the same and is plain text.
+
 ## Phases
 - 1: remove the old colour picker and shine; add `template`, `colours`, `font`, the colour sets and the font sets.
 - 2a: converter, extractor changes, footer, Floatbar. The old content-kept tests must still pass.

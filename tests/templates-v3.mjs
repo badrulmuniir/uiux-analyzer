@@ -140,6 +140,84 @@ const cut = () => {
   return out;
 };
 
+// ---- the polish fixes (Decisions 19 to 23), measured on a phone
+const phone = (name) => {
+  const out = { table: [], name: [], title: [], links: [] };
+  const range = (node, from, to) => { const r = document.createRange(); if (from === undefined) r.selectNodeContents(node); else { r.setStart(node, from); r.setEnd(node, to); } return r; };
+  // 19: table text is on the screen, or in a named box that scrolls and shows it; no word is broken
+  for (const table of document.querySelectorAll('table')) {
+    const box = table.closest('.tw');
+    const scrolls = !!box && box.scrollWidth > box.clientWidth + 1;
+    if (scrolls) {
+      const named = box.getAttribute('aria-label') || box.getAttribute('aria-labelledby');
+      if (box.tabIndex !== 0 || box.getAttribute('role') !== 'region' || !named) out.table.push('the scroll box cannot be focused or has no name');
+      if (getComputedStyle(box.parentElement, '::after').content === 'none') out.table.push('nothing shows that the table scrolls');
+      box.scrollLeft = box.scrollWidth;
+      const last = table.querySelector('tr').lastElementChild.getBoundingClientRect();
+      if (last.right > box.getBoundingClientRect().right + 1) out.table.push('the last column cannot be scrolled into view');
+      box.scrollLeft = 0;
+    }
+    const walker = document.createTreeWalker(table, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      for (const word of n.textContent.matchAll(/\S+/g)) {
+        const rects = range(n, word.index, word.index + word[0].length).getClientRects();
+        if (rects.length > 1 && !word[0].includes('-')) out.table.push(`"${word[0]}" is broken over two lines`);
+        const r = rects[0];
+        if (!r || scrolls) continue;
+        let cut = r.left < -1 || r.right > window.innerWidth + 1;
+        for (let p = n.parentElement; p && p !== document.body; p = p.parentElement) {
+          const css = getComputedStyle(p), b = p.getBoundingClientRect();
+          if (css.overflowX !== 'visible' && (r.left < b.left - 1 || r.right > b.right + 1)) cut = true;
+        }
+        if (cut) out.table.push(`"${word[0]}" is cut`);
+      }
+    }
+  }
+  // 20: the name in the menu bar is at least 12px; a shortened one is whole in the hero or the footer
+  const words = document.querySelector('.fb .logo span');
+  if (words && name) {
+    const size = parseFloat(getComputedStyle(words).fontSize);
+    if (size < 12) out.name.push(`${size}px`);
+    const logo = words.closest('.logo'), box = logo.getBoundingClientRect(), text = range(words).getBoundingClientRect();
+    if (text.top < box.top - 1 || text.bottom > box.bottom + 1 || text.left < box.left - 1 || text.right > box.right + 1) out.name.push('the name sticks out of its box');
+    const shown = words.textContent;
+    if (shown !== name) {
+      if (!shown.endsWith('\u2026') || !name.startsWith(shown.slice(0, -1))) out.name.push(`"${shown}" is not the start of the name`);
+      const elsewhere = [...document.querySelectorAll('main > section:first-child, footer')].some((e) => e.getClientRects().length && e.innerText.includes(name));
+      if (!elsewhere) out.name.push('the whole name is in neither the hero nor the footer');
+    }
+  }
+  // 21: hero title lines at least 1.05 apart, and the letters of two lines never meet
+  const title = document.querySelector('.p1 > .st');
+  if (title) {
+    const css = getComputedStyle(title), size = parseFloat(css.fontSize), height = parseFloat(css.lineHeight);
+    if (!(height / size >= 1.049)) out.title.push(`line height ${(height / size).toFixed(2)}`);
+    const lines = new Map();
+    const walker = document.createTreeWalker(title, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      for (const w of n.textContent.matchAll(/\S+/g)) {
+        const top = Math.round(range(n, w.index, w.index + w[0].length).getClientRects()[0].top);
+        lines.set(top, `${lines.get(top) || ''} ${w[0]}`);
+      }
+    }
+    const draw = document.createElement('canvas').getContext('2d');
+    draw.font = `${css.fontWeight} ${size}px ${css.fontFamily}`;
+    const rows = [...lines].sort((a, b) => a[0] - b[0]).map(([top, t]) => ({ top, m: draw.measureText(t) }));
+    rows.slice(1).forEach((row, i) => { if (row.top - rows[i].top - rows[i].m.actualBoundingBoxDescent - row.m.actualBoundingBoxAscent <= 0) out.title.push(`lines ${i + 1} and ${i + 2} touch`); });
+  }
+  // 23: the standalone links of the hero look the same
+  const actions = [...document.querySelectorAll('.p1 .acts > *')];
+  const style = (e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.color, c.paddingTop, c.paddingLeft, c.borderRadius, c.fontWeight, c.fontSize, c.textDecorationLine].join('|'); };
+  if (new Set(actions.map(style)).size > 1) out.links.push('they look different');
+  if (actions.some((e) => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)')) out.links.push('not a button');
+  for (const a of document.querySelectorAll('.p1 a')) {
+    const alone = a.parentElement.textContent.trim() === a.textContent.trim();
+    if (alone && !a.closest('.acts, table, figure, li, h1, h2, h3, h4')) out.links.push(`"${a.textContent}" stands alone and is not a button`);
+  }
+  out.actions = actions.map((e) => e.textContent);
+  return out;
+};
+
 const browser = await chromium.launch();
 const summary = [];
 for (const site of sites) {
@@ -238,6 +316,18 @@ for (const site of sites) {
     }
     ok(`${site.name}: no menu link is cut or covered, 320 to 1440px`, bad.length === 0, bad.slice(0, 4).join('; '));
 
+    const siteName = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8')).site.name;
+    for (const width of [320, 360, 390]) {
+      await page.setViewportSize({ width, height: 700 });
+      await page.waitForTimeout(250);
+      const p = await page.evaluate(phone, siteName);
+      ok(`${site.name} ${width}px: no table text is clipped without a scroll box`, p.table.length === 0, p.table.slice(0, 4).join('; '));
+      ok(`${site.name} ${width}px: the name in the menu bar is at least 12px and whole somewhere`, p.name.length === 0, p.name.join('; '));
+      ok(`${site.name} ${width}px: the hero title's lines are apart`, p.title.length === 0, p.title.join('; '));
+      ok(`${site.name} ${width}px: hero links look alike`, p.links.length === 0, p.links.join('; '));
+      if (site.name === 'greenleaf') ok(`greenleaf ${width}px: "See the menu" matches "Find us"`, ['See the menu', 'Find us'].every((t) => p.actions.includes(t)), p.actions.join(', '));
+    }
+
     // 1: without an h1 the first section is the hero, with its own title, at its own level, and the first photo
     const content = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8'));
     if (!content.sections.some((s) => s.type === 'hero')) {
@@ -257,7 +347,7 @@ for (const site of sites) {
         const loose = [...document.querySelectorAll('main p, main div')].filter((e) => !e.closest('form') && !e.querySelector('form') && /^[+\-\s]+$/.test(e.textContent) && e.textContent.trim());
         return { fields: f?.querySelectorAll('input, select, textarea').length, buttons: [...(f?.querySelectorAll('button') || [])].map((b) => b.textContent).join(' '), loose: loose.length, other: !!document.getElementById('other-content') };
       });
-      ok('demo: fields outside a <form> are a form again, nothing left as loose text', form.fields === 4 && form.buttons === '+ -' && form.loose === 0 && !form.other, JSON.stringify(form));
+      ok('demo: fields outside a <form> are a form again, nothing left as loose text', form.fields === 4 && form.buttons === '' && form.loose === 0 && !form.other, JSON.stringify(form));
     }
     // 7: "Closed" lines up with the times
     if (site.name === 'clinic') {
@@ -382,6 +472,49 @@ if (!only.length || only.includes('rules')) {
     await page.close();
     await server.close();
   } else ok('the page with loose fields builds', false, looseBuilt.log);
+
+  // symbol-only buttons with no field around them; a stepper beside a field stays
+  const symbols = extract('symbols', '<title>S</title>', '<main><h2>Order</h2><div><label for="q">How many</label><input id="q" type="number"><button>&#8722;</button></div><div><button>+</button><button>-</button></div></main>');
+  const parts = symbols.content.sections.flatMap((s) => s.blocks);
+  const left = symbols.extraction.dropped.filter((d) => d.what === 'button without a name').map((d) => d.label);
+  ok('buttons that say nothing and stand with no field are left out', left.join(' ') === '+ -' && !JSON.stringify(parts).includes('"+') && !symbols.content.sections.some((s) => s.other), `${left.join(' ')} ${JSON.stringify(parts)}`);
+  ok('a symbol button beside a field stays in the form', parts.find((b) => b.t === 'form')?.buttons?.length === 1, JSON.stringify(parts));
+  const listing = buildHtml({ id: 'test', meta: {}, status: {}, result: { react: { dropped: symbols.extraction.dropped, checks: {} } }, jobDir: tmp }).html;
+  ok('the report lists the buttons left out', listing.includes('button without a name: +') && listing.includes('button without a name: -'));
+  if (fs.existsSync(path.join(OUT, 'demo', 'job', 'react-extract', 'extraction.json'))) {
+    const demoOut = JSON.parse(fs.readFileSync(path.join(OUT, 'demo', 'job', 'react-extract', 'extraction.json'), 'utf8'));
+    ok('demo: "+" and "-" are listed as left out', demoOut.dropped.filter((d) => d.what === 'button without a name').map((d) => d.label).join(' ') === '+ -');
+  }
+
+  // a name too long for three lines on a phone (none of the sites has one), on a page without a footer
+  const long = 'The Northern Valley Community Association for Adult Learning, Family Counselling and Neighbourhood Support Services';
+  const wordy = extract('wordy', '<title>W</title>', `<header><a class="logo" href="index.html">${long}</a><nav><ul><li><a href="#a">About</a></li></ul></nav></header><main><h2 id="a">About</h2><p>Text.</p></main>`);
+  const wordySite = path.join(tmp, 'wordy', 'site');
+  prepareSite(wordySite, path.join(tmp, 'wordy', 'out'), wordy.content);
+  let wordyBuilt;
+  try { wordyBuilt = buildSite(wordySite); } finally { unlinkModules(wordySite); }
+  ok('the page with a very long name builds', wordyBuilt.ok, wordyBuilt.ok ? '' : wordyBuilt.log);
+  if (wordyBuilt.ok) {
+    const server = await serveDir(path.join(wordySite, 'dist'));
+    const page = await browser.newPage({ viewport: { width: 360, height: 700 } });
+    await page.goto(`${server.url}/`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(250);
+    const read = () => page.evaluate(() => {
+      const span = document.querySelector('.fb .logo span');
+      const footer = document.querySelector('footer');
+      return { shown: span.textContent, size: parseFloat(getComputedStyle(span).fontSize), label: span.closest('a')?.getAttribute('aria-label'), footer: footer?.getClientRects().length ? footer.innerText.trim() : '' };
+    });
+    const narrow = await read();
+    ok('a very long name is shortened at a word, not set under 12px', narrow.size >= 12 && narrow.shown.endsWith('\u2026') && long.startsWith(`${narrow.shown.slice(0, -1)} `), JSON.stringify(narrow));
+    ok('the whole name is the link\'s name and stands in the footer', narrow.label === long && narrow.footer === long, JSON.stringify(narrow));
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.waitForTimeout(400);
+    const wide = await read();
+    ok('on a computer the name is whole again and no footer is added', wide.shown === long && !wide.label && wide.footer === '', JSON.stringify(wide));
+    await page.close();
+    await server.close();
+  }
 
   const src = fs.readdirSync('templates/react-site/src/v3').map((f) => fs.readFileSync(path.join('templates/react-site/src/v3', f), 'utf8')).join('\n');
   ok('no innerHTML in the new components', !/innerHTML\s*[=:]|dangerouslySetInnerHTML/.test(src));

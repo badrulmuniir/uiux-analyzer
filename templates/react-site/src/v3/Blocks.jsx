@@ -1,6 +1,6 @@
 // Every block the extractor can give, as plain readable content. The templates lay out some of them their own way;
 // what they do not lay out comes here, so nothing is left out.
-import React, { useId } from 'react';
+import React, { useId, useLayoutEffect, useRef, useState } from 'react';
 import Rich from './Rich.jsx';
 import { safeUrl } from './url.js';
 
@@ -82,9 +82,34 @@ export function Table({ b, label }) {
       {end < b.rows.length && <tfoot>{rows(b.rows.slice(end), false)}</tfoot>}
     </table>
   );
-  // more than 3 columns: its own box that scrolls sideways, reachable by keyboard and named
-  if (!wide) return table;
-  return <div className="tw" role="region" tabIndex={0} aria-labelledby={b.caption ? id : undefined} aria-label={b.caption ? undefined : label || 'Table'}>{table}</div>;
+  return <ScrollBox wide={wide} name={b.caption ? { 'aria-labelledby': id } : { 'aria-label': label || 'Table' }}>{table}</ScrollBox>;
+}
+
+// A table that does not fit scrolls sideways as a whole, in a box that takes keyboard focus, has a name and shows an
+// edge while there is more to the right. A table with more than 3 columns is such a box from the start.
+function ScrollBox({ wide, name, children }) {
+  const box = useRef(null);
+  const [state, setState] = useState({ over: false, more: false });
+  useLayoutEffect(() => {
+    const el = box.current;
+    const check = () => {
+      const over = el.scrollWidth > el.clientWidth + 1;
+      const more = over && el.scrollLeft + el.clientWidth < el.scrollWidth - 1;
+      setState((s) => (s.over === over && s.more === more ? s : { over, more }));
+    };
+    check();
+    const sizes = new ResizeObserver(check);
+    sizes.observe(el);
+    sizes.observe(el.firstElementChild);
+    el.addEventListener('scroll', check, { passive: true });
+    return () => { sizes.disconnect(); el.removeEventListener('scroll', check); };
+  }, []);
+  const region = wide || state.over ? { role: 'region', tabIndex: 0, ...name } : {};
+  return (
+    <div className={['tbox', state.over && 'over', state.more && 'more'].filter(Boolean).join(' ')}>
+      <div className="tw" ref={box} {...region}>{children}</div>
+    </div>
+  );
 }
 
 export function Form({ b }) {

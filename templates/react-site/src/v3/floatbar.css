@@ -17,7 +17,7 @@ form{display:grid;gap:6px;max-width:560px}form label{font-weight:600}.field{disp
 input,textarea,select{font:inherit;color:var(--ink);background:#fff;border:2px solid var(--p);border-radius:4px;padding:11px 12px;width:100%;min-height:44px}
 .tickrow{display:flex;align-items:center;gap:12px;min-height:44px}.tick{width:24px;min-height:24px;height:24px;flex:none;accent-color:var(--p)}
 form button{justify-self:start;margin-top:18px;min-height:44px}
-table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:inherit}th,td{text-align:left;vertical-align:top;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%}th{text-align:left;font-weight:inherit}th,td{text-align:left;vertical-align:top;overflow-wrap:normal}
 th.r,td.r{text-align:right}.num{font-variant-numeric:tabular-nums;white-space:nowrap}caption{text-align:left;font-weight:650;padding-bottom:10px}
 
 /* headings */
@@ -70,6 +70,8 @@ th.r,td.r{text-align:right}.num{font-variant-numeric:tabular-nums;white-space:no
 
 .p1 input,.p1 textarea,.p1 select{border-color:#fff}.p1 .wd th,.p1 .wd td,.p1 .li article{border-color:currentColor}
 
+.acts{display:flex;flex-wrap:wrap;gap:12px}
+
 /* one big photo and rows */
 .p2{display:grid;grid-template-columns:1.15fr 1fr;align-content:stretch}
 .sh,.p2>.rest{grid-column:1/-1;padding:clamp(100px,14vh,140px) 4vw 4vh;display:grid;gap:18px}.p2>.rest{padding-top:4vh}
@@ -108,6 +110,9 @@ th.r,td.r{text-align:right}.num{font-variant-numeric:tabular-nums;white-space:no
 .pg{max-width:66ch;display:grid;gap:18px;font-size:18px;align-content:start}.stack{display:grid;gap:18px;align-content:start}
 .pl>.pg{margin-bottom:24px}
 .tw{overflow-x:auto;max-width:100%}
+.tbox{position:relative;max-width:100%}
+.tbox.over{border-bottom:3px solid currentColor}
+.tbox.more::after{content:"";position:absolute;top:0;bottom:0;right:0;width:28px;border-right:4px solid currentColor;background:linear-gradient(90deg,transparent,rgba(0,0,0,.28));pointer-events:none}
 .wd th,.wd td{font-size:17px;font-weight:400;padding:14px 18px 14px 0;border-top:1px solid var(--p);white-space:nowrap;overflow-wrap:normal}.wd th{font-weight:650}
 
 /* plain blocks */
@@ -121,6 +126,7 @@ figcaption{font-size:15px;margin-top:6px}
 
 /* footer */
 .ft{background:var(--p);color:#fff;padding:56px 4vw;display:grid;grid-template-columns:2fr 1.4fr 1.4fr;gap:4vw;align-items:end}
+.ft.narrow{display:none}
 .ft.edge{border-top:6px solid var(--t)}.ft .col{display:grid;gap:10px}.ft a{display:inline-block;padding:6px 0}.ft a+a{margin-left:14px}
 .fn{font-family:var(--fh),sans-serif;font-weight:var(--hw);font-size:28px;line-height:1.1;max-width:18ch}
 
@@ -128,9 +134,10 @@ figcaption{font-size:15px;margin-top:6px}
   .fb{gap:4px;padding:0 8px}
   /* the reference fixes 54px; a word such as "Solutions" would break there, so the box may grow to 84px */
   .fbt .fb .logo{padding:0 8px;font-size:15px}
-  .fbt .fb .logo.small{min-width:54px;max-width:128px;font-size:11px;padding:0 6px;line-height:1.05;letter-spacing:-.02em;font-stretch:80%;overflow-wrap:anywhere}
+  .fbt .fb .logo.small{min-width:54px;max-width:128px;font-size:12px;padding:0 6px;line-height:1.05;letter-spacing:-.02em;font-stretch:80%;overflow-wrap:anywhere}
   .fb nav{flex:1 0 auto;justify-content:space-between}.fb .nl{padding:0 11px;font-size:15px}.mo-b{padding:0 11px}.fb .mo-w{margin-left:auto}
   .p1{padding:92px 0 0 20px}.fbt .p1>.st{font-size:calc(14.4vw*var(--z)*var(--q,1));padding-right:20px}
+  .fbt .p1>.st{line-height:1.1}
   .lo{display:block}.lo>div:first-child{padding:0 20px 26px 0}.lo .shot{position:relative;width:100%;height:54vw}
   .p1.np{padding:110px 20px 40px}.p1 .rest{padding-right:20px}
   .p2,.p4{display:block}.sh{padding:100px 20px 20px}.p2>.rest{padding:20px}
@@ -139,6 +146,7 @@ figcaption{font-size:15px;margin-top:6px}
   .p3,.fm{padding:100px 20px 40px}.p4>.shot{height:70vw;min-height:0}
   .pt,.p4.nf,.ft,.media{display:block}.pl,.pt,.pw,.nf{padding:100px 20px 40px}
   .fbt .pt>.st,.fbt .nf>.st{margin-bottom:20px}.li article{grid-template-columns:1fr}
+  .ft.narrow{display:block}
   .ft{padding:36px 20px}.ft>*{margin-bottom:16px}.media>*+*{margin-top:16px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}

@@ -26,6 +26,31 @@ function withHero(sections) {
   }
   return [{ ...first, type: 'hero' }, ...rest];
 }
+// Standalone links of the hero all look alike: the one button style, side by side. One whose page is not in the upload
+// looks the same and is plain text.
+const isLink = (b) => b.t === 'link' || (b.t === 'p' && b.dead);
+// a paragraph that holds one link and nothing else is a standalone link too (read here, made again by Rich)
+function alone(b) {
+  if (b.t !== 'p' || b.dead || b.address) return b;
+  const nodes = new DOMParser().parseFromString(b.html, 'text/html').body.childNodes;
+  return nodes.length === 1 && nodes[0].nodeName === 'A' ? { t: 'link', html: nodes[0].innerHTML, href: nodes[0].getAttribute('href') } : b;
+}
+const unwrap = (b) => (b.t === 'items' && b.items.every((it) => it.blocks.every(isLink)) ? b.items.flatMap((it) => it.blocks) : [b]);
+function action(b, key) {
+  const href = b.t === 'link' ? safeUrl(b.href) : undefined;
+  return href === undefined ? <span key={key} className="bt"><Rich html={b.html} /></span> : <a key={key} className="bt" href={href}><Rich html={b.html} /></a>;
+}
+function heroBlocks(blocks, label) {
+  const out = [];
+  let run = [];
+  const flush = () => { if (run.length) out.push(<div className="acts" key={`a${out.length}`}>{run.map(action)}</div>); run = []; };
+  for (const b of blocks.flatMap(unwrap).map(alone)) {
+    if (isLink(b)) run.push(b);
+    else { flush(); out.push(<Block key={out.length} b={b} label={label} />); }
+  }
+  flush();
+  return out;
+}
 // what a section mainly holds decides its layout; its other blocks still show, in source order
 function shape(s) {
   if (s.type === 'hero') return { kind: 'hero', tone: 'primary' };
@@ -63,12 +88,11 @@ function Section({ s, kind, tone, site }) {
     const others = all.filter((b) => b !== photo);
     const cut = others.findIndex((b) => !isText(b));
     const [text, rest] = cut < 0 ? [others, []] : [others.slice(0, cut), others.slice(cut)];
-    const button = s.cta && <Linked href={s.cta.href}><Rich html={s.cta.html} /></Linked>;
-    const words = <><Blocks blocks={text} />{s.cta && (safeUrl(s.cta.href) === undefined ? button : <a className="bt" href={safeUrl(s.cta.href)}><Rich html={s.cta.html} /></a>)}</>;
+    const words = heroBlocks(s.cta ? [...text, { t: 'link', ...s.cta }] : text);
     return box(photo ? 'p1' : 'p1 np', <>
       {title}
       {photo ? <div className="lo"><div>{words}</div><Shot im={photo} /></div> : <div className="nx">{words}</div>}
-      {rest.length > 0 && <div className="pg rest"><Blocks blocks={rest} label={label} /></div>}
+      {rest.length > 0 && <div className="pg rest">{heroBlocks(rest, label)}</div>}
     </>);
   }
 
@@ -145,11 +169,24 @@ function Logo({ brand, name, small }) {
   useLayoutEffect(() => {
     const el = words_.current;
     if (!el) return;
+    const link = el.closest('a');
+    const text = el.firstChild;
+    const measure = () => { const range = document.createRange(); range.selectNodeContents(el); return [...range.getClientRects()]; };
+    text.nodeValue = name;
+    link?.removeAttribute('aria-label');
     el.style.width = '';
     if (!small) return;
-    const range = document.createRange();
-    range.selectNodeContents(el);
-    const lines = [...range.getClientRects()];
+    // On a phone the name is never set under 12px: when it needs more than three lines, the words that fit are shown.
+    // The whole name is in the footer, and is what the link is called.
+    if (window.innerWidth <= 640) {
+      const words = name.split(/\s+/);
+      while (words.length > 1 && new Set(measure().map((r) => Math.round(r.top))).size > 3) {
+        words.pop();
+        text.nodeValue = `${words.join(' ')}\u2026`;
+      }
+      if (text.nodeValue !== name) link?.setAttribute('aria-label', name);
+    }
+    const lines = measure();
     if (lines.length) el.style.width = `${Math.ceil(Math.max(...lines.map((r) => r.right)) - Math.min(...lines.map((r) => r.left)))}px`;
   });
   const href = brand.href === null ? undefined : safeUrl(brand.href || 'index.html');
