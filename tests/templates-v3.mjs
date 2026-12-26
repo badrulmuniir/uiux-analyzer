@@ -1,6 +1,7 @@
-// npm run test:v3 -> the new templates on real builds (React step only, no AI). Phase 2a: Floatbar.
+// npm run test:v3 -> the new templates on real builds (React step only, no AI): Floatbar and Sidebar.
 // Sites: the 4 samples (tests/fixtures/v3), the demo site (Tech Solutions) and the zips in tests/sites.
-// Screenshots: tests/.out-v3/screens/<site>-<width>.png. One site only: node tests/templates-v3.mjs demo
+// Screenshots: tests/.out-v3/screens/<site>-<width>.png (Sidebar: <site>-sidebar-<width>.png).
+// One site or template only: node tests/templates-v3.mjs demo sidebar
 import fs from 'node:fs';
 import path from 'node:path';
 import AdmZip from 'adm-zip';
@@ -13,11 +14,17 @@ import { serveDir } from '../lib/agent5/checks.mjs';
 import { buildHtml } from '../server/report.mjs';
 import { safeUrl } from '../templates/react-site/src/v3/url.js';
 
-const TEMPLATE = 'floatbar';
+// where each template puts the things the checks look at
+const PARTS = {
+  floatbar: { root: '.fbt', bar: '.fb', hero: '.p1', heroPhoto: '.lo img', title: '.p1 > .st', headings: '.p1 > .st, .pt > .st', wide: '.pw .tw', overlap: 'beside', job: 'job', tag: '' },
+  sidebar: { root: '.sbt', bar: '.sb', hero: '.sh1', heroPhoto: '.wide img', title: '.sh1 .st', headings: '.sh1 .st, .bt2 > .st', wide: '.hr.full .tw', overlap: 'area', job: 'job-sidebar', tag: '-sidebar' },
+};
 const OUT = path.resolve('tests/.out-v3');
 const SHOTS = path.join(OUT, 'screens');
-const only = process.argv.slice(2);
-if (!only.length) fs.rmSync(OUT, { recursive: true, force: true });
+const args = process.argv.slice(2);
+const only = args.filter((a) => !PARTS[a]);
+const templates = args.some((a) => PARTS[a]) ? args.filter((a) => PARTS[a]) : Object.keys(PARTS);
+if (!args.length) fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(SHOTS, { recursive: true });
 
 let failed = 0;
@@ -54,7 +61,7 @@ const look = () => {
 };
 
 // ---- the look fixes (Decisions 10 to 18), measured on the built page
-const lookFixes = (name) => {
+const lookFixes = ([name, P]) => {
   const textBox = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
   const seen = (e) => e.getClientRects().length > 0 && !e.closest('.gone, [hidden], span[id]:empty') && getComputedStyle(e).visibility === 'visible';
   const out = { title: [], height: [], column: [], links: [], name: [] };
@@ -64,7 +71,8 @@ const lookFixes = (name) => {
     const title = s.querySelector('.st');
     if (title) {
       const t = textBox(title);
-      if (t.left > window.innerWidth * 0.08 + 4) out.title.push(`"${what}" starts ${Math.round(t.left)}px in`);
+      const main = s.parentElement.getBoundingClientRect(); // the whole window, or what is beside the panel
+      if (t.left - main.left > window.innerWidth * 0.08 + 4) out.title.push(`"${what}" starts ${Math.round(t.left - main.left)}px in`);
       const above = [...s.querySelectorAll('img, p, li, label, a, h1, h2, h3, h4, table, input')].filter((e) => e !== title && !title.contains(e) && seen(e) && e.getBoundingClientRect().bottom <= t.top);
       if (above.length) out.title.push(`"${what}": ${above[0].tagName} stands above the title`);
     }
@@ -96,9 +104,21 @@ const lookFixes = (name) => {
   const footer = document.querySelector('footer');
   out.names = footer && name ? [...footer.querySelectorAll('*')].filter((e) => e.textContent.trim() === name && ![...e.children].some((c) => c.textContent.trim() === name)).length : null;
   // 8: the name's box fits its text; small only when one line at full size does not fit beside "More"
-  const logo = document.querySelector('.fb .logo');
+  const logo = document.querySelector(`${P.bar} .logo`);
   const words = logo && [...logo.querySelectorAll('span')].find((e) => e.textContent === name);
-  if (words) {
+  if (words && P.bar === '.sb') {
+    // Sidebar: the name stands whole in its column, at 12px or more, and no word of it is broken
+    const box = logo.getBoundingClientRect();
+    if (parseFloat(getComputedStyle(words).fontSize) < 12) out.name.push('under 12px');
+    for (const w of words.textContent.matchAll(/\S+/g)) {
+      const r = document.createRange();
+      r.setStart(words.firstChild, w.index);
+      r.setEnd(words.firstChild, w.index + w[0].length);
+      const rects = [...r.getClientRects()];
+      if (rects.length > 1 && !w[0].includes('-')) out.name.push(`"${w[0]}" is broken`);
+      if (rects.some((x) => x.left < box.left - 1 || x.right > box.right + 1)) out.name.push(`"${w[0]}" sticks out`);
+    }
+  } else if (words) {
     const range = document.createRange();
     range.selectNodeContents(words);
     const lines = [...range.getClientRects()];
@@ -121,15 +141,17 @@ const lookFixes = (name) => {
   return out;
 };
 // 5: no menu link, and not "More", is cut or covered
-const cut = () => {
+const cut = (P) => {
   const out = [];
-  const nav = document.querySelector('.fb nav');
+  const nav = document.querySelector(`${P.bar} nav`);
   if (!nav) return out;
   const bar = nav.getBoundingClientRect();
-  const logo = document.querySelector('.fb .logo')?.getBoundingClientRect();
-  if (logo && logo.right > bar.left + 1) out.push('the site name covers the menu');
+  const logo = document.querySelector(`${P.bar} .logo`)?.getBoundingClientRect();
+  // Floatbar: the name stands left of the menu. Sidebar: above it, so the two areas must not meet.
+  if (logo && logo.right > bar.left + 1 && (P.overlap === 'beside' || (logo.bottom > bar.top + 1 && logo.top < bar.bottom - 1))) out.push('the site name covers the menu');
   if (bar.left < 0 || bar.right > window.innerWidth) out.push('the menu leaves the window');
   for (const e of [...nav.querySelectorAll('.nl, [data-more]')].filter((x) => !x.closest('#more-links'))) {
+    if (P.bar === '.sb') e.scrollIntoView({ block: 'nearest' }); // the panel scrolls by itself
     const r = e.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(e);
@@ -141,7 +163,7 @@ const cut = () => {
 };
 
 // ---- the polish fixes (Decisions 19 to 23), measured on a phone
-const phone = (name) => {
+const phone = ([name, P]) => {
   const out = { table: [], name: [], title: [], links: [] };
   const range = (node, from, to) => { const r = document.createRange(); if (from === undefined) r.selectNodeContents(node); else { r.setStart(node, from); r.setEnd(node, to); } return r; };
   // 19: table text is on the screen, or in a named box that scrolls and shows it; no word is broken
@@ -174,7 +196,7 @@ const phone = (name) => {
     }
   }
   // 20: the name in the menu bar is at least 12px; a shortened one is whole in the hero or the footer
-  const words = document.querySelector('.fb .logo span');
+  const words = document.querySelector(`${P.bar} .logo span`);
   if (words && name) {
     const size = parseFloat(getComputedStyle(words).fontSize);
     if (size < 12) out.name.push(`${size}px`);
@@ -188,7 +210,7 @@ const phone = (name) => {
     }
   }
   // 21: hero title lines at least 1.05 apart, and the letters of two lines never meet
-  const title = document.querySelector('.p1 > .st');
+  const title = document.querySelector(P.title);
   if (title) {
     const css = getComputedStyle(title), size = parseFloat(css.fontSize), height = parseFloat(css.lineHeight);
     if (!(height / size >= 1.049)) out.title.push(`line height ${(height / size).toFixed(2)}`);
@@ -206,11 +228,11 @@ const phone = (name) => {
     rows.slice(1).forEach((row, i) => { if (row.top - rows[i].top - rows[i].m.actualBoundingBoxDescent - row.m.actualBoundingBoxAscent <= 0) out.title.push(`lines ${i + 1} and ${i + 2} touch`); });
   }
   // 23: the standalone links of the hero look the same
-  const actions = [...document.querySelectorAll('.p1 .acts > *')];
+  const actions = [...document.querySelectorAll(`${P.hero} .acts > *`)];
   const style = (e) => { const c = getComputedStyle(e); return [c.backgroundColor, c.color, c.paddingTop, c.paddingLeft, c.borderRadius, c.fontWeight, c.fontSize, c.textDecorationLine].join('|'); };
   if (new Set(actions.map(style)).size > 1) out.links.push('they look different');
   if (actions.some((e) => getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)')) out.links.push('not a button');
-  for (const a of document.querySelectorAll('.p1 a')) {
+  for (const a of document.querySelectorAll(`${P.hero} a`)) {
     const alone = a.parentElement.textContent.trim() === a.textContent.trim();
     if (alone && !a.closest('.acts, table, figure, li, h1, h2, h3, h4')) out.links.push(`"${a.textContent}" stands alone and is not a button`);
   }
@@ -220,20 +242,22 @@ const phone = (name) => {
 
 const browser = await chromium.launch();
 const summary = [];
-for (const site of sites) {
-  console.log(`\n== ${site.name}`);
+for (const TEMPLATE of templates) for (const site of sites) {
+  const P = PARTS[TEMPLATE];
+  const label = `${site.name}${P.tag}`;
+  console.log(`\n== ${label}`);
   const { dir, entry } = site.make();
-  const jobDir = path.join(OUT, site.name, 'job');
+  const jobDir = path.join(OUT, site.name, P.job);
   const { react: r, ok: passed } = await runReact({ fixedDir: dir, entry, template: TEMPLATE, jobDir, skipAi: true });
   const checks = Object.entries(r.checks).map(([k, v]) => `${k} ${v}`).join(', ');
-  ok(`${site.name}: build, content, accessibility, links, menu, forms`, passed && Object.values(r.checks).every((v) => v === 'pass'), r.stopReason || '');
+  ok(`${label}: build, content, accessibility, links, menu, forms`, passed && Object.values(r.checks).every((v) => v === 'pass'), r.stopReason || '');
   // The one exception: menu labels that the source ran together ("homeservices") are compared with the spaces removed.
   const checked = path.join(jobDir, 'content-check.json');
   const missed = fs.existsSync(checked) ? JSON.parse(fs.readFileSync(checked, 'utf8')).content.missedWords : [];
   const labels = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8')).header.nav.map((n) => n.label.toLowerCase().replace(/\s+/g, ''));
   const ranTogether = (w) => labels.some((_, i) => labels.slice(i + 1).some((__, j) => labels.slice(i, i + j + 2).join('') === w));
-  ok(`${site.name}: all content kept`, r.contentKeptPct === 100 || (missed.length > 0 && missed.every(ranTogether)), `${r.contentKeptPct}%${missed.length ? `, not found as one word: ${missed.join(' ')}` : ''} (${checks})`);
-  summary.push([site.name, `${r.scoreFixedSite} -> ${r.scoreReact}`, `${r.contentKeptPct}%`]);
+  ok(`${label}: all content kept`, r.contentKeptPct === 100 || (missed.length > 0 && missed.every(ranTogether)), `${r.contentKeptPct}%${missed.length ? `, not found as one word: ${missed.join(' ')}` : ''} (${checks})`);
+  summary.push([label, `${r.scoreFixedSite} -> ${r.scoreReact}`, `${r.contentKeptPct}%`]);
 
   const dist = path.join(jobDir, 'react-site', 'dist');
   if (!fs.existsSync(dist)) continue;
@@ -252,22 +276,29 @@ for (const site of sites) {
     await page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode().catch(() => {}); } await document.fonts.ready; });
     await page.waitForTimeout(200);
     const v = await page.evaluate(look);
-    ok(`${site.name} ${width}px: no sideways scroll, nothing off the screen`, v.sideways <= 0 && v.off.length === 0, v.sideways > 0 ? `${v.sideways}px too wide` : v.off.join(' '));
-    ok(`${site.name} ${width}px: no empty photo box`, v.empty.length === 0, v.empty.join('; '));
-    ok(`${site.name} ${width}px: neighbour sections differ`, v.same.length === 0, v.same.join());
+    ok(`${label} ${width}px: no sideways scroll, nothing off the screen`, v.sideways <= 0 && v.off.length === 0, v.sideways > 0 ? `${v.sideways}px too wide` : v.off.join(' '));
+    ok(`${label} ${width}px: no empty photo box`, v.empty.length === 0, v.empty.join('; '));
+    ok(`${label} ${width}px: neighbour sections differ`, v.same.length === 0, v.same.join());
     const siteName = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8')).site.name;
-    const f = await page.evaluate(lookFixes, siteName);
-    ok(`${site.name} ${width}px: section titles come first`, f.title.length === 0, f.title.join('; '));
-    ok(`${site.name} ${width}px: only hero, photo items and short table fill the screen`, f.height.length === 0, f.height.join('; '));
-    ok(`${site.name} ${width}px: each table column has one alignment`, f.column.length === 0, f.column.join('; '));
-    ok(`${site.name} ${width}px: footer links stand apart`, f.links.length === 0, f.links.join('; '));
-    ok(`${site.name} ${width}px: the footer shows the site name once`, f.names === null || f.names === 1, `${f.names} times`);
-    ok(`${site.name} ${width}px: the name box fits, small only when needed`, f.name.length === 0, f.name.join('; '));
+    const f = await page.evaluate(lookFixes, [siteName, P]);
+    ok(`${label} ${width}px: section titles come first`, f.title.length === 0, f.title.join('; '));
+    ok(`${label} ${width}px: only hero, photo items and short table fill the screen`, f.height.length === 0, f.height.join('; '));
+    ok(`${label} ${width}px: each table column has one alignment`, f.column.length === 0, f.column.join('; '));
+    ok(`${label} ${width}px: footer links stand apart`, f.links.length === 0, f.links.join('; '));
+    ok(`${label} ${width}px: the footer shows the site name once`, f.names === null || f.names === 1, `${f.names} times`);
+    ok(`${label} ${width}px: the name box fits, small only when needed`, f.name.length === 0, f.name.join('; '));
     const axe = (await new AxeBuilder({ page }).analyze()).violations;
-    for (const a of axe.filter((x) => onSource.has(x.id))) console.log(`IGNORED ${site.name} ${width}px: axe ${a.id} (${a.nodes.length}: ${a.nodes[0].target}), the source page fails the same rule`);
+    for (const a of axe.filter((x) => onSource.has(x.id))) console.log(`IGNORED ${label} ${width}px: axe ${a.id} (${a.nodes.length}: ${a.nodes[0].target}), the source page fails the same rule`);
     const added = axe.filter((a) => !onSource.has(a.id));
-    ok(`${site.name} ${width}px: axe finds no new problem`, added.length === 0, added.map((a) => `${a.id} (${a.nodes.length}: ${a.nodes[0].target})`).join('; '));
-    if (width !== 820) await page.screenshot({ path: path.join(SHOTS, `${site.name}-${width}.png`), fullPage: true });
+    ok(`${label} ${width}px: axe finds no new problem`, added.length === 0, added.map((a) => `${a.id} (${a.nodes.length}: ${a.nodes[0].target})`).join('; '));
+    if (width !== 820) await page.screenshot({ path: path.join(SHOTS, `${site.name}${P.tag}-${width}.png`), fullPage: true });
+
+    if (TEMPLATE === 'sidebar' && width > 640) {
+      const want = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8')).header;
+      const shown = await page.$$eval('.sb nav .nl', (all) => all.filter((e) => e.getClientRects().length).length);
+      const links = want.nav.length + (want.actions || []).length;
+      ok(`${label} ${width}px: the panel shows every menu link, no "More"`, shown === links && await page.locator('[data-more]').count() === 0, `${shown} of ${links}`);
+    }
 
     // the More button, with the keyboard only
     const more = page.locator('[data-more]');
@@ -283,22 +314,22 @@ for (const site of sites) {
       if (links) {
         await page.keyboard.press('Tab');
         inside = await page.evaluate(() => !!document.activeElement.closest('#more-links a'));
-      } else console.log(`WEAKER ${site.name} ${width}px: "More" holds no link, so Tab is not expected to reach one`);
+      } else console.log(`WEAKER ${label} ${width}px: "More" holds no link, so Tab is not expected to reach one`);
       await page.keyboard.press('Escape');
       const closedAfterEnter = await returned();
       await page.keyboard.press('Space');
       const space = await listed();
       await page.keyboard.press('Escape');
       const closedAfterSpace = await returned();
-      ok(`${site.name} ${width}px: Enter opens the More list`, enter);
-      ok(`${site.name} ${width}px: Space opens the More list`, space);
-      ok(`${site.name} ${width}px: Escape closes More and returns focus`, closedAfterEnter && closedAfterSpace);
-      if (links) ok(`${site.name} ${width}px: Tab reaches a link in More`, inside);
+      ok(`${label} ${width}px: Enter opens the More list`, enter);
+      ok(`${label} ${width}px: Space opens the More list`, space);
+      ok(`${label} ${width}px: Escape closes More and returns focus`, closedAfterEnter && closedAfterSpace);
+      if (links) ok(`${label} ${width}px: Tab reaches a link in More`, inside);
       const target = await page.locator('#more-links a[href^="#"]:not([data-action])').evaluateAll((as) => as.at(-1)?.getAttribute('href'));
       if (target) {
         await page.evaluate((h) => document.getElementById(h.slice(1)).closest('section').scrollIntoView(), target);
         await page.waitForTimeout(300);
-        ok(`${site.name} ${width}px: More is marked when the current link is inside`, await page.locator('.mo-w.on').count() === 1);
+        ok(`${label} ${width}px: More is marked when the current link is inside`, await page.locator('.mo-w.on').count() === 1);
       }
     }
     await context.close();
@@ -312,31 +343,31 @@ for (const site of sites) {
     for (let width = 320; width <= 1440; width += 40) {
       await page.setViewportSize({ width, height: 800 });
       await page.waitForTimeout(120);
-      bad.push(...(await page.evaluate(cut)).map((x) => `${width}px ${x}`));
+      bad.push(...(await page.evaluate(cut, P)).map((x) => `${width}px ${x}`));
     }
-    ok(`${site.name}: no menu link is cut or covered, 320 to 1440px`, bad.length === 0, bad.slice(0, 4).join('; '));
+    ok(`${label}: no menu link is cut or covered, 320 to 1440px`, bad.length === 0, bad.slice(0, 4).join('; '));
 
     const siteName = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8')).site.name;
     for (const width of [320, 360, 390]) {
       await page.setViewportSize({ width, height: 700 });
       await page.waitForTimeout(250);
-      const p = await page.evaluate(phone, siteName);
-      ok(`${site.name} ${width}px: no table text is clipped without a scroll box`, p.table.length === 0, p.table.slice(0, 4).join('; '));
-      ok(`${site.name} ${width}px: the name in the menu bar is at least 12px and whole somewhere`, p.name.length === 0, p.name.join('; '));
-      ok(`${site.name} ${width}px: the hero title's lines are apart`, p.title.length === 0, p.title.join('; '));
-      ok(`${site.name} ${width}px: hero links look alike`, p.links.length === 0, p.links.join('; '));
-      if (site.name === 'greenleaf') ok(`greenleaf ${width}px: "See the menu" matches "Find us"`, ['See the menu', 'Find us'].every((t) => p.actions.includes(t)), p.actions.join(', '));
+      const p = await page.evaluate(phone, [siteName, P]);
+      ok(`${label} ${width}px: no table text is clipped without a scroll box`, p.table.length === 0, p.table.slice(0, 4).join('; '));
+      ok(`${label} ${width}px: the name in the menu bar is at least 12px and whole somewhere`, p.name.length === 0, p.name.join('; '));
+      ok(`${label} ${width}px: the hero title's lines are apart`, p.title.length === 0, p.title.join('; '));
+      ok(`${label} ${width}px: hero links look alike`, p.links.length === 0, p.links.join('; '));
+      if (site.name === 'greenleaf') ok(`greenleaf${P.tag} ${width}px: "See the menu" matches "Find us"`, ['See the menu', 'Find us'].every((t) => p.actions.includes(t)), p.actions.join(', '));
     }
 
     // 24: every link to a page that is not in the upload is still a link
     const lost = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'extraction.json'), 'utf8')).missingPages;
     const hrefs = await page.$$eval('#root a[href]', (as) => as.map((a) => a.getAttribute('href')));
-    ok(`${site.name}: links to pages not in the upload are still links`, lost.every((m) => hrefs.includes(m.href)), lost.filter((m) => !hrefs.includes(m.href)).map((m) => m.href).join(' '));
+    ok(`${label}: links to pages not in the upload are still links`, lost.every((m) => hrefs.includes(m.href)), lost.filter((m) => !hrefs.includes(m.href)).map((m) => m.href).join(' '));
     if (site.name === 'greenleaf') {
       await page.setViewportSize({ width: 1280, height: 800 });
       await page.waitForTimeout(300);
-      const nav = await page.$$eval('.fb nav a:not([aria-current])', (as) => as.map((a) => [a.textContent, a.getAttribute('href'), getComputedStyle(a).color, getComputedStyle(a).opacity]));
-      ok('greenleaf: "Menu" and "Our Story" are links again, styled alike', nav.map((x) => x.slice(0, 2).join('=')).join() === 'Menu=menu/index.html,Our Story=about/index.html' && new Set(nav.map((x) => `${x[2]} ${x[3]}`)).size === 1 && nav[0][3] === '1', JSON.stringify(nav));
+      const nav = await page.$$eval(`${P.bar} nav a:not([aria-current])`, (as) => as.map((a) => [a.textContent, a.getAttribute('href'), getComputedStyle(a).color, getComputedStyle(a).opacity]));
+      ok(`greenleaf${P.tag}: "Menu" and "Our Story" are links again, styled alike`, nav.map((x) => x.slice(0, 2).join('=')).join() === 'Menu=menu/index.html,Our Story=about/index.html' && new Set(nav.map((x) => `${x[2]} ${x[3]}`)).size === 1 && nav[0][3] === '1', JSON.stringify(nav));
     }
 
     // 1: without an h1 the first section is the hero, with its own title, at its own level, and the first photo
@@ -344,12 +375,12 @@ for (const site of sites) {
     if (!content.sections.some((s) => s.type === 'hero')) {
       const at = content.sections.findIndex((s) => s.title);
       const lead = at > 0 && content.sections.slice(0, at).every((s) => s.blocks.every((b) => b.t === 'img' || b.t === 'gallery'));
-      const hero = await page.evaluate(() => {
+      const hero = await page.evaluate((P) => {
         const first = document.querySelector('main > section');
-        return { hero: first.classList.contains('p1'), tag: first.querySelector('.st')?.tagName, photo: !!first.querySelector('.lo img') };
-      });
+        return { hero: first.matches(P.hero), tag: first.querySelector('.st')?.tagName, photo: !!first.querySelector(P.heroPhoto) };
+      }, P);
       const first = content.sections[lead ? at : 0];
-      ok(`${site.name}: no h1: the first section is the hero and keeps its level`, hero.hero && hero.tag === `H${first.level}` && (!lead || hero.photo), JSON.stringify(hero));
+      ok(`${label}: no h1: the first section is the hero and keeps its level`, hero.hero && hero.tag === `H${first.level}` && (!lead || hero.photo), JSON.stringify(hero));
     }
     // 3: the demo's fields stand outside any <form> in the source
     if (site.name === 'demo') {
@@ -358,14 +389,14 @@ for (const site of sites) {
         const loose = [...document.querySelectorAll('main p, main div')].filter((e) => !e.closest('form') && !e.querySelector('form') && /^[+\-\s]+$/.test(e.textContent) && e.textContent.trim());
         return { fields: f?.querySelectorAll('input, select, textarea').length, buttons: [...(f?.querySelectorAll('button') || [])].map((b) => b.textContent).join(' '), loose: loose.length, other: !!document.getElementById('other-content') };
       });
-      ok('demo: fields outside a <form> are a form again, nothing left as loose text', form.fields === 4 && form.buttons === '' && form.loose === 0 && !form.other, JSON.stringify(form));
+      ok(`demo${P.tag}: fields outside a <form> are a form again, nothing left as loose text`, form.fields === 4 && form.buttons === '' && form.loose === 0 && !form.other, JSON.stringify(form));
     }
     // 7: "Closed" lines up with the times
     if (site.name === 'clinic') {
       await page.setViewportSize({ width: 1280, height: 800 });
       const edges = await page.$$eval('tbody td', (cells) => cells.map((c) => { const r = document.createRange(); r.selectNodeContents(c); return [c.textContent, c.cellIndex, Math.round(r.getBoundingClientRect().right)]; }));
       const closed = edges.filter(([t]) => t === 'Closed');
-      ok('clinic: "Closed" lines up with the times', closed.length === 2 && closed.every(([, i, right]) => edges.filter((e) => e[1] === i).every((e) => Math.abs(e[2] - right) <= 1)), JSON.stringify(edges));
+      ok(`clinic${P.tag}: "Closed" lines up with the times`, closed.length === 2 && closed.every(([, i, right]) => edges.filter((e) => e[1] === i).every((e) => Math.abs(e[2] - right) <= 1)), JSON.stringify(edges));
     }
     await page.close();
   }
@@ -374,42 +405,49 @@ for (const site of sites) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     await page.goto(`${server.url}/`);
     const count = (s) => page.locator(s).count();
-    if (site.name === 'bakery') {
-      ok('bakery: 4 items with photos are one big photo and rows', await count('.p2') === 1 && await count('.p2 .rows article') === 3 && await count('.p2 .big img') === 1);
-      ok('bakery: hero with photo, table on Third, form with photo, footer with address', await count('.p1:not(.np) .lo img') === 1 && await count('.p3.t-third table') === 1 && await count('.p4:not(.nf) .shot img') === 1 && await count('footer address, footer .addr') === 1);
-      ok('bakery: table header row is shown', await page.locator('.p3 thead th').first().isVisible());
+    if (site.name === 'bakery' && TEMPLATE === 'floatbar') {
+      ok(`bakery${P.tag}: 4 items with photos are one big photo and rows`, await count('.p2') === 1 && await count('.p2 .rows article') === 3 && await count('.p2 .big img') === 1);
+      ok(`bakery${P.tag}: hero with photo, table on Third, form with photo, footer with address`, await count('.p1:not(.np) .lo img') === 1 && await count('.p3.t-third table') === 1 && await count('.p4:not(.nf) .shot img') === 1 && await count('footer address, footer .addr') === 1);
+      ok(`bakery${P.tag}: table header row is shown`, await page.locator('.p3 thead th').first().isVisible());
     }
-    if (site.name === 'clinic') ok('clinic: no photos: big-text hero, list, no photo box', await count('.p1.np .nx') === 1 && await count('.pl .li article') === 6 && await count('.shot') === 0 && await count('.p4.nf') === 1);
+    if (site.name === 'clinic' && TEMPLATE === 'floatbar') ok(`clinic${P.tag}: no photos: big-text hero, list, no photo box`, await count('.p1.np .nx') === 1 && await count('.pl .li article') === 6 && await count('.shot') === 0 && await count('.p4.nf') === 1);
     if (site.name === 'uni') {
-      ok('uni: long name stays at normal size in its own box', await count('.fbt.long') === 1);
-      const tw = page.locator('.pw .tw');
-      ok('uni: 6 columns scroll in a named box that takes keyboard focus', await tw.count() === 1 && await tw.getAttribute('tabindex') === '0' && !!(await tw.getAttribute('aria-label')));
-      const q = await page.$$eval('.p1 > .st, .pt > .st', (all) => all.map((h) => `${h.textContent.length}:${h.style.getPropertyValue('--q')}`));
-      ok('uni: long headings are set smaller', q.join() === '64:0.52,50:0.72', q.join());
+      ok(`uni${P.tag}: long name stays at normal size in its own box`, await count(`${P.root}.long`) === 1);
+      const tw = page.locator(P.wide);
+      ok(`uni${P.tag}: 6 columns scroll in a named box that takes keyboard focus`, await tw.count() === 1 && await tw.getAttribute('tabindex') === '0' && !!(await tw.getAttribute('aria-label')));
+      const q = await page.$$eval(P.headings, (all) => all.map((h) => `${h.textContent.length}:${h.style.getPropertyValue('--q')}`));
+      ok(`uni${P.tag}: long headings are set smaller`, q.join() === '64:0.52,50:0.72', q.join());
     }
+    if (site.name === 'bakery' && TEMPLATE === 'sidebar') {
+      ok('bakery-sidebar: 4 items with photos are a staggered grid', await count('.gr') === 1 && await count('.gr article') === 4 && await count('.gr article .shot img') === 4);
+      ok('bakery-sidebar: hero with photo, table on white, form on Third, address in panel and footer', await count('.sh1 .wide img') === 1 && await count('.hr.t-white table') === 1 && await count('.or.t-third form') === 1 && await count('.sb address') === 1 && await count('footer address, footer .addr') === 1);
+      ok('bakery-sidebar: table header row is shown', await page.locator('.hr thead th').first().isVisible());
+    }
+    if (site.name === 'clinic' && TEMPLATE === 'sidebar') ok('clinic-sidebar: no photos: hero on Third, list, no photo box', await count('.sh1.t-third .st') === 1 && await count('.bl .li article') === 6 && await count('.shot') === 0 && await count('.or') === 1);
     await page.close();
   }
   await server.close();
 }
 
 // ---- no sample words or pictures in a site made from other content
-if (sites.some((s) => s.name === 'demo') && fs.existsSync(path.join(OUT, 'demo', 'job', 'react-site', 'dist'))) {
-  console.log('\n== sample text');
+for (const TEMPLATE of templates) if (sites.some((s) => s.name === 'demo') && fs.existsSync(path.join(OUT, 'demo', PARTS[TEMPLATE].job, 'react-site', 'dist'))) {
+  console.log(`\n== sample text${PARTS[TEMPLATE].tag}`);
   const S = new Function(`${fs.readFileSync('reference/templates-v3/sample-sites.js', 'utf8')};return SITES`)();
   const words = new Set(['Sunrise', 'Klinik Damai', 'Northern Valley']);
   const walk = (v) => (typeof v === 'string' ? v.length >= 20 && words.add(v) : v && typeof v === 'object' && Object.values(v).forEach(walk));
   walk(S);
   const source = fs.readFileSync('testing1/demo-site.html', 'utf8').replace(/&copy;/g, '©');
-  const site = path.join(OUT, 'demo', 'job', 'react-site');
+  const site = path.join(OUT, 'demo', PARTS[TEMPLATE].job, 'react-site');
   const made = ['dist', 'src'].flatMap((d) => fs.readdirSync(path.join(site, d), { recursive: true }).filter((f) => /\.(html|js|jsx|css|json)$/.test(f)).map((f) => fs.readFileSync(path.join(site, d, f), 'utf8'))).join('\n');
   const found = [...words].filter((w) => !source.includes(w) && made.includes(w));
-  ok(`demo: none of ${words.size} sample strings in the generated site`, found.length === 0, found.slice(0, 3).join(' | '));
+  ok(`demo${PARTS[TEMPLATE].tag}: none of ${words.size} sample strings in the generated site`, found.length === 0, found.slice(0, 3).join(' | '));
 }
 
 // ---- extractor and converter rules, on small pages made here
-if (!only.length || only.includes('rules')) {
-  console.log('\n== rules');
-  const tmp = path.join(OUT, 'rules');
+if (!only.length || only.includes('rules')) for (const TEMPLATE of templates) {
+  const P = PARTS[TEMPLATE];
+  console.log(`\n== rules${P.tag}`);
+  const tmp = path.join(OUT, `rules${P.tag}`);
   const extract = (name, head, body, template = TEMPLATE) => {
     const dir = path.join(tmp, name);
     fs.mkdirSync(dir, { recursive: true });
@@ -492,13 +530,40 @@ if (!only.length || only.includes('rules')) {
   ok('a symbol button beside a field stays in the form', parts.find((b) => b.t === 'form')?.buttons?.length === 1, JSON.stringify(parts));
   const listing = buildHtml({ id: 'test', meta: {}, status: {}, result: { react: { dropped: symbols.extraction.dropped, checks: {} } }, jobDir: tmp }).html;
   ok('the report lists the buttons left out', listing.includes('button without a name: +') && listing.includes('button without a name: -'));
-  if (fs.existsSync(path.join(OUT, 'demo', 'job', 'react-extract', 'extraction.json'))) {
-    const demoOut = JSON.parse(fs.readFileSync(path.join(OUT, 'demo', 'job', 'react-extract', 'extraction.json'), 'utf8'));
+  if (fs.existsSync(path.join(OUT, 'demo', P.job, 'react-extract', 'extraction.json'))) {
+    const demoOut = JSON.parse(fs.readFileSync(path.join(OUT, 'demo', P.job, 'react-extract', 'extraction.json'), 'utf8'));
     ok('demo: "+" and "-" are listed as left out', demoOut.dropped.filter((d) => d.what === 'button without a name').map((d) => d.label).join(' ') === '+ -');
   }
 
+  // a submit button without text takes the name the source gives it; with none, the form stays and it is listed
+  const nameless = (n, button) => extract(`send-${n}`, '<title>B</title>', `<main><h2>Ask</h2><form><label for="q">Name</label><input id="q">${button}</form></main>`);
+  const sent = (x) => x.content.sections[0].blocks.find((b) => b.t === 'form');
+  const given = [
+    nameless('aria', '<button aria-label="Send it"><svg></svg></button>'),
+    nameless('title', '<button type="submit" title="Send it"><i></i></button>'),
+    nameless('value', '<button value="Send it"></button>'),
+    nameless('alt', '<button><img src="go.png" alt="Send it"></button>'),
+    nameless('image', '<input type="image" src="go.png" alt="Send it">'),
+  ].map((x) => sent(x).submit);
+  ok('a submit button without text is named by aria-label, title, value or image alt', given.every((s) => s === 'Send it'), JSON.stringify(given));
+  const none = nameless('none', '<button><svg></svg></button>');
+  const listed = buildHtml({ id: 'test', meta: {}, status: {}, result: { react: { dropped: none.extraction.dropped, checks: {} } }, jobDir: tmp }).html;
+  ok('without any name the form stays, no text is made up, and the report says so', sent(none)?.fields.length === 1 && !sent(none).submit && !sent(none).buttons && listed.includes('Submit button has no name'), JSON.stringify(sent(none)));
+  const demoJob = path.join(OUT, 'demo', P.job);
+  if (fs.existsSync(path.join(demoJob, 'react-extract', 'extraction.json'))) {
+    const demoOut = JSON.parse(fs.readFileSync(path.join(demoJob, 'react-extract', 'extraction.json'), 'utf8'));
+    const server = await serveDir(path.join(demoJob, 'react-site', 'dist'));
+    const page = await browser.newPage();
+    await page.goto(`${server.url}/`, { waitUntil: 'load' });
+    const form = await page.evaluate(() => ({ fields: document.querySelectorAll('main form input, main form textarea, main form select').length, buttons: document.querySelectorAll('main form button').length }));
+    await page.close();
+    await server.close();
+    ok(`demo${P.tag}: the icon-only send button is listed as "Submit button has no name", the form is kept`, demoOut.dropped.filter((d) => d.what === 'Submit button has no name').length === 1 && form.fields === 4 && form.buttons === 0, JSON.stringify(form));
+  }
+
   // a name too long for three lines on a phone (none of the sites has one), on a page without a footer
-  const long = 'The Northern Valley Community Association for Adult Learning, Family Counselling and Neighbourhood Support Services';
+  const long = 'The Northern Valley Community Association for Adult Learning, Family Counselling and Neighbourhood Support Services'
+    + (TEMPLATE === 'sidebar' ? ' for the Districts of Kangar, Arau, Kuala Perlis and the Surrounding Villages and Islands' : '');
   const wordy = extract('wordy', '<title>W</title>', `<header><a class="logo" href="index.html">${long}</a><nav><ul><li><a href="#a">About</a></li></ul></nav></header><main><h2 id="a">About</h2><p>Text.</p></main>`);
   const wordySite = path.join(tmp, 'wordy', 'site');
   prepareSite(wordySite, path.join(tmp, 'wordy', 'out'), wordy.content);
@@ -512,7 +577,7 @@ if (!only.length || only.includes('rules')) {
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(250);
     const read = () => page.evaluate(() => {
-      const span = document.querySelector('.fb .logo span');
+      const span = document.querySelector('header .logo span');
       const footer = document.querySelector('footer');
       return { shown: span.textContent, size: parseFloat(getComputedStyle(span).fontSize), label: span.closest('a')?.getAttribute('aria-label'), footer: footer?.getClientRects().length ? footer.innerText.trim() : '' };
     });
@@ -549,8 +614,18 @@ if (!only.length || only.includes('rules')) {
     await page.goto(`${server.url}/`, { waitUntil: 'load' });
     await page.evaluate(() => document.fonts.ready);
     await page.waitForTimeout(250);
+    // Sidebar has no "More" on a computer: its menu is read there, "More" on a phone
+    let desktopMenu = null;
+    if (TEMPLATE === 'sidebar') {
+      desktopMenu = await page.evaluate(() => {
+        const look = (t) => { const c = getComputedStyle([...document.querySelectorAll('.sb nav > a.nl:not([aria-current])')].find((e) => e.textContent === t)); return [c.color, c.backgroundColor, c.opacity, c.fontWeight, c.textDecorationLine].join('|'); };
+        return look('Menu') === look('Section number 1') && look('Our Story') === look('Section number 8');
+      });
+      await page.setViewportSize({ width: 360, height: 700 });
+      await page.waitForTimeout(300);
+    }
     await page.locator('[data-more]').click();
-    const seen = await page.evaluate(() => {
+    const seen = await page.evaluate((P) => {
       const look = (e) => { const c = getComputedStyle(e); return [c.color, c.backgroundColor, c.opacity, c.fontWeight, c.textDecorationLine].join('|'); };
       const find = (where, text) => [...document.querySelectorAll(where)].find((e) => e.textContent === text);
       const pair = (where, a, b) => { const x = find(where, a), y = find(where, b); return !!x && !!y && look(x) === look(y); };
@@ -558,12 +633,13 @@ if (!only.length || only.includes('rules')) {
       return {
         links,
         text: document.getElementById('root').textContent,
-        hero: pair('.p1 a.bt', 'See the menu', 'Find us'),
-        menu: pair('.fb nav > a.nl:not([aria-current])', 'Menu', 'Section number 1'),
+        hero: pair(`${P.hero} a.bt`, 'See the menu', 'Find us'),
+        menu: P.bar === '.sb' ? null : pair('.fb nav > a.nl:not([aria-current])', 'Menu', 'Section number 1'),
         more: [...document.querySelectorAll('#more-links a')].some((a) => a.textContent === 'Our Story') && pair('#more-links a:not([aria-current])', 'Our Story', 'Section number 8'),
         footer: pair('footer a', 'RSS', 'Live'),
       };
-    });
+    }, P);
+    if (TEMPLATE === 'sidebar') seen.menu = desktopMenu;
     const want = ['See the menu=menu/index.html', 'Menu=menu/index.html', 'Our Story=about/index.html', 'RSS=feed/index.html', 'Brochure=brochure.pdf'];
     ok('hero, menu, More and footer keep the original href', want.every((w) => seen.links.includes(w)), seen.links.join(' '));
     ok('a missing page looks like the other links in its place (hero, menu, More, footer)', seen.hero && seen.menu && seen.more && seen.footer, JSON.stringify({ hero: seen.hero, menu: seen.menu, more: seen.more, footer: seen.footer }));

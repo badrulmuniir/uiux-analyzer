@@ -129,6 +129,13 @@ Polish, 2026-12-27:
 23. **Hero links.** Standalone links in the hero all use the one button style. 
 24. **Links to missing pages.** A link to a page or file that is not in the upload stays a real link with its original href, styled like the other links in that place (hero, menu, More, footer). The report lists them as "Links to pages not in this upload". Only a link that goes nowhere at all (an empty href, `#`, a `#anchor` with no matching section, or a `javascript:` or similar address) becomes plain text, and is listed too.
 
+Sidebar and buttons, 2026-12-27:
+
+25. **Submit button without text.** Its name is its aria-label, title, value, or the alt of an image in it. Without any, the form is kept, no text is made up, and the report lists "Submit button has no name". All templates.
+26. **Sidebar hero.** The title comes first (decision 11), so the photo stands under it, not above it as in the reference.
+27. **Sidebar height.** No Sidebar section is stretched to the screen. The panel scrolls by itself when the menu is taller than the screen.
+28. **Sidebar, narrow right side.** When the space beside the panel is under 760px, the two-column sections and the photo grid stack in one column.
+
 ## Phases
 - 1: remove the old colour picker and shine; add `template`, `colours`, `font`, the colour sets and the font sets.
 - 2a: converter, extractor changes, footer, Floatbar. The old content-kept tests must still pass.

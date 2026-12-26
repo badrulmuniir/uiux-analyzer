@@ -8,6 +8,7 @@ import { TemplateContext } from './theme-context.js';
 import { Header, Footer } from './components/Chrome.jsx';
 import Section from './components/Section.jsx';
 import Floatbar from './v3/Floatbar.jsx';
+import Sidebar from './v3/Sidebar.jsx';
 
 const TEMPLATES = { business, minimal, sidebar, pill };
 
@@ -40,6 +41,7 @@ export default function App({ content }) {
   }, [base]);
 
   if (site.template === 'floatbar') return <Floatbar content={content} />;
+  if (site.template === 'sidebar') return <Sidebar content={content} />;
 
   const skip = <a href="#main" className={T.skip}>Skip to content</a>;
   const body = (
