@@ -43,8 +43,7 @@ const json = (body) => ({ method: "POST", headers: { "Content-Type": "applicatio
 export const getPreviews = (id, signal) => request(`/api/jobs/${id}/previews`, { signal });
 export const retryPreviews = (id) => request(`/api/jobs/${id}/previews`, { method: "POST" });
 export const themePreviewUrl = (id, template) => `/api/jobs/${id}/preview/${template}/`;
-// custom: { colors, shine }, or null for "from my site"
-export const startJob = (id, template, custom) => request(`/api/jobs/${id}/start`, json({ template, ...custom }));
+export const startJob = (id, template) => request(`/api/jobs/${id}/start`, json({ template }));
 export const deleteDraft = (id) => request(`/api/jobs/${id}`, { method: "DELETE" });
 export const rebuildJob = (id, template) => request(`/api/jobs/${id}/rebuild`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ template }) });
 export const previewUrl = (id, name) => `/api/jobs/${id}/preview/${name}`;

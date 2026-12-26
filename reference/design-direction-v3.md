@@ -1,0 +1,118 @@
+# ArcWise design direction v3 (reference for Claude Code)
+
+Date: 2026-12-26. Status: approved by the user. This replaces design-direction-v2.md (Clear, Bold, Calm), which must not be built.
+
+## Files to read
+| File | What it is |
+|---|---|
+| `reference/templates-v3/styles.css` | Exact look of the 3 templates. `#A` = Floatbar, `#B` = Sidebar, `#C` = Big name |
+| `reference/templates-v3/render.js` | Which block each template draws, and the adapt rules |
+| `reference/templates-v3/behaviour.js` | Scroll animations, active link, More button |
+| `reference/templates-v3/sample-sites.js` | 4 sample sites to test with |
+| `reference/templates-v3/preview.html` | The approved result. Open it in a browser. Do not read it as text, it holds large embedded images |
+
+These are reference code. Rebuild them as React components in `templates/react-site/`. Do not paste `innerHTML` strings into React. The sample words and pictures are test data only and must never appear in a generated site.
+
+## What the user picks
+Three choices. Choosing a template also sets its suggested colour set and font. The user can then change either one.
+
+| Template | Key | Suggested colours | Suggested font |
+|---|---|---|---|
+| Floatbar | `floatbar` | `moonlight` | `strong` |
+| Sidebar | `sidebar` | `garden` | `friendly` |
+| Big name | `bigname` | `fiesta` | `classic` |
+
+Server fields: `template`, `colours`, `font`. Accept only the keys on this page. If `colours` or `font` is missing, use the suggested one for the template. Default template: `floatbar`.
+
+Old saved jobs may hold old keys. Map them: `pill` to `floatbar`, `minimal` to `bigname`, `sidebar` stays `sidebar`. Old custom colours are ignored.
+
+## Colour sets
+| Set | Primary | Secondary | Third | Text on Third | White on Primary | Primary on Secondary | Text on Third (ratio) |
+|---|---|---|---|---|---|---|---|
+| `moonlight` | #2B2D42 | #EDF2F4 | #D90429 | #FFFFFF | 13.5 | 12.0 | 5.3 |
+| `garden` | #0B6547 | #EAF6F2 | #FFD400 | #1F1E1D | 7.1 | 6.4 | 11.6 |
+| `fiesta` | #813405 | #F8DDA4 | #F9A03F | #1F1E1D | 8.7 | 6.5 | 8.0 |
+
+Body text is #1F1E1D. No custom colours, no shine, no "From my site" colours. Third is not used for text on a light background. Links in body text use Primary with an underline.
+
+## Fonts
+| Key | Headings | Body |
+|---|---|---|
+| `strong` | Archivo (wide) | Archivo |
+| `friendly` | Bricolage Grotesque | Instrument Sans |
+| `classic` | Roboto Serif | Instrument Sans |
+
+All are open licence (OFL). Bundle them from `@fontsource-variable/archivo`, `bricolage-grotesque`, `roboto-serif` and `instrument-sans`. Use the `wdth` files for the three heading fonts, because the templates change letter width. Bundle only the chosen font set in each generated site. Nothing loads from the internet. Exact weights, widths and spacing are in `styles.css` under `html[data-f]`.
+
+## Templates and motion
+| Template | Layout | Motion |
+|---|---|---|
+| Floatbar | Small menu bar floats on top. Full-screen sections | Each section slides over the last one. A block slides to the active link |
+| Sidebar | Full-height side panel with name, menu, address. Top bar on phones | Photos open like a curtain. A block slides to the active link |
+| Big name | Site name as wide as the screen | Name shrinks into the top bar. Photos swap while the list scrolls. Letters get wider on the active item |
+
+Motion rules:
+- With `prefers-reduced-motion: reduce`, nothing moves and sections do not stack.
+- All content is visible without the animation code running.
+- No motion library. CSS and one small script are enough.
+
+## Adapt rules (most important part)
+| If the site has | Do this |
+|---|---|
+| No hero photo | Draw the hero as big text on a full colour block. No empty photo box |
+| Items without photos | Draw a list with big names and lines. Never an empty picture column |
+| 2 to 4 items, all with photos (Floatbar) | One big photo and rows. Any other number: use the list |
+| Site name longer than 20 letters | Show the name at normal size in every template. No shrinking name in Big name |
+| Menu links that do not fit | Move the last links into a **More** button. Measure the real width again on resize. Sidebar shows all links on a computer |
+| Heading of 31 to 55 letters | 72% size. Longer than 55: 52% size |
+| Table with more than 3 columns | Put it in a box that scrolls sideways. The box can get keyboard focus and has a label |
+| Section taller than the screen (Floatbar) | Stick it by its bottom edge, so it can be read to the end first. See `size()` in `behaviour.js` |
+| Two sections side by side with the same background | Change one, so the edge is visible |
+| No address, hours, form or footer text | Leave that part out. Never draw an empty block and never invent text |
+
+More button: a real `<button>` with `aria-expanded`. Escape closes it and returns focus. When the active link is inside it, the button is marked.
+
+Content the extractor finds but no block fits (video, map, gallery, long post list) must still appear in one plain readable block. Content kept beats design.
+
+## Shared rules
+1. Corners 4px on buttons and fields, 8px on the floating bar. No pill shapes.
+2. No equal-card grids. Only the floating bar has a shadow.
+3. One button style: Third colour, or Primary where the background is already Third.
+4. Every field has a visible label. Hours and timetables are real tables with header cells.
+5. Tap targets at least 44px high in menus.
+6. Footer: site name, address, legal text and links, only what the source has.
+
+## Acceptance checks
+1. Contrast: every pair in the colour table at least 4.5, white on Primary at least 7. Run over all 3 sets.
+2. No sideways page scroll at 360, 820 and 1280px, for all 4 sample sites on all 3 templates.
+3. Accessibility: axe finds no new problem in the generated site. Its score equals or beats the source site.
+4. Content kept: all text, images, links, forms and tables are still there, in the DOM, including links inside More.
+5. More button works with the keyboard.
+6. Reduced motion: no movement and no hidden content.
+7. A site with no photos has no empty picture box.
+8. No sample text from this folder in any generated site.
+
+## Out of scope now
+Dark mode, custom colours, shop cart, login, video, map and gallery layouts, social icons, header buttons, AI labelling decision.
+
+## Decisions
+Date: 2026-12-26. Agreed after the plan. Where these differ from the text above or from the reference code, these win.
+
+1. **Titles and heading levels.** Section titles stay visible and every heading keeps its source level. The look comes from CSS.
+2. **Table headers.** Header rows are never hidden. A table with 3 columns or fewer shows them as a small header row.
+3. **No `innerHTML`.** A converter turns the extractor's HTML strings into React elements. It works from an allow list of tags. An unknown tag keeps its text. `javascript:` and other unsafe URLs are blocked.
+4. **Address.** Read only from an `<address>` element. Without one, leave it out. Never guess.
+5. **Video, map, iframe.** The extractor still drops them (a plain block for them is a separate task), but every dropped one must be listed in the report. Never drop one silently.
+6. **Header buttons.** Shown as ordinary menu links.
+7. **Site name.** Take the first that exists: header brand text, logo alt text, `og:site_name`, page title.
+8. **Behaviour checks.** They open the More button and measure stacked sections with reduced motion, without requiring less than before. In Phase 3, Floatbar is also tested with motion ON, proving that every section can be read to its end.
+9. **Smaller points.** No "today" highlight. A price is an ordinary paragraph. Only number cells are right-aligned and kept on one line. If only some items have photos, use the list and show those photos small. Unknown `template`, `colours` or `font` values are rejected; old `colors` and `shine` are ignored.
+
+## Phases
+- 1: remove the old colour picker and shine; add `template`, `colours`, `font`, the colour sets and the font sets.
+- 2a: converter, extractor changes, footer, Floatbar. The old content-kept tests must still pass.
+- 2b: Sidebar and Big name. Only now remove the old templates and Tailwind.
+- 3: motion.
+- 4: picker screen.
+
+No test is loosened to make it pass.

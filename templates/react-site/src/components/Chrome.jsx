@@ -75,7 +75,7 @@ function SidebarHeader({ header }) {
   const item = (x, key, action) => {
     const inner = x.img ? <Img im={x.img} className="h-6 w-auto" /> : x.label;
     const current = !action && active && x.href === active;
-    const cls = x.button ? `${T.navButton} arc-btn` : `${T.navLink} ${current ? T.navActive : T.navIdle}`;
+    const cls = x.button ? T.navButton : `${T.navLink} ${current ? T.navActive : T.navIdle}`;
     return (
       <li key={key} className="flex flex-col">
         {x.href
@@ -86,7 +86,7 @@ function SidebarHeader({ header }) {
   };
   const any = nav.length + actions.length > 0;
   return (
-    <header className={`${T.header} arc-nav`} ref={ref}>
+    <header className={T.header} ref={ref}>
       <nav aria-label="Main" className={T.headerIn}>
         <Brand className={T.brand} href={brand.href === null ? undefined : brand.href || 'index.html'}>
           {brand.img ? <Img im={brand.img} className="h-7 w-auto" /> : null}
@@ -129,7 +129,7 @@ function TopHeader({ header }) {
   // header links that are not menu items. Text, href and aria-label are the source's own.
   const actionLinks = () => actions.map((a, i) => {
     const inner = a.img ? <Img im={a.img} className="h-6 w-auto" /> : a.label;
-    const cls = a.button ? `${T.navButton} arc-btn` : T.navLink;
+    const cls = a.button ? T.navButton : T.navLink;
     return (
       <li key={`a-${i}`}>
         {a.href
@@ -142,7 +142,7 @@ function TopHeader({ header }) {
 
   return (
     <header className={T.header} ref={ref}>
-      <div className={`${T.headerIn} ${wide ? T.headerWide : T.headerNarrow} ${scrolled ? T.headerScrolled : ''} relative arc-nav`}>
+      <div className={`${T.headerIn} ${wide ? T.headerWide : T.headerNarrow} ${scrolled ? T.headerScrolled : ''} relative`}>
         <Brand className={T.brand} href={brand.href === null ? undefined : brand.href || 'index.html'}>
           {brand.img ? <Img im={brand.img} className="h-7 w-auto" /> : null}
           {brand.text}

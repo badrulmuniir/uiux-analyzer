@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getPreviews, retryPreviews, themePreviewUrl } from "../api.js";
 import { THEMES } from "../util.js";
-import Colours from "./Colours.jsx";
-import { customCss } from "../../../shared/colors.mjs";
 
 const WIDTH = 960; // the small previews show the desktop layout, scaled down
 const KEYS = Object.keys(THEMES);
@@ -45,11 +43,8 @@ function Status({ error, onRetry }) {
   );
 }
 
-// The chosen colours go into a preview frame as CSS, the same CSS the build writes ('' = from my site).
-const sendTheme = (frame, css) => frame.current?.contentWindow.postMessage({ arcwise: "theme", css }, "*");
-
 // A small preview that scrolls by itself. Hover or keyboard focus on its card pauses it (paused).
-function Thumb({ src, paused, css }) {
+function Thumb({ src, paused }) {
   const box = useRef(null);
   const frame = useRef(null);
   const [size, setSize] = useState({ scale: 0.45, height: 600 });
@@ -69,7 +64,6 @@ function Thumb({ src, paused, css }) {
   }, []);
   useEffect(() => { setReady(false); }, [src]);
   useEffect(() => { if (ready) frame.current?.contentWindow.postMessage({ arcwise: "play", value: !paused }, "*"); }, [ready, paused]);
-  useEffect(() => { if (ready) sendTheme(frame, css); }, [ready, css]);
   return (
     <div className="pv" ref={box}>
       {src && <iframe ref={frame} src={src} title="" aria-hidden="true" sandbox="allow-scripts" tabIndex={-1} inert style={{ width: WIDTH, height: size.height, transform: `scale(${size.scale})` }} />}
@@ -78,12 +72,12 @@ function Thumb({ src, paused, css }) {
 }
 
 // A card is the preview and nothing else: one button over it. The Retry button sits above that button.
-function Card({ label, src, css, error, onRetry, chosen, onOpen, buttonRef }) {
+function Card({ label, src, error, onRetry, chosen, onOpen, buttonRef }) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   return (
     <div className={`gcard${chosen ? " on" : ""}`} onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)} onPointerLeave={() => setHover(false)}>
-      <Thumb src={src} css={css} paused={hover || focus} />
+      <Thumb src={src} paused={hover || focus} />
       {chosen && (
         <span className="tick" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg></span>
       )}
@@ -97,23 +91,18 @@ function Card({ label, src, css, error, onRetry, chosen, onOpen, buttonRef }) {
 const Chevron = ({ d }) => <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 // Full-screen preview: a modal <dialog>, so focus stays inside, Escape closes and the page behind is inert.
-function FullPreview({ shown, chosen, src, css, previews, onSwitch, onChoose, onClose }) {
+function FullPreview({ shown, chosen, src, previews, onSwitch, onChoose, onClose }) {
   const dialog = useRef(null);
   const frame = useRef(null);
   const theme = THEMES[shown];
   const [prev, next] = [turn(shown, -1), turn(shown, 1)];
   useEffect(() => { if (!dialog.current.open) dialog.current.showModal(); }, []);
-  useEffect(() => { sendTheme(frame, css); }, [css]);
-  // the preview is ready for the colours; Escape pressed while the focus is inside it
+  // Escape pressed while the focus is inside the preview frame
   useEffect(() => {
-    const on = (e) => {
-      if (e.source !== frame.current?.contentWindow) return;
-      if (e.data?.arcwise === "ready") sendTheme(frame, css);
-      if (e.data?.arcwise === "escape") onClose();
-    };
+    const on = (e) => { if (e.source === frame.current?.contentWindow && e.data?.arcwise === "escape") onClose(); };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
-  }, [onClose, css]);
+  }, [onClose]);
   return (
     <dialog ref={dialog} className="fp" role="dialog" aria-modal="true" aria-label={`${theme.name} theme, full preview`} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <div className="fp-top">
@@ -138,7 +127,7 @@ function FullPreview({ shown, chosen, src, css, previews, onSwitch, onChoose, on
           <div className="fp-other">
             Other themes
             {[next, prev].map((alt) => (
-              <Card key={alt} label={`Open ${THEMES[alt].name} theme full preview`} src={src(alt)} css={css} error={previews.error} onOpen={() => onSwitch(alt)} />
+              <Card key={alt} label={`Open ${THEMES[alt].name} theme full preview`} src={src(alt)} error={previews.error} onOpen={() => onSwitch(alt)} />
             ))}
           </div>
         </div>
@@ -147,9 +136,8 @@ function FullPreview({ shown, chosen, src, css, previews, onSwitch, onChoose, on
   );
 }
 
-export default function PickTheme({ file, jobId, pages, template, onTemplate, colours, onColours, custom, onBack, onStart, busy, error }) {
+export default function PickTheme({ file, jobId, pages, template, onTemplate, onBack, onStart, busy, error }) {
   const previews = usePreviews(jobId);
-  const css = custom ? customCss(custom.colors, custom.shine) : "";
   const [open, setOpen] = useState(null); // theme shown full screen
   const [returnTo, setReturnTo] = useState(null); // card that gets the focus back
   const heading = useRef(null);
@@ -180,21 +168,20 @@ export default function PickTheme({ file, jobId, pages, template, onTemplate, co
         <div className="filerow"><span>File</span><strong>{file.name}{pages > 0 && ` · ${pages} page${pages === 1 ? "" : "s"} found`}</strong></div>
         <div className="gallery" role="group" aria-label="Themes">
           {KEYS.map((key) => (
-            <Card key={key} chosen={template === key} src={src(key)} css={css} error={previews.error} onRetry={previews.retry}
+            <Card key={key} chosen={template === key} src={src(key)} error={previews.error} onRetry={previews.retry}
               buttonRef={(el) => (cards.current[key] = el)}
               label={`${THEMES[key].name} theme${template === key ? ", chosen" : ""}. Open full preview.`}
               onOpen={() => { openFrom.current = key; setOpen(key); }} />
           ))}
         </div>
         <p className="pick-note">Open a preview to see the whole site. The pink tick marks your chosen theme. Previews show your page as uploaded, before any fix.</p>
-        <Colours value={colours} onChange={onColours} />
         {error && <p className="err" role="alert">{error}</p>}
       </div>
       <div className="pick-foot">
         <button type="button" className="btn" onClick={onBack}>Back</button>
         <button type="button" className="pinkb" onClick={onStart} aria-busy={busy}>{busy ? "Starting…" : "Start analysis"}</button>
       </div>
-      {open && <FullPreview shown={open} chosen={template} src={src} css={css} previews={previews} onSwitch={setOpen} onChoose={choose} onClose={close} />}
+      {open && <FullPreview shown={open} chosen={template} src={src} previews={previews} onSwitch={setOpen} onChoose={choose} onClose={close} />}
     </main>
   );
 }

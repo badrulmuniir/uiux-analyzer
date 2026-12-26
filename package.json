@@ -11,8 +11,7 @@
     "test:pick": "node tests/pick-theme.mjs",
     "test:table": "node tests/table-rule.mjs",
     "test:react-fail": "node tests/react-fail.mjs",
-    "test:colors": "node tests/colors.mjs",
-    "test:template-colors": "node tests/template-colors.mjs"
+    "test:design": "node tests/design.mjs"
   },
   "keywords": [],
   "author": "",

@@ -134,34 +134,13 @@ try {
     }
   }
 
-  // ---- colours: the previews take the chosen colours, and so does the build
-  const navColour = (t) => page.frames().find((f) => f.url().endsWith(`/preview/${t}/`)).evaluate(() => getComputedStyle(document.querySelector('.arc-nav')).backgroundColor);
-  const before = await navColour('sidebar');
-  await page.getByRole('button', { name: 'Custom colours' }).click();
-  await page.getByRole('button', { name: 'Harbour' }).click();
-  const harbour = 'rgb(11, 34, 101)'; // #0B2265
-  await waitFor('preview colours', async () => (await navColour('sidebar')) === harbour, 10000);
-  ok('all three previews use the chosen colours', (await Promise.all(['minimal', 'sidebar', 'pill'].map(navColour))).every((c) => c === harbour));
-  ok('four contrast lines pass', (await page.locator('.cols-checks li').allInnerTexts()).filter((t) => /pass$/.test(t)).length === 4);
-  await page.locator('.cols').screenshot({ path: path.join(OUT, '4-colours.png') });
-  await side.click(); await dialog.waitFor();
-  const full = await waitFor('full frame', () => page.frames().find((f) => f.url().endsWith('/sidebar/?full')), 20000);
-  await waitFor('full preview colours', async () => (await full.evaluate(() => getComputedStyle(document.querySelector('.arc-nav')).backgroundColor)) === harbour, 10000);
-  ok('full preview uses the chosen colours', true);
-  await page.getByRole('button', { name: 'Close preview' }).click();
-  await page.getByRole('button', { name: 'From my site' }).click();
-  await waitFor('site colours back', async () => (await navColour('sidebar')) === before, 10000);
-  ok('From my site puts the preview back', true);
-  await page.getByRole('button', { name: 'Custom colours' }).click();
-
   // ---- the chosen template is the one built
   await page.getByRole('button', { name: 'Start analysis' }).click();
   await waitFor('job done', async () => ['done', 'error'].includes((await get(`${API}/api/jobs/${id}`)).status.state), 400000);
   const job = await get(`${API}/api/jobs/${id}`);
   const built = JSON.parse(fs.readFileSync(path.join(JOBS, id, 'react-site', 'src', 'content.json'), 'utf8'));
   ok('final build uses the chosen template', job.status.state === 'done' && job.meta.template === 'sidebar' && job.result.react.template === 'sidebar' && built.site.template === 'sidebar', `${job.status.state} ${job.result?.react?.template}`);
-  const theme = fs.readFileSync(path.join(JOBS, id, 'react-site', 'src', 'theme.css'), 'utf8');
-  ok('final build uses the chosen colours', job.meta.colors?.primary === '#0B2265' && job.meta.shine === false && theme.includes('#0B2265'));
+  ok('the job holds the suggested colours and font', job.meta.colours === 'garden' && job.meta.font === 'friendly', `${job.meta.colours} ${job.meta.font}`);
   ok('the job is now listed', (await get(`${API}/api/jobs`)).length === 1);
   await waitFor('queue idle', async () => !(await get(`${API}/api/settings`)).queue.running, 60000); // 'done' is written just before the job's process exits
   await fetch(`${API}/api/jobs`, { method: 'DELETE' });

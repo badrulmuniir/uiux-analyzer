@@ -41,9 +41,6 @@ const LEGACY_THEME = argv.includes("--legacy-theme"); // the old WordPress theme
 const PRESET = argv.includes("--preset"); // default (no flag) = Agent 5 v2, adaptive
 const SKIP_FIX = argv.includes("--skip-fix");
 const TEMPLATE = ["sidebar", "pill"].find((t) => argv.includes(`--template=${t}`)) || "minimal"; // React site template; anything else: minimal
-// Custom colours (--colors=primary,secondary,third [--shine]); none: the colours come from the site
-const COLORS = argv.find((a) => a.startsWith("--colors="))?.slice(9).split(",");
-const CUSTOM = COLORS ? { colors: { primary: COLORS[0], secondary: COLORS[1], third: COLORS[2] }, shine: argv.includes("--shine") } : null;
 const NO_PLAYGROUND = argv.includes("--no-playground") || (JOB && !argv.includes("--playground")); // web jobs do not wait for Playground
 const positional = argv.filter((a) => !a.startsWith("--"));
 let folder = positional[0] || "testing1/";
@@ -363,7 +360,7 @@ let reactZipPath = null;
   await step("R", "React site (extract, build, check)", async () => {
     const stepNames = { extract: [5, "Extract content"], build: [6, "Build React site"], check: [7, "Check the React site"] };
     reactBlock = await reactStep(
-      { fixedDir: source.dir, entry: source.entry, jobDir: reactJobDir, skipAi: SKIP_FIX, template: TEMPLATE, custom: CUSTOM, previewPath: path.join(PREVIEWS, "react.png") },
+      { fixedDir: source.dir, entry: source.entry, jobDir: reactJobDir, skipAi: SKIP_FIX, template: TEMPLATE, previewPath: path.join(PREVIEWS, "react.png") },
       (n) => { const [i, name] = stepNames[n]; status.set({ step: i, stepName: name }); console.log(`  ${name}`); },
     );
     if (JOB) reactWarnings(reactBlock).forEach((w) => status.warn(w));

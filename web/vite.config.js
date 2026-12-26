@@ -6,7 +6,6 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
-    fs: { allow: [".", "../shared"] }, // shared/colors.mjs, used by the server too
     proxy: { "/api": `http://localhost:${process.env.API_PORT || 3001}` }, // API_PORT: test server
   },
 });

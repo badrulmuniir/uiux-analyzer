@@ -2,7 +2,6 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { createDraft, deleteDraft, startJob } from "../api.js";
 import PickTheme from "./PickTheme.jsx";
-import { INITIAL_CHOICE } from "./Colours.jsx";
 import { MAX_BYTES, listHtmlInZip } from "../util.js";
 
 export default function NewJob() {
@@ -18,8 +17,6 @@ export default function NewJob() {
   const [over, setOver] = useState(false);
   const [step, setStep] = useState("upload"); // "upload" then "theme"
   const [template, setTemplate] = useState("minimal");
-  const [colours, setColours] = useState(INITIAL_CHOICE); // Colours card
-  const custom = colours.mode === "custom" ? { colors: colours.colors, shine: colours.shine } : null;
   const [draft, setDraft] = useState(null); // { id, file, entry }: the uploaded copy that has the previews
 
   useEffect(() => { document.title = "New job · ArcWise"; }, []);
@@ -61,7 +58,7 @@ export default function NewJob() {
     setBusy(true);
     setError("");
     try {
-      await startJob(draft.id, template, custom);
+      await startJob(draft.id, template);
       refresh();
       navigate(`/app/${draft.id}`);
     } catch (e) {
@@ -74,7 +71,6 @@ export default function NewJob() {
   if (step === "theme") {
     return (
       <PickTheme file={file} jobId={draft.id} pages={htmlFiles.length} template={template} onTemplate={setTemplate}
-        colours={colours} onColours={setColours} custom={custom}
         onBack={() => { setError(""); setStep("upload"); }} onStart={start} busy={busy} error={error} />
     );
   }

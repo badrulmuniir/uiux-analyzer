@@ -19,7 +19,9 @@ export const THEMES = {
     points: ["Pill menu on top, with a Menu button on phones", "Rounded cards and photo cards", "DM Sans font, bundled offline", ...SHARED],
   },
 };
-export const themeName = (t) => THEMES[t]?.name || t;
+// until the new picker: a job saved with a v3 key is shown under the old template that draws it
+const DRAWN_BY = { floatbar: "pill", bigname: "minimal" };
+export const themeName = (t) => (THEMES[t] || THEMES[DRAWN_BY[t]])?.name || t;
 
 export function timeAgo(iso) {
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);

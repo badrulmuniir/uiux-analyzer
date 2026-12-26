@@ -23,7 +23,7 @@ function Cards({ b }) {
       {b.items.map((it, i) => {
         const Tag = `h${Math.min(Math.max(it.level || 3, 1), 6)}`;
         const photo = T.photoCard && it.blocks.some((x) => x.t === 'img');
-        const shape = `${photo ? T.photoCard : T.card} arc-card`;
+        const shape = photo ? T.photoCard : T.card;
         return (
           <li key={i} className={T.cardFirst ? `${shape} ${i === 0 && b === T.firstCards ? T.cardFirst : T.cardIdle}` : shape}>
             {it.title && <Tag className={T.h3}><Html html={it.title} /></Tag>}
@@ -57,7 +57,7 @@ function Form({ b }) {
           ? <div key={i} className={T.tickRow}>{field}{label}</div>
           : <div key={i}>{label}{field}</div>;
       })}
-      {b.submit && <button type="submit" className={`${T.submit} arc-btn`}>{b.submit}</button>}
+      {b.submit && <button type="submit" className={T.submit}>{b.submit}</button>}
     </form>
   );
 }
