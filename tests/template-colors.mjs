@@ -75,6 +75,25 @@ try {
       await tab.locator('.arc-nav').waitFor();
       if (what === 'preview') await tab.evaluate((text) => new Promise((done) => { postMessage({ arcwise: 'theme', css: text }, '*'); setTimeout(done, 200); }), customCss(COLORS));
       shown[what] = await read(tab);
+      // nav items: the current one, a hovered one, and the keyboard focus outline
+      const items = tab.locator('.arc-nav ul a:visible:not(.arc-btn)');
+      const style = (a) => a.evaluate((e) => { const s = getComputedStyle(e); return { bg: s.backgroundColor, text: s.color, weight: s.fontWeight, line: s.boxShadow, outline: `${s.outlineStyle} ${s.outlineColor}` }; });
+      for (const [size, width] of [['wide', 1280], ['phone', 390]]) {
+        await tab.setViewportSize({ width, height: 800 });
+        if (size === 'phone') await tab.locator('.arc-nav button').click();
+        const current = tab.locator('.arc-nav ul a[aria-current]:visible').first();
+        const other = tab.locator('.arc-nav ul a:visible:not([aria-current]):not(.arc-btn)').first();
+        await current.waitFor();
+        await other.hover();
+        const [on, over] = [await style(current), await style(other)];
+        const good = (s) => s.bg === css(pal.navItem) && s.text === 'rgb(255, 255, 255)';
+        ok(`${template} ${what} ${size}: current item is darker, bold, with a white line`, good(on) && on.weight === '600' && /rgb\(255, 255, 255\) 0px -2px 0px 0px inset/.test(on.line), JSON.stringify(on));
+        ok(`${template} ${what} ${size}: hovered item is darker, without a line`, good(over) && over.line === 'none', JSON.stringify(over));
+      }
+      await items.first().focus();
+      await tab.keyboard.press('Tab');
+      const focus = await tab.evaluate(() => { const s = getComputedStyle(document.activeElement); return `${s.outlineStyle} ${s.outlineColor}`; });
+      ok(`${template} ${what}: white keyboard focus outline`, focus === 'solid rgb(255, 255, 255)', focus);
       await tab.close();
       srv.close();
     }

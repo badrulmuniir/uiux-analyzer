@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { PRESETS, FLAT_YELLOWS, swatches, snap, parseChoice, palette } from '../shared/colors.mjs';
+import { PRESETS, FLAT_YELLOWS, swatches, snap, parseChoice, palette, ratio } from '../shared/colors.mjs';
 
 let failed = 0;
 const ok = (name, cond, extra = '') => { if (!cond) failed++; console.log(`${cond ? 'PASS' : 'FAIL'} ${name} ${extra}`); };
@@ -17,6 +17,7 @@ ok('every offered accent passes all four contrast lines', bad.length === 0, JSON
 for (const { name, colors } of PRESETS) {
   ok(`preset ${name} passes and is not moved`, !parseChoice(colors).error && JSON.stringify(snap(colors)) === JSON.stringify(colors), parseChoice(colors).error);
 }
+ok('white text on the current and hovered nav item is at least 7:1 for every primary', primaries.every((primary) => ratio(palette({ ...PRESETS[0].colors, primary }).navItem, '#FFFFFF') >= 7));
 const good = PRESETS[1].colors;
 ok('the three flat yellows pass', FLAT_YELLOWS.every((third) => !parseChoice({ ...good, third }).error));
 

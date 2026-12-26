@@ -113,7 +113,7 @@ export function palette({ primary, secondary, third }) {
   for (let k = 0.02; ratio(link, secondary) < 4.5 && k <= 1.001; k += 0.02) link = mix(third, '#000000', Math.min(k, 1));
   const buttonText = textOn(third);
   return {
-    nav: primary, body: secondary, accent: third, buttonText, link,
+    nav: primary, navItem: mix(primary, '#000000', 0.35), body: secondary, accent: third, buttonText, link,
     surface: mix(secondary, WHITE, 0.6), edge: mix(third, '#000000', 0.35),
     checks: [
       ['White text on nav bar', ratio(primary, WHITE)],
@@ -130,6 +130,7 @@ export function customCss(colors, shine = false) {
   const fill = shine ? `linear-gradient(180deg,${mix(p.accent, WHITE, 0.45)} 0%,${p.accent} 52%,${mix(p.accent, '#000000', 0.08)} 100%)` : p.accent;
   const glow = shine ? `inset 0 1px 0 rgba(255,255,255,.75),0 0 16px ${p.accent}87` : 'none';
   return [
+    `:root{--nav-item:${p.navItem}}`,
     `html,body,#root>div{background-color:${p.body}}`,
     // greys that only reach 4.5:1 on white
     `#root [class*="text-[#6E6E6E]"]{color:#3C3C3C}`,
@@ -144,13 +145,14 @@ export function customCss(colors, shine = false) {
     // table header
     `#root thead th,#root th[scope="col"]{background-color:${p.nav};color:#FFFFFF}`,
     `#root thead th a,#root th[scope="col"] a{color:#FFFFFF!important}`,
-    // nav bar: header, sidebar or pill. The current link is darker (never lighter: white text must stay readable)
+    // nav bar: header, sidebar or pill. The current and the hovered item are darker than the bar (never lighter:
+    // white text must stay readable); the current one also has a white line that follows the pill's corners
     `#root .arc-nav{background-color:${p.nav};border-color:${p.nav}}`,
     `#root .arc-nav ul#mobile-nav.absolute{background-color:${p.nav}}`,
     `#root .arc-nav ul{border-color:rgba(255,255,255,.3)}`,
     `#root .arc-nav :is(a,span){color:#FFFFFF}`,
-    `#root .arc-nav a:not(.arc-btn):hover{background-color:rgba(0,0,0,.2)}`,
-    `#root .arc-nav a[aria-current]{background-color:rgba(0,0,0,.25);box-shadow:inset 0 -2px 0 #FFFFFF}`,
+    `#root .arc-nav a:not(.arc-btn):hover,#root .arc-nav a[aria-current]{background-color:var(--nav-item);color:#FFFFFF}`,
+    `#root .arc-nav a[aria-current]{font-weight:600;box-shadow:inset 0 -2px 0 #FFFFFF}`,
     `#root .arc-nav button{background-color:#FFFFFF;color:${p.nav}}`,
     `#root .arc-nav button span{color:${p.nav}}`,
     `#root .arc-nav :focus-visible{outline-color:#FFFFFF}`,
