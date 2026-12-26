@@ -53,6 +53,93 @@ const look = () => {
   };
 };
 
+// ---- the look fixes (Decisions 10 to 18), measured on the built page
+const lookFixes = (name) => {
+  const textBox = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+  const seen = (e) => e.getClientRects().length > 0 && !e.closest('.gone, [hidden], span[id]:empty') && getComputedStyle(e).visibility === 'visible';
+  const out = { title: [], height: [], column: [], links: [], name: [] };
+  for (const s of document.querySelectorAll('main > section')) {
+    const what = s.querySelector('.st')?.textContent.slice(0, 24) || s.className;
+    // 2: the title comes first: it starts at the left, and nothing of its section stands above it
+    const title = s.querySelector('.st');
+    if (title) {
+      const t = textBox(title);
+      if (t.left > window.innerWidth * 0.08 + 4) out.title.push(`"${what}" starts ${Math.round(t.left)}px in`);
+      const above = [...s.querySelectorAll('img, p, li, label, a, h1, h2, h3, h4, table, input')].filter((e) => e !== title && !title.contains(e) && seen(e) && e.getBoundingClientRect().bottom <= t.top);
+      if (above.length) out.title.push(`"${what}": ${above[0].tagName} stands above the title`);
+    }
+    // 4: full screen height for the hero, the photo items and the short table only
+    const box = s.getBoundingClientRect();
+    if (s.matches('.p1, .p2, .p3')) { if (box.height < window.innerHeight - 1) out.height.push(`"${what}" is shorter than the screen`); }
+    else {
+      const css = getComputedStyle(s);
+      const lowest = Math.max(box.top, ...[...s.querySelectorAll('*')].filter(seen).map((e) => e.getBoundingClientRect().bottom));
+      if (!['0px', 'auto'].includes(css.minHeight) || box.bottom - lowest > parseFloat(css.paddingBottom) + 24) out.height.push(`"${what}": ${Math.round(box.bottom - lowest)}px empty below the content`);
+    }
+  }
+  // 7: one alignment for each column, header included
+  for (const table of document.querySelectorAll('table')) {
+    const columns = new Map();
+    for (const c of table.querySelectorAll('th, td')) {
+      const x = Math.round(c.getBoundingClientRect().left);
+      columns.set(x, (columns.get(x) || new Set()).add(getComputedStyle(c).textAlign));
+    }
+    for (const [x, set] of columns) if (set.size > 1) out.column.push(`column at ${x}px: ${[...set].join(' and ')}`);
+  }
+  // 9: footer links on one line stand apart
+  const links = [...document.querySelectorAll('footer a')].map((a) => [a.textContent, a.getBoundingClientRect()]);
+  links.forEach(([t, r], i) => {
+    const next = links[i + 1];
+    if (next && Math.abs(next[1].top - r.top) < 4 && next[1].left - r.right < 6) out.links.push(`${t}${next[0]}`);
+  });
+  // 6: the site name once in the footer
+  const footer = document.querySelector('footer');
+  out.names = footer && name ? [...footer.querySelectorAll('*')].filter((e) => e.textContent.trim() === name && ![...e.children].some((c) => c.textContent.trim() === name)).length : null;
+  // 8: the name's box fits its text; small only when one line at full size does not fit beside "More"
+  const logo = document.querySelector('.fb .logo');
+  const words = logo && [...logo.querySelectorAll('span')].find((e) => e.textContent === name);
+  if (words) {
+    const range = document.createRange();
+    range.selectNodeContents(words);
+    const lines = [...range.getClientRects()];
+    const textWidth = Math.max(...lines.map((r) => r.right)) - Math.min(...lines.map((r) => r.left));
+    const inner = [...logo.querySelectorAll('img:not(.gone)')].reduce((n, i) => n + i.getBoundingClientRect().width + 8, textWidth);
+    const spare = logo.getBoundingClientRect().width - inner - (window.innerWidth <= 640 ? 16 : 36);
+    const small = logo.classList.contains('small');
+    if (spare > 4 && !(window.innerWidth <= 640 && logo.getBoundingClientRect().width <= 55)) out.name.push(`box is ${Math.round(spare)}px wider than its text`);
+    if (!small && lines.length > 1) out.name.push('full-size name on two lines');
+    if (small) {
+      const one = words.cloneNode(true);
+      one.style.cssText = `position:absolute;white-space:nowrap;width:auto;font-size:${window.innerWidth <= 640 ? 15 : 18}px;font-stretch:var(--w);letter-spacing:var(--ls)`;
+      logo.appendChild(one);
+      const more = document.querySelector('[data-more]')?.getBoundingClientRect().width || 0;
+      const needed = one.getBoundingClientRect().width + (window.innerWidth <= 640 ? 16 + more + 30 : 36 + more + 44);
+      one.remove();
+      if (needed <= window.innerWidth) out.name.push(`set small though one line needs ${Math.round(needed)}px of ${window.innerWidth}`);
+    }
+  }
+  return out;
+};
+// 5: no menu link, and not "More", is cut or covered
+const cut = () => {
+  const out = [];
+  const nav = document.querySelector('.fb nav');
+  if (!nav) return out;
+  const bar = nav.getBoundingClientRect();
+  const logo = document.querySelector('.fb .logo')?.getBoundingClientRect();
+  if (logo && logo.right > bar.left + 1) out.push('the site name covers the menu');
+  if (bar.left < 0 || bar.right > window.innerWidth) out.push('the menu leaves the window');
+  for (const e of [...nav.querySelectorAll('.nl, [data-more]')].filter((x) => !x.closest('#more-links'))) {
+    const r = e.getBoundingClientRect();
+    const range = document.createRange();
+    range.selectNodeContents(e);
+    const t = range.getBoundingClientRect();
+    const covered = [r.left + 3, r.left + r.width / 2, r.right - 3].some((x) => !e.contains(document.elementFromPoint(x, r.top + r.height / 2)));
+    if (e.scrollWidth > e.clientWidth + 1 || t.left < r.left - 1 || t.right > r.right + 1 || r.left < bar.left - 1 || r.right > bar.right + 1 || covered) out.push(`"${e.textContent}" ${covered ? 'covered' : 'cut'}`);
+  }
+  return out;
+};
+
 const browser = await chromium.launch();
 const summary = [];
 for (const site of sites) {
@@ -90,6 +177,14 @@ for (const site of sites) {
     ok(`${site.name} ${width}px: no sideways scroll, nothing off the screen`, v.sideways <= 0 && v.off.length === 0, v.sideways > 0 ? `${v.sideways}px too wide` : v.off.join(' '));
     ok(`${site.name} ${width}px: no empty photo box`, v.empty.length === 0, v.empty.join('; '));
     ok(`${site.name} ${width}px: neighbour sections differ`, v.same.length === 0, v.same.join());
+    const siteName = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8')).site.name;
+    const f = await page.evaluate(lookFixes, siteName);
+    ok(`${site.name} ${width}px: section titles come first`, f.title.length === 0, f.title.join('; '));
+    ok(`${site.name} ${width}px: only hero, photo items and short table fill the screen`, f.height.length === 0, f.height.join('; '));
+    ok(`${site.name} ${width}px: each table column has one alignment`, f.column.length === 0, f.column.join('; '));
+    ok(`${site.name} ${width}px: footer links stand apart`, f.links.length === 0, f.links.join('; '));
+    ok(`${site.name} ${width}px: the footer shows the site name once`, f.names === null || f.names === 1, `${f.names} times`);
+    ok(`${site.name} ${width}px: the name box fits, small only when needed`, f.name.length === 0, f.name.join('; '));
     const axe = (await new AxeBuilder({ page }).analyze()).violations;
     for (const a of axe.filter((x) => onSource.has(x.id))) console.log(`IGNORED ${site.name} ${width}px: axe ${a.id} (${a.nodes.length}: ${a.nodes[0].target}), the source page fails the same rule`);
     const added = axe.filter((a) => !onSource.has(a.id));
@@ -99,18 +194,28 @@ for (const site of sites) {
     // the More button, with the keyboard only
     const more = page.locator('[data-more]');
     if (await more.count()) {
-      const links = () => page.locator('#more-links a');
+      // When "More" holds no link at all (only plain text), there is nothing for Tab to reach.
+      const links = await page.locator('#more-links a').count();
+      const listed = async () => (await more.getAttribute('aria-expanded')) === 'true' && (await page.locator(links ? '#more-links a' : '#more-links').first().isVisible());
+      const returned = async () => (await more.getAttribute('aria-expanded')) === 'false' && (await page.evaluate(() => document.activeElement.hasAttribute('data-more')));
       await more.focus();
       await page.keyboard.press('Enter');
-      const opened = (await more.getAttribute('aria-expanded')) === 'true' && (await links().first().isVisible());
-      await page.keyboard.press('Tab');
-      const inside = await page.evaluate(() => !!document.activeElement.closest('#more-links'));
+      const enter = await listed();
+      let inside = true;
+      if (links) {
+        await page.keyboard.press('Tab');
+        inside = await page.evaluate(() => !!document.activeElement.closest('#more-links a'));
+      } else console.log(`WEAKER ${site.name} ${width}px: "More" holds no link, so Tab is not expected to reach one`);
       await page.keyboard.press('Escape');
-      const closed = (await more.getAttribute('aria-expanded')) === 'false' && (await page.evaluate(() => document.activeElement.hasAttribute('data-more')));
+      const closedAfterEnter = await returned();
       await page.keyboard.press('Space');
-      const space = (await more.getAttribute('aria-expanded')) === 'true';
+      const space = await listed();
       await page.keyboard.press('Escape');
-      ok(`${site.name} ${width}px: More opens with Enter and Space, Tab goes in, Escape closes and returns focus`, opened && inside && closed && space);
+      const closedAfterSpace = await returned();
+      ok(`${site.name} ${width}px: Enter opens the More list`, enter);
+      ok(`${site.name} ${width}px: Space opens the More list`, space);
+      ok(`${site.name} ${width}px: Escape closes More and returns focus`, closedAfterEnter && closedAfterSpace);
+      if (links) ok(`${site.name} ${width}px: Tab reaches a link in More`, inside);
       const target = await page.locator('#more-links a[href^="#"]:not([data-action])').evaluateAll((as) => as.at(-1)?.getAttribute('href'));
       if (target) {
         await page.evaluate((h) => document.getElementById(h.slice(1)).closest('section').scrollIntoView(), target);
@@ -119,6 +224,49 @@ for (const site of sites) {
       }
     }
     await context.close();
+  }
+
+  {
+    const page = await browser.newPage({ viewport: { width: 320, height: 800 }, reducedMotion: 'reduce' });
+    await page.goto(`${server.url}/`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    const bad = [];
+    for (let width = 320; width <= 1440; width += 40) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.waitForTimeout(120);
+      bad.push(...(await page.evaluate(cut)).map((x) => `${width}px ${x}`));
+    }
+    ok(`${site.name}: no menu link is cut or covered, 320 to 1440px`, bad.length === 0, bad.slice(0, 4).join('; '));
+
+    // 1: without an h1 the first section is the hero, with its own title, at its own level, and the first photo
+    const content = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8'));
+    if (!content.sections.some((s) => s.type === 'hero')) {
+      const at = content.sections.findIndex((s) => s.title);
+      const lead = at > 0 && content.sections.slice(0, at).every((s) => s.blocks.every((b) => b.t === 'img' || b.t === 'gallery'));
+      const hero = await page.evaluate(() => {
+        const first = document.querySelector('main > section');
+        return { hero: first.classList.contains('p1'), tag: first.querySelector('.st')?.tagName, photo: !!first.querySelector('.lo img') };
+      });
+      const first = content.sections[lead ? at : 0];
+      ok(`${site.name}: no h1: the first section is the hero and keeps its level`, hero.hero && hero.tag === `H${first.level}` && (!lead || hero.photo), JSON.stringify(hero));
+    }
+    // 3: the demo's fields stand outside any <form> in the source
+    if (site.name === 'demo') {
+      const form = await page.evaluate(() => {
+        const f = document.querySelector('main form');
+        const loose = [...document.querySelectorAll('main p, main div')].filter((e) => !e.closest('form') && !e.querySelector('form') && /^[+\-\s]+$/.test(e.textContent) && e.textContent.trim());
+        return { fields: f?.querySelectorAll('input, select, textarea').length, buttons: [...(f?.querySelectorAll('button') || [])].map((b) => b.textContent).join(' '), loose: loose.length, other: !!document.getElementById('other-content') };
+      });
+      ok('demo: fields outside a <form> are a form again, nothing left as loose text', form.fields === 4 && form.buttons === '+ -' && form.loose === 0 && !form.other, JSON.stringify(form));
+    }
+    // 7: "Closed" lines up with the times
+    if (site.name === 'clinic') {
+      await page.setViewportSize({ width: 1280, height: 800 });
+      const edges = await page.$$eval('tbody td', (cells) => cells.map((c) => { const r = document.createRange(); r.selectNodeContents(c); return [c.textContent, c.cellIndex, Math.round(r.getBoundingClientRect().right)]; }));
+      const closed = edges.filter(([t]) => t === 'Closed');
+      ok('clinic: "Closed" lines up with the times', closed.length === 2 && closed.every(([, i, right]) => edges.filter((e) => e[1] === i).every((e) => Math.abs(e[2] - right) <= 1)), JSON.stringify(edges));
+    }
+    await page.close();
   }
 
   if (site.name === 'bakery' || site.name === 'clinic' || site.name === 'uni') {
@@ -216,6 +364,25 @@ if (!only.length || only.includes('rules')) {
     await page.close();
     await server.close();
   }
+  // fields and labels outside a <form>, and footer links with no space between them
+  const loose = extract('loose', '<title>L</title>', '<main><h2>Ask</h2><div><p>Read this first.</p><div><label>Your name</label><input type="text"></div><textarea placeholder="Question"></textarea><button>Send it</button></div></main><footer><div><a href="https://example.org/f">Facebook</a><a href="https://example.org/i">Instagram</a></div></footer>');
+  const blocks = loose.content.sections[0].blocks;
+  const made = blocks.find((b) => b.t === 'form');
+  ok('loose fields become one form, the text before them stays text', blocks.map((b) => b.t).join() === 'p,form' && made.fields.map((f) => f.label || f.placeholder).join() === 'Your name,Question' && made.buttons?.[0]?.label === 'Send it', JSON.stringify(blocks));
+  const looseSite = path.join(tmp, 'loose', 'site');
+  prepareSite(looseSite, path.join(tmp, 'loose', 'out'), loose.content);
+  let looseBuilt;
+  try { looseBuilt = buildSite(looseSite); } finally { unlinkModules(looseSite); }
+  if (looseBuilt.ok) {
+    const server = await serveDir(path.join(looseSite, 'dist'));
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    await page.goto(`${server.url}/`, { waitUntil: 'load' });
+    const gap = await page.$$eval('footer a', ([a, b]) => (b ? Math.round(b.getBoundingClientRect().left - a.getBoundingClientRect().right) : null));
+    ok('footer links without a space in the source have one', gap >= 6, `${gap}px`);
+    await page.close();
+    await server.close();
+  } else ok('the page with loose fields builds', false, looseBuilt.log);
+
   const src = fs.readdirSync('templates/react-site/src/v3').map((f) => fs.readFileSync(path.join('templates/react-site/src/v3', f), 'utf8')).join('\n');
   ok('no innerHTML in the new components', !/innerHTML\s*[=:]|dangerouslySetInnerHTML/.test(src));
 }

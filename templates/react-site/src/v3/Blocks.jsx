@@ -48,16 +48,30 @@ export function Table({ b, label }) {
   const head = b.head || 0, end = b.rows.length - (b.foot || 0);
   const wide = columns(b) > 3;
   const body = b.rows.slice(head, end);
-  // a column of numbers is set to the right, its header with it
-  const spans = b.rows.some((r) => r.some((c) => (c.colSpan || 1) > 1 || (c.rowSpan || 1) > 1));
-  const numeric = spans ? [] : Array.from({ length: columns(b) }, (_, i) => body.length > 0 && body.every((r) => r[i] && !r[i].th && NUMBER.test(plain(r[i].html))));
+  // the column each cell stands in, spans counted
+  const taken = new Set();
+  const column = new Map();
+  b.rows.forEach((r, y) => {
+    let x = 0;
+    for (const c of r) {
+      while (taken.has(`${y}:${x}`)) x++;
+      column.set(c, x);
+      for (let dy = 0; dy < (c.rowSpan || 1); dy++) for (let dx = 0; dx < (c.colSpan || 1); dx++) taken.add(`${y + dy}:${x + dx}`);
+      x += c.colSpan || 1;
+    }
+  });
+  // one alignment for a whole column, header included: right when most of its cells are numbers
+  const right = new Set(Array.from({ length: columns(b) }, (_, i) => i).filter((i) => {
+    const cells = body.flatMap((r) => r.filter((c) => column.get(c) === i && !c.th && plain(c.html)));
+    return cells.filter((c) => NUMBER.test(plain(c.html))).length * 2 > cells.length;
+  }));
   const rows = (list, inHead) => list.map((r, i) => (
     <tr key={i}>{r.map((c, j) => {
       const Cell = c.th ? 'th' : 'td';
       // scope as in the source; only a header without one gets the usual default
       const scope = c.th ? c.scope || (inHead || r.every((x) => x.th) ? 'col' : 'row') : undefined;
-      const num = numeric[j] ? NUMBER.test(plain(c.html)) || inHead : !c.th && NUMBER.test(plain(c.html));
-      return <Cell key={j} scope={scope} colSpan={c.colSpan} rowSpan={c.rowSpan} className={num ? 'num' : undefined}><Rich html={c.html} /></Cell>;
+      const cls = [right.has(column.get(c)) && 'r', !c.th && NUMBER.test(plain(c.html)) && 'num'].filter(Boolean).join(' ') || undefined;
+      return <Cell key={j} scope={scope} colSpan={c.colSpan} rowSpan={c.rowSpan} className={cls}><Rich html={c.html} /></Cell>;
     })}</tr>
   ));
   const table = (
@@ -91,6 +105,7 @@ export function Form({ b }) {
         return tick ? <div key={i} className="tickrow">{field}{label}</div> : <div key={i} className="field">{label}{field}</div>;
       })}
       {b.submit && <button type="submit">{b.submit}</button>}
+      {b.buttons?.map((x, i) => <button key={i} type="button">{x.label}</button>)}
     </form>
   );
 }

@@ -1,6 +1,6 @@
 // Floatbar (design direction v3, styles.css #A): a small menu bar floats on top, full-screen sections below.
 // No motion here yet: sections do not stack and the current link is simply filled.
-import React, { useEffect } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Block, Blocks, Heading, Img, Linked, Table, columns, plain } from './Blocks.jsx';
 import Rich from './Rich.jsx';
 import Nav from './Nav.jsx';
@@ -10,9 +10,22 @@ import { useHeader } from '../useHeader.js';
 
 // a photo the templates can give its own place: the file is there and it has no caption of its own
 const isPhoto = (b) => b?.t === 'img' && !b.missing && !b.caption && !!safeUrl(b.src, { image: true });
-const isText = (b) => b.t === 'p' || b.t === 'link';
+const isText = (b) => b.t === 'p' || b.t === 'link' || (b.t === 'items' && b.items.every((it) => it.blocks.every(isText)));
 const Shot = ({ im }) => <figure className="shot"><Linked href={im.href}><Img im={im} /></Linked></figure>;
 
+// A page without an h1 has no hero of its own: its first section is drawn as one, with its own title (at its own
+// level) and first photo. Pictures that stand before the first title join it.
+function withHero(sections) {
+  if (!sections.length || sections.some((s) => s.type === 'hero')) return sections;
+  let [first, ...rest] = sections;
+  const onlyPictures = !first.title && first.blocks.every((b) => b.t === 'img' || b.t === 'gallery');
+  if (onlyPictures && rest[0]?.title) {
+    const [next, ...after] = rest;
+    first = { ...next, lead: [...(first.blocks || []), ...(next.lead || [])], anchors: [...(first.anchors || []), ...(next.anchors || [])] };
+    rest = after;
+  }
+  return [{ ...first, type: 'hero' }, ...rest];
+}
 // what a section mainly holds decides its layout; its other blocks still show, in source order
 function shape(s) {
   if (s.type === 'hero') return { kind: 'hero', tone: 'primary' };
@@ -126,20 +139,35 @@ function tooWide(nav) {
 
 // Logo and site name. The link says what it said on the source page: where the logo has its own description that is
 // not the name, the name stands beside the link, not in it.
-function Logo({ brand, name }) {
+function Logo({ brand, name, small }) {
+  const words_ = useRef(null);
+  // wrapped text: the box is made as wide as its longest line
+  useLayoutEffect(() => {
+    const el = words_.current;
+    if (!el) return;
+    el.style.width = '';
+    if (!small) return;
+    const range = document.createRange();
+    range.selectNodeContents(el);
+    const lines = [...range.getClientRects()];
+    if (lines.length) el.style.width = `${Math.ceil(Math.max(...lines.map((r) => r.right)) - Math.min(...lines.map((r) => r.left)))}px`;
+  });
   const href = brand.href === null ? undefined : safeUrl(brand.href || 'index.html');
   const img = brand.img;
   const inside = !img || !img.alt || img.alt === name || brand.text === name;
   const picture = img && (img.missing && inside && name ? <img className="gone" src={safeUrl(img.src, { image: true })} alt={img.alt || ''} /> : <Img im={img} />);
-  const words = name ? <span>{name}</span> : null;
+  const words = name ? <span ref={words_}>{name}</span> : null;
+  const box = small ? 'logo small' : 'logo';
   const Link = href === undefined ? 'span' : 'a';
   return inside
-    ? <div className="logo"><Link className="in" href={href}>{picture}{words}</Link></div>
-    : <div className="logo"><Link className="in" href={href}>{picture}</Link>{words}</div>;
+    ? <div className={box}><Link className="in" href={href}>{picture}{words}</Link></div>
+    : <div className={box}><Link className="in" href={href}>{picture}</Link>{words}</div>;
 }
 
 export default function Floatbar({ content }) {
-  const { site = {}, header = { nav: [] }, sections = [] } = content;
+  const { site = {}, header = { nav: [] } } = content;
+  const sections = withHero(content.sections || []);
+  const [small, setSmall] = useState(false);
   const brand = header.brand || {};
   const items = [...(header.nav || []), ...(header.actions || []).map((a) => ({ ...a, action: true }))];
   const { active } = useHeader(header);
@@ -149,13 +177,13 @@ export default function Floatbar({ content }) {
     if (site.title) document.title = site.title;
   }, [site.lang, site.title]);
 
-  const logo = <Logo brand={brand} name={site.name} />;
+  const logo = <Logo brand={brand} name={site.name} small={small} />;
   return (
     <div className={site.name?.length > 20 ? 'fbt long' : 'fbt'}>
       <a className="skip" href="#main">Skip to content</a>
-      <header className="fb">
+      <header className={items.length ? 'fb' : 'fb alone'}>
         {(site.name || brand.img) && logo}
-        {items.length > 0 && <Nav items={items} active={active} tooWide={tooWide} />}
+        {items.length > 0 && <Nav items={items} active={active} tooWide={tooWide} small={small} setSmall={setSmall} />}
       </header>
       <main id="main">{sections.map((s, i) => <Section key={i} s={s} {...list[i]} site={site} />)}</main>
       <Footer content={content} edge={list.at(-1)?.tone === 'primary'} />

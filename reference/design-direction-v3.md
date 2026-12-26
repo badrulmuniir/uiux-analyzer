@@ -108,6 +108,18 @@ Date: 2026-12-26. Agreed after the plan. Where these differ from the text above 
 8. **Behaviour checks.** They open the More button and measure stacked sections with reduced motion, without requiring less than before. In Phase 3, Floatbar is also tested with motion ON, proving that every section can be read to its end.
 9. **Smaller points.** No "today" highlight. A price is an ordinary paragraph. Only number cells are right-aligned and kept on one line. If only some items have photos, use the list and show those photos small. Unknown `template`, `colours` or `font` values are rejected; old `colors` and `shine` are ignored.
 
+Look fixes, 2026-12-27 (Floatbar; the same rules apply to the other templates):
+
+10. **No h1.** The first section is drawn as the hero, with its own title and first photo. Pictures that stand before the first title join it. The heading keeps its source level.
+11. **Titles come first.** A section title is first in its section: on the left on a computer, on top on a phone.
+12. **Fields outside a `<form>`.** Labels, fields and buttons that stand next to each other are grouped into a form in their section. Nothing from them is left as loose text. A button without any text cannot be shown and is listed in the report.
+13. **Height.** Only the hero, the photo items and the short table fill the screen. Other sections are as tall as their content, with normal padding.
+14. **Menu.** No menu link is cut or covered at any width. The menu is measured again when the fonts have loaded.
+15. **Footer name.** The site name is shown once.
+16. **Table columns.** A whole column is aligned one way, header included: right when most of its cells are numbers. This changes decision 9 for cells such as "Closed".
+17. **Long site name.** The box fits its text. The name is set small only when it does not fit on one line at full size beside "More"; menu links move into "More" first.
+18. **Footer links** that stand next to each other have a space between them.
+
 ## Phases
 - 1: remove the old colour picker and shine; add `template`, `colours`, `font`, the colour sets and the font sets.
 - 2a: converter, extractor changes, footer, Floatbar. The old content-kept tests must still pass.

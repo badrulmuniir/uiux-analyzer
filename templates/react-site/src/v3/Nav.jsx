@@ -4,24 +4,40 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { safeUrl } from './url.js';
 import { Img } from './Blocks.jsx';
 
-export default function Nav({ items, active, tooWide }) {
+export default function Nav({ items, active, tooWide, small, setSmall }) {
   const [fit, setFit] = useState({ shown: items.length, round: 0 });
   const [open, setOpen] = useState(false);
   const nav = useRef(null);
   const button = useRef(null);
+  // fonts that arrive change every width; an open "More" is not closed for that, the menu is measured once it closes
+  const stale = useRef(false);
+  const [arrived, setArrived] = useState(0);
 
   useEffect(() => {
-    const again = () => { setOpen(false); setFit((f) => ({ shown: items.length, round: f.round + 1 })); };
+    const again = () => { setOpen(false); setSmall(false); setFit((f) => ({ shown: items.length, round: f.round + 1 })); };
     let width = window.innerWidth; // a phone's address bar changes the height only: nothing to measure then
     const resize = () => { if (window.innerWidth !== width) { width = window.innerWidth; again(); } };
     window.addEventListener('resize', resize);
-    document.fonts?.ready.then(again);
+    const fonts = () => { stale.current = true; setArrived((n) => n + 1); };
+    document.fonts?.ready.then(fonts);
+    document.fonts?.addEventListener('loadingdone', fonts);
     const outside = (e) => { if (!nav.current?.contains(e.target)) setOpen(false); };
     document.addEventListener('click', outside);
-    return () => { window.removeEventListener('resize', resize); document.removeEventListener('click', outside); };
+    return () => { window.removeEventListener('resize', resize); document.fonts?.removeEventListener('loadingdone', fonts); document.removeEventListener('click', outside); };
   }, [items.length]);
-  // one link less until the bar fits (all before the browser paints)
-  useLayoutEffect(() => { if (!open && fit.shown > 0 && tooWide(nav.current)) setFit({ ...fit, shown: fit.shown - 1 }); }, [fit]);
+  useEffect(() => {
+    if (!stale.current || open) return;
+    stale.current = false;
+    setSmall(false);
+    setFit((f) => ({ shown: items.length, round: f.round + 1 }));
+  }, [arrived, open]);
+  // One link less until the bar fits (all before the browser paints). Only when the site name does not fit on one
+  // line even beside "More" alone is it set small, and the links are tried again.
+  useLayoutEffect(() => {
+    if (open || !tooWide(nav.current)) return;
+    if (fit.shown > 0) setFit({ ...fit, shown: fit.shown - 1 });
+    else if (!small) { setSmall(true); setFit({ ...fit, shown: items.length }); }
+  }, [fit, small]);
 
   const link = (x, i) => {
     const href = safeUrl(x.href);

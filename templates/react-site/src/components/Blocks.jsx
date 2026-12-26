@@ -58,6 +58,7 @@ function Form({ b }) {
           : <div key={i}>{label}{field}</div>;
       })}
       {b.submit && <button type="submit" className={T.submit}>{b.submit}</button>}
+      {b.buttons?.map((x, i) => <button key={i} type="button" className={T.submit}>{x.label}</button>)}
     </form>
   );
 }
