@@ -87,3 +87,7 @@ html{scroll-padding-top:84px}
   .pt,.p4.nf{display:block}.pl,.pt,.pw,.nf{padding:100px 20px 40px}
   .fbt .pt>.st,.fbt .nf>.st{margin-bottom:20px}
 }
+/* without JavaScript a menu of several rows must not float over the page */
+@media(scripting:none){.fbt .fb{position:relative;top:0;flex-wrap:wrap;padding-top:14px}.fbt .fb>*{height:auto;min-height:54px}.v3 .fb nav{flex:0 1 auto;justify-content:center}}
+/* ... and a long name, which the script would set small, wraps */
+@media(scripting:none){.v3.fbt .fb .logo{white-space:normal;max-width:calc(100vw - 16px);overflow-wrap:anywhere}}

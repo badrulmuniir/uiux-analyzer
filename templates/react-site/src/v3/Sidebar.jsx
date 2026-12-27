@@ -105,11 +105,12 @@ export default function Sidebar({ content }) {
   const list = toned(sections, shape);
   useDocument(site);
   // the name is measured again when the screen becomes a phone's (or stops being one) and when the fonts arrive
-  const [phone, setPhone] = useState(() => window.matchMedia(PHONE).matches);
+  const [phone, setPhone] = useState(false); // false until there is a screen to ask (the page is pre-rendered)
   const [, setFonts] = useState(false);
   useEffect(() => {
     const media = window.matchMedia(PHONE);
     const change = () => setPhone(media.matches);
+    change();
     media.addEventListener('change', change);
     document.fonts?.ready.then(() => setFonts(true));
     return () => media.removeEventListener('change', change);

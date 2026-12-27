@@ -362,6 +362,8 @@ for (const TEMPLATE of templates) for (const site of sites) {
     const page = await context.newPage();
     const jsErrors = [];
     page.on('pageerror', (e) => jsErrors.push(e.message));
+    const logged = []; // React reports a page it could not hydrate here; a picture missing from the upload is not an error of the page
+    page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) logged.push(m.text().slice(0, 200)); });
     await page.goto(`${server.url}/`, { waitUntil: 'load' });
     await page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode().catch(() => {}); } await document.fonts.ready; });
     await page.waitForTimeout(200);
@@ -447,8 +449,35 @@ for (const TEMPLATE of templates) for (const site of sites) {
         ok(`${label} ${width}px: More is marked when the current link is inside`, await page.locator('.mo-w.on').count() === 1);
       }
     }
+    ok(`${label} ${width}px: no console errors`, logged.length === 0, logged.slice(0, 2).join('; '));
     ok(`${label} ${width}px: no script errors`, jsErrors.length === 0, jsErrors.slice(0, 2).join('; '));
     await context.close();
+  }
+
+  // the page is pre-rendered: what it shows with JavaScript can be read without it
+  for (const width of [360, 1280]) {
+    const read = async (javaScriptEnabled) => {
+      const context = await browser.newContext({ viewport: { width, height: 800 }, reducedMotion: 'reduce', javaScriptEnabled });
+      const page = await context.newPage();
+      await page.goto(`${server.url}/`, { waitUntil: 'load' });
+      if (javaScriptEnabled) {
+        await page.waitForTimeout(300);
+        if (await page.locator('[data-more]').count()) await page.locator('[data-more]').click(); // its links are content too
+      }
+      const text = await page.evaluate(() => document.body.innerText);
+      if (!javaScriptEnabled) {
+        const off = await page.evaluate(() => [...document.querySelectorAll('header nav a, header .logo span')].filter((x) => { const r = x.getBoundingClientRect(); return !r.width || r.right > document.documentElement.clientWidth + 1 || r.left < -1; }).map((x) => x.textContent));
+        ok(`${label} ${width}px: without JavaScript the name and every menu link are on the screen`, off.length === 0, off.slice(0, 4).join(', '));
+      }
+      await context.close();
+      return (text.toLowerCase().match(/[\p{L}\p{N}_]+/gu) || []).filter((w) => w !== 'more');
+    };
+    const [on, off] = [await read(true), await read(false)];
+    const left = new Map();
+    for (const w of off) left.set(w, (left.get(w) || 0) + 1);
+    const kept = on.filter((w) => left.get(w) > 0 && left.set(w, left.get(w) - 1)).length;
+    const pct = on.length ? Math.floor((1000 * kept) / on.length) / 10 : 0;
+    ok(`${label} ${width}px: text visible without JavaScript`, pct >= 90, `${pct}% (${kept} of ${on.length} words)`);
   }
 
   {

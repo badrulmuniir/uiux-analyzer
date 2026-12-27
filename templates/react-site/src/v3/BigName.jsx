@@ -92,11 +92,12 @@ const nothing = () => {};
 // that does not fit, small on more lines (shared Logo).
 function useNameSize(header, long, name) {
   const [small, setSmall] = useState(false);
-  const [screen, setScreen] = useState({ width: window.innerWidth, fonts: 0 });
+  const [screen, setScreen] = useState({ width: 0, fonts: 0 });
   useEffect(() => {
     const again = () => { setSmall(false); setScreen((s) => ({ width: window.innerWidth, fonts: s.fonts + 1 })); };
     const resize = () => { setSmall(false); setScreen((s) => (s.width === window.innerWidth ? s : { ...s, width: window.innerWidth })); };
     window.addEventListener('resize', resize);
+    resize();
     document.fonts?.ready.then(again);
     return () => window.removeEventListener('resize', resize);
   }, []);
@@ -113,7 +114,7 @@ function useNameSize(header, long, name) {
       width(Math.floor(Math.min(280, (100 * (room - picture)) / width(100)) * 10) / 10);
       return;
     }
-    const phone = screen.width <= 640;
+    const phone = window.innerWidth <= 640;
     for (let size = phone ? 17 : 26; size >= (phone ? 15 : 18); size--) if (width(size) <= room - picture) return;
     words.style.whiteSpace = '';
     words.style.fontSize = '';

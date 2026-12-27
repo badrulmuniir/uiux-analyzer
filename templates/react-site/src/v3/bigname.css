@@ -82,3 +82,7 @@ html{scroll-padding-top:64px}
   .hr{padding:60px 20px}.hr:not(.full) th,.hr:not(.full) td{font-size:16px;padding:14px 8px 14px 0}
   .ct,.or{grid-template-columns:minmax(0,1fr);padding:44px 20px 56px}
 }
+/* without JavaScript a menu of several rows must not stay over the page */
+@media(scripting:none){.v3 .mh nav{position:static}}
+/* ... and the name, which the script would size, wraps at normal size */
+@media(scripting:none){.v3 .mh .logo:not(.small) span{width:auto;min-width:0;flex:0 1 auto;overflow-wrap:anywhere}.v3.long .mh .logo{font-size:18px}}

@@ -72,3 +72,7 @@ figcaption{font-size:15px;margin-top:6px}
   .ft{padding:36px 20px}.ft>*{margin-bottom:16px}.media>*+*{margin-top:16px}
 }
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important}}
+
+/* Without JavaScript there is no "More" button: the menu wraps instead, so that every link is on the screen.
+   With JavaScript none of these rules apply (nor in the template files). */
+@media(scripting:none){.v3 header nav{flex-wrap:wrap;min-width:0;max-width:100%}.v3 header nav>.nl{white-space:normal}}
