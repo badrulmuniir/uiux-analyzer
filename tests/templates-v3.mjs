@@ -242,9 +242,23 @@ const phone = ([name, P]) => {
 
 // Decisions 29 and 30 (Sidebar), measured on the built page
 const panel = () => {
-  const sb = document.querySelector('.sb'), logo = sb.querySelector('.logo'), nav = sb.querySelector('nav'), address = sb.querySelector('address');
+  const sb = document.querySelector('.sb'), address = sb?.querySelector('address');
+  const [logo, nav] = ['.logo', 'nav'].map((s) => { const e = sb?.querySelector(s); return e?.getClientRects().length ? e : null; });
   const box = (e) => e.getBoundingClientRect();
-  return { gap: logo && nav ? Math.round(box(nav).top - box(logo).bottom) : null, address: address ? Math.round(box(sb).bottom - box(address).bottom) : null };
+  return { name: !!logo, menu: !!nav, gap: logo && nav ? Math.round(box(nav).top - box(logo).bottom) : null, address: address ? Math.round(box(sb).bottom - box(address).bottom) : null };
+};
+// whether the source page has a menu: a link in <nav>, or a header link that is not the one home
+const sourceHasMenu = () => !!document.querySelector('nav a[href]')
+  || [...document.querySelectorAll('header a[href]')].some((a) => !/^(\.?\/|#|#top|(\.\/)?index\.html?)?$/i.test(a.getAttribute('href')));
+// a single card: in the photo grid, and it and its photo as wide as the inside of its section
+const loneCard = () => {
+  const card = document.querySelector('.gr > article');
+  if (!card || !card.textContent.includes('Item 1')) return 'the card is not in a photo grid';
+  const section = card.closest('section'), css = getComputedStyle(section), box = section.getBoundingClientRect();
+  const left = box.left + parseFloat(css.paddingLeft), right = box.right - parseFloat(css.paddingRight);
+  const parts = [card, card.querySelector('.shot')].map((e) => e?.getBoundingClientRect());
+  return parts.every((r) => r && Math.abs(r.left - left) <= 1 && Math.abs(r.right - right) <= 1) ? ''
+    : `card and photo are ${parts.map((r) => r && Math.round(r.width)).join(' and ')}px of ${Math.round(right - left)}px`;
 };
 const photoRows = () => [...document.querySelectorAll('.gr')].map((grid) => {
   const rows = new Map();
@@ -291,6 +305,7 @@ for (const TEMPLATE of templates) for (const site of sites) {
   const sourcePage = await context.newPage();
   await sourcePage.goto(`${origin.url}/${entry.split(path.sep).join('/')}`, { waitUntil: 'load' });
   const onSource = new Set((await new AxeBuilder({ page: sourcePage }).analyze()).violations.map((a) => a.id));
+  const hasMenu = await sourcePage.evaluate(sourceHasMenu);
   await context.close();
   await origin.close();
   for (const width of [360, 820, 1280]) {
@@ -400,7 +415,9 @@ for (const TEMPLATE of templates) for (const site of sites) {
         await page.setViewportSize({ width, height: 800 });
         await page.waitForTimeout(250);
         const p = await page.evaluate(panel);
-        ok(`${label} ${width}px: the menu starts a fixed gap under the name`, p.gap === null || p.gap === 24, `${p.gap}px`);
+        const missing = [!p.name && 'the site name', hasMenu && !p.menu && 'the menu'].filter(Boolean).join(' and ');
+        if (!hasMenu && !missing) console.log(`skipped: no menu  ${label} ${width}px`);
+        else ok(`${label} ${width}px: the menu starts a fixed gap under the name`, !missing && p.gap === 24, missing ? `not found in the panel: ${missing}` : `${p.gap}px`);
         ok(`${label} ${width}px: the address stands at the bottom of the panel`, p.address === null || p.address === 26, `${p.address}px`);
       }
       for (const width of [360, 820, 1000, 1280, 1440]) {
@@ -613,7 +630,6 @@ if (!only.length || only.includes('rules')) for (const TEMPLATE of templates) {
       fs.copyFileSync('tests/fixtures/v3/bakery/cake.png', path.join(dir, 'p.png'));
       const item = (i) => `<div class="card"><img src="p.png" alt="Photo ${i}"><h3>Item ${i}</h3><p>Words about item ${i}.</p></div>`;
       const made = extract(`photos-${n}`, '<title>P</title>', `<main><section><h1>Shop</h1><p>Words.</p></section><section><h2>Things</h2><div class="cards">${Array.from({ length: n }, (_, i) => item(i + 1)).join('')}</div></section><section><h2>Also</h2><p>Text.</p></section></main>`);
-      if (n === 1) continue; // one card is not a group of items
       const site = path.join(dir, 'site');
       prepareSite(site, path.join(dir, 'out'), made.content);
       let built;
@@ -629,11 +645,13 @@ if (!only.length || only.includes('rules')) for (const TEMPLATE of templates) {
           const grids = await page.evaluate(photoRows);
           if (grids.flat(2).length !== n) faults.push(`${width}px: ${grids.flat(2).length} photos in the grid`);
           faults.push(...grids.flatMap(rowFaults).map((f) => `${width}px: ${f}`));
+          const alone = n === 1 ? await page.evaluate(loneCard) : '';
+          if (alone) faults.push(`${width}px: ${alone}`);
         }
         await page.close();
         await server.close();
       }
-      ok(`${n} photo items: no item alone, one height in each row`, built.ok && faults.length === 0, built.ok ? faults.join('; ') : built.log);
+      ok(n === 1 ? '1 photo item: the single card uses the full width of its section' : `${n} photo items: no item alone, one height in each row`, built.ok && faults.length === 0, built.ok ? faults.join('; ') : built.log);
     }
   }
 
