@@ -327,6 +327,78 @@ async function focusOrder(page) {
   });
 }
 
+// The menu's text while its mark moves: the slide is held at several points, and each link's text colour is compared
+// with every pixel behind its letters (the picture is taken with the letters made invisible).
+const holdSlide = () => { // before the page's own scripts: the slide must not end while it is looked at
+  const later = window.setTimeout;
+  window.setTimeout = (f, ms, ...rest) => later(f, ms === 300 ? 600000 : ms, ...rest);
+};
+async function slideContrast(page) {
+  const started = await page.evaluate(async () => {
+    const wait = () => new Promise((done) => setTimeout(done, 500));
+    // at the very top nothing may be marked (the first section starts under the name or the bar): go to it first
+    const targets = [...document.querySelectorAll('header nav > a.nl[href^="#"]:not([data-action])')].filter((a) => document.getElementById(a.hash.slice(1)));
+    const first = targets[1] || targets[0]; // the very first may be at the top already, where nothing is marked
+    if (first && !document.querySelector('header nav > .nl[aria-current]')) { document.getElementById(first.hash.slice(1)).scrollIntoView({ behavior: 'instant' }); await wait(); }
+    document.querySelectorAll('[data-slide]').forEach((e) => e.removeAttribute('data-slide'));
+    const current = () => document.querySelector('header nav > .nl[aria-current]');
+    const marked = current();
+    if (!marked) return false;
+    // a short page cannot scroll to every section: try the others until the mark moves
+    let moved = false;
+    for (const other of [...targets].reverse()) {
+      if (other === current()) continue;
+      document.getElementById(other.hash.slice(1)).scrollIntoView({ behavior: 'instant' });
+      for (let i = 0; i < 60 && !document.querySelector('[data-slide]'); i++) await new Promise(requestAnimationFrame);
+      moved = moved || (!!current() && current() !== marked);
+      if (document.querySelector('[data-slide]')) break;
+    }
+    if (!document.querySelector('[data-slide]')) return moved ? 'no slide' : false;
+    window.held = document.getAnimations().filter((a) => a.effect?.target?.closest?.('header nav'));
+    window.held.forEach((a) => a.pause());
+    return true;
+  });
+  if (started !== true) return { started };
+  const faint = [];
+  let looked = 0;
+  for (const time of [20, 70, 130, 210]) {
+    const links = await page.evaluate((t) => {
+      window.held.forEach((a) => { a.currentTime = t; });
+      return [...document.querySelectorAll('header nav > .nl')].map((e) => {
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        const r = range.getBoundingClientRect();
+        return { name: e.textContent.trim(), colour: getComputedStyle(e).color, x: r.left, y: r.top, w: r.width, h: r.height };
+      }).filter((l) => l.name && l.w > 1 && l.x >= 0 && l.x + l.w <= innerWidth);
+    }, time);
+    const veil = await page.addStyleTag({ content: 'header nav > .nl { color: transparent !important; transition: none !important; text-decoration: none !important; }' });
+    const shot = (await page.screenshot({ animations: 'allow' })).toString('base64');
+    await veil.evaluate((e) => e.remove());
+    const ratios = await page.evaluate(async ([png, list]) => {
+      const img = new Image();
+      img.src = `data:image/png;base64,${png}`;
+      await img.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width;
+      canvas.height = img.height;
+      const pen = canvas.getContext('2d');
+      pen.drawImage(img, 0, 0);
+      const light = (c) => { const [r, g, b] = c.map((v) => { const x = v / 255; return x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+      return list.map((l) => {
+        const text = light(l.colour.match(/[\d.]+/g).slice(0, 3).map(Number));
+        // the letters' own box, without the line spacing above and below them
+        const data = pen.getImageData(Math.ceil(l.x), Math.ceil(l.y + l.h * 0.15), Math.max(1, Math.floor(l.w) - 1), Math.max(1, Math.floor(l.h * 0.7))).data;
+        let worst = 21;
+        for (let i = 0; i < data.length; i += 4) { const back = light([data[i], data[i + 1], data[i + 2]]); worst = Math.min(worst, (Math.max(text, back) + 0.05) / (Math.min(text, back) + 0.05)); }
+        return worst;
+      });
+    }, [shot, links]);
+    looked += ratios.length;
+    ratios.forEach((ratio, i) => { if (ratio < 4.5) faint.push(`${links[i].name} ${ratio.toFixed(1)}:1 at ${time}ms`); });
+  }
+  return { started, looked, faint };
+}
+
 const browser = await chromium.launch();
 const summary = [];
 for (const TEMPLATE of templates) for (const site of sites) {
@@ -591,6 +663,20 @@ for (const TEMPLATE of templates) for (const site of sites) {
       ok(`${tag}: motion on: More opens and closes`, opened && (await more.getAttribute('aria-expanded')) === 'false');
     }
     await menu.context.close();
+  }
+
+  // the menu's text stays readable while the current mark slides
+  for (const width of [600, 1280]) { // 600: Sidebar's top bar, with room for more than one link
+    const context = await browser.newContext({ viewport: { width, height: 700 }, reducedMotion: 'no-preference' });
+    await context.addInitScript(holdSlide);
+    const page = await context.newPage();
+    await page.goto(`${server.url}/`, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(600);
+    const r = await slideContrast(page);
+    if (r.started === false) console.log(`skipped: no mark to slide  ${label} ${width}px`);
+    else ok(`${label} ${width}px: menu text is readable during the slide`, r.started === true && r.looked > 0 && r.faint.length === 0, r.started === true ? r.faint.slice(0, 4).join('; ') || `${r.looked} looked at` : r.started);
+    await context.close();
   }
 
   // the page is hidden until React takes over: when the script does not get there, the page is shown all the same

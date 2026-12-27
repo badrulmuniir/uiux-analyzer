@@ -47,12 +47,12 @@ All are open licence (OFL). Bundle them from `@fontsource-variable/archivo`, `br
 ## Templates and motion
 | Template | Layout | Motion |
 |---|---|---|
-| Floatbar | Small menu bar floats on top. Full-screen sections | Each section slides over the last one. A block slides to the active link |
-| Sidebar | Full-height side panel with name, menu, address. Top bar on phones | Photos open like a curtain. A block slides to the active link |
-| Big name | Site name as wide as the screen | Name shrinks into the top bar. Photos swap while the list scrolls. Letters get wider on the active item |
+| Floatbar | Small menu bar floats on top. Full-screen sections | ~~Each section slides over the last one. A block slides to the active link~~ (dropped, see decision 34) |
+| Sidebar | Full-height side panel with name, menu, address. Top bar on phones | ~~Photos open like a curtain. A block slides to the active link~~ (dropped as written, see decision 34) |
+| Big name | Site name as wide as the screen | ~~Name shrinks into the top bar. Photos swap while the list scrolls. Letters get wider on the active item~~ (dropped, see decision 34) |
 
 Motion rules:
-- With `prefers-reduced-motion: reduce`, nothing moves and sections do not stack.
+- With `prefers-reduced-motion: reduce`, nothing moves ~~and sections do not stack~~ (dropped: sections never stack).
 - All content is visible without the animation code running.
 - No motion library. CSS and one small script are enough.
 
@@ -140,9 +140,23 @@ Sidebar and buttons, 2026-12-27:
 
 Big name, 2026-12-27:
 
-31. **Big name without motion.** The menu bar stays at the top. The site name stands under it, as wide as the screen, and scrolls away. A name over 20 letters is at normal size, on one line when it fits. The shrinking name comes in Phase 3.
+31. **Big name without motion.** The menu bar stays at the top. The site name stands under it, as wide as the screen, and scrolls away. A name over 20 letters is at normal size, on one line when it fits. ~~The shrinking name comes in Phase 3.~~ (dropped, decision 34)
 32. **Big name hero.** The title comes first (decision 11), so the photo stands under it, not above it as in the reference.
-33. **Big name photo items.** One item under another, its photo beside its words (above them on a phone), all photos the same height. One column, so no item is left alone in a row of a grid (decision 30). Swapping photos comes in Phase 3.
+33. **Big name photo items.** One item under another, its photo beside its words (above them on a phone), all photos the same height. One column, so no item is left alone in a row of a grid (decision 30). ~~Swapping photos comes in Phase 3.~~ (dropped, decision 34)
+
+Motion, 2026-12-28:
+
+34. **Which motion is in.** Small and calm, only when motion is wanted; with reduced motion or without JavaScript nothing moves and nothing waits.
+
+    | What | Templates | How long |
+    |---|---|---|
+    | Blocks fade in as they scroll into view, and rise 10px if they hold no link or field | all three | 0.4 s |
+    | A thin bar (Big name: the line) slides to the current menu link. It runs where no letters are, and the link takes its look at once, so menu text stays readable | all three | 0.3 s |
+    | Photos open like a curtain | Sidebar | 0.6 s |
+    | The "More" list fades open | all three | 0.15 s |
+    | Buttons get an underline on hover, nothing moves | all three | at once |
+
+    **Left out on purpose:** stacking sections (Floatbar), the shrinking name, the swapping photos and the widening letters (Big name). Reason: they can hide keyboard focus or shift text. A block sliding behind the menu links is left out too: it puts letters on a colour they cannot be read on.
 
 ## Phases
 - 1: remove the old colour picker and shine; add `template`, `colours`, `font`, the colour sets and the font sets.

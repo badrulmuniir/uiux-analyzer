@@ -88,7 +88,9 @@ html[data-plain] .v3 header nav{flex-wrap:wrap;min-width:0;max-width:100%}html[d
   [data-mv^="curtain"] img{clip-path:inset(0 0 100% 0)}
   [data-mv="curtain in"] img{clip-path:inset(0);transition:clip-path .6s cubic-bezier(.4,0,.2,1)}
   .mo-l:not([hidden]){animation:mv-open .15s ease}
-  /* the current link's block (or line) slides from the last one: --dx, --dy, --sx are set by Nav.jsx */
+  /* A thin bar (Big name: the line) slides from the last current link to the new one: --dx, --dy, --sx are set by
+     Nav.jsx. It runs where no letters are, and the links take their look at once: text is never faint. */
+  .v3 header nav>.nl{transition:none}
   .v3 header nav{isolation:isolate}
   .v3 header nav>.nl[data-slide]{position:relative}
   .v3 header nav>.nl[data-slide]::before{content:"";position:absolute;z-index:-1;transform-origin:0 0;animation:mv-slide .3s cubic-bezier(.3,.8,.3,1)}
