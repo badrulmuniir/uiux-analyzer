@@ -136,7 +136,7 @@ Sidebar and buttons, 2026-12-27:
 27. **Sidebar height.** No Sidebar section is stretched to the screen. The panel scrolls by itself when the menu is taller than the screen.
 28. **Sidebar, narrow right side.** When the space beside the panel is under 760px, the two-column sections and the photo grid stack in one column.
 29. **Sidebar panel.** The menu starts under the site name with a fixed gap. The address stands at the bottom of the panel. Without an address the menu does not move.
-30. **Sidebar photo items.** Rows of two or three, never one item left alone: 3 items are 3 columns when there is room, else 1 column. All photos of a row have the same height. This replaces the reference's staggered heights. A single card stays a card and uses the full width of its section.
+30. **Sidebar photo items.** Rows of two or three, never one item left alone: 3 items are 3 columns when there is room, else 1 column. All photos of a row have the same height. This replaces the reference's staggered heights. A single card stays a card and uses the full width of its section. The rule is in the extractor, so every template gets the same cards: a box holding one picture, one heading from h3 to h6 and its text is one card, even alone, judged by structure and not by class names. A picture, heading and text that stand loose in the section, with no box of their own, are not a card.
 
 ## Phases
 - 1: remove the old colour picker and shine; add `template`, `colours`, `font`, the colour sets and the font sets.

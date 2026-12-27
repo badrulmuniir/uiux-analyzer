@@ -250,15 +250,17 @@ const panel = () => {
 // whether the source page has a menu: a link in <nav>, or a header link that is not the one home
 const sourceHasMenu = () => !!document.querySelector('nav a[href]')
   || [...document.querySelectorAll('header a[href]')].some((a) => !/^(\.?\/|#|#top|(\.\/)?index\.html?)?$/i.test(a.getAttribute('href')));
-// a single card: in the photo grid, and it and its photo as wide as the inside of its section
-const loneCard = () => {
-  const card = document.querySelector('.gr > article');
-  if (!card || !card.textContent.includes('Item 1')) return 'the card is not in a photo grid';
+// a single card: in the card layout of the template, holding its photo, and as wide as the inside of its section
+// (Sidebar: the photo too). Its title starts no section of its own.
+const loneCard = (grid) => {
+  const card = [...document.querySelectorAll(grid ? '.gr > article' : '.li > article')].find((e) => e.textContent.includes('Item 1'));
+  if (!card || !card.querySelector('img')) return 'it is not one card with its photo';
+  if ([...document.querySelectorAll('main > section > .st')].some((e) => e.textContent === 'Item 1')) return 'its title starts a section of its own';
   const section = card.closest('section'), css = getComputedStyle(section), box = section.getBoundingClientRect();
   const left = box.left + parseFloat(css.paddingLeft), right = box.right - parseFloat(css.paddingRight);
-  const parts = [card, card.querySelector('.shot')].map((e) => e?.getBoundingClientRect());
+  const parts = (grid ? [card, card.querySelector('.shot')] : [card]).map((e) => e?.getBoundingClientRect());
   return parts.every((r) => r && Math.abs(r.left - left) <= 1 && Math.abs(r.right - right) <= 1) ? ''
-    : `card and photo are ${parts.map((r) => r && Math.round(r.width)).join(' and ')}px of ${Math.round(right - left)}px`;
+    : `it is ${parts.map((r) => r && Math.round(r.width)).join(' and ')}px of ${Math.round(right - left)}px`;
 };
 const photoRows = () => [...document.querySelectorAll('.gr')].map((grid) => {
   const rows = new Map();
@@ -624,7 +626,7 @@ if (!only.length || only.includes('rules')) for (const TEMPLATE of templates) {
 
   // 30: every number of photo items (the sites have only 3 and 4)
   if (TEMPLATE === 'sidebar') {
-    for (const n of [1, 2, 3, 4, 5, 6, 7]) {
+    for (const n of [2, 3, 4, 5, 6, 7]) {
       const dir = path.join(tmp, `photos-${n}`);
       fs.mkdirSync(dir, { recursive: true });
       fs.copyFileSync('tests/fixtures/v3/bakery/cake.png', path.join(dir, 'p.png'));
@@ -645,14 +647,56 @@ if (!only.length || only.includes('rules')) for (const TEMPLATE of templates) {
           const grids = await page.evaluate(photoRows);
           if (grids.flat(2).length !== n) faults.push(`${width}px: ${grids.flat(2).length} photos in the grid`);
           faults.push(...grids.flatMap(rowFaults).map((f) => `${width}px: ${f}`));
-          const alone = n === 1 ? await page.evaluate(loneCard) : '';
-          if (alone) faults.push(`${width}px: ${alone}`);
         }
         await page.close();
         await server.close();
       }
-      ok(n === 1 ? '1 photo item: the single card uses the full width of its section' : `${n} photo items: no item alone, one height in each row`, built.ok && faults.length === 0, built.ok ? faults.join('; ') : built.log);
+      ok(`${n} photo items: no item alone, one height in each row`, built.ok && faults.length === 0, built.ok ? faults.join('; ') : built.log);
     }
+  }
+
+  // 30: one card by itself, in both templates
+  {
+    const parts = (i) => `<img src="p.png" alt="Photo ${i}"><h3>Item ${i}</h3><p>Words about item ${i}.</p>`;
+    const build = (name, things) => {
+      const dir = path.join(tmp, name);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.copyFileSync('tests/fixtures/v3/bakery/cake.png', path.join(dir, 'p.png'));
+      const made = extract(name, '<title>P</title>', `<main><section><h1>Shop</h1><p>Words.</p></section><section><h2>Things</h2>${things}</section><section><h2>Also</h2><p>Text.</p></section></main>`);
+      const site = path.join(dir, 'site');
+      prepareSite(site, path.join(dir, 'out'), made.content);
+      let built;
+      try { built = buildSite(site); } finally { unlinkModules(site); }
+      return { made, site, built };
+    };
+    for (const [name, what, things] of [
+      ['one-class', '1 photo item: in a wrapper, class "card"', `<div class="cards"><div class="card">${parts(1)}</div></div>`],
+      ['one-plain', '1 photo item: in a wrapper, no class', `<div><div>${parts(1)}</div></div>`],
+      ['one-after-h2', '1 photo item: its box right after the h2, no wrapper', `<div>${parts(1)}</div>`],
+    ]) {
+      const { site, built } = build(name, things);
+      const faults = [];
+      if (built.ok) {
+        const server = await serveDir(path.join(site, 'dist'));
+        const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+        await page.goto(`${server.url}/`, { waitUntil: 'load' });
+        for (const width of [1280, 360]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.waitForTimeout(200);
+          const fault = await page.evaluate(loneCard, TEMPLATE === 'sidebar');
+          if (fault) faults.push(`${width}px: ${fault}`);
+        }
+        await page.close();
+        await server.close();
+      }
+      ok(`${what}: one card, full width of its section`, built.ok && faults.length === 0, built.ok ? faults.join('; ') : built.log);
+    }
+    const titles = (x) => x.made.content.sections.map((s) => s.title).join();
+    const cards = (x) => x.made.content.sections.flatMap((s) => s.blocks).filter((b) => b.t === 'cards').map((b) => b.items.length).join();
+    const loose = build('one-loose', parts(1));
+    ok('picture, h3 and text loose after the h2, with no box: not a card, the h3 starts its own section', cards(loose) === '' && titles(loose) === 'Shop,Things,Item 1,Also', `cards "${cards(loose)}", sections ${titles(loose)}`);
+    const two = build('two-after-h2', `<div>${parts(1)}</div><div>${parts(2)}</div>`);
+    ok('two card boxes right after the h2 are one group of two cards', cards(two) === '2' && titles(two) === 'Shop,Things,Also', `cards "${cards(two)}", sections ${titles(two)}`);
   }
 
   // a name too long for three lines on a phone (none of the sites has one), on a page without a footer
