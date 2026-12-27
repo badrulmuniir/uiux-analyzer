@@ -27,6 +27,27 @@ export const FONT_SETS = {
   classic: { ...shape(560, '92%', '60%', '-.022em', 0.92), heading: face('roboto-serif', 'wdth.css', 'Roboto Serif Variable'), body: instrument },
 };
 
+// The CSS variables of one colour set and font set (look.css of a built site, and the previews).
+export function lookVars(colours, font) {
+  const c = COLOUR_SETS[colours], f = FONT_SETS[font];
+  return { p: c.primary, s: c.secondary, t: c.third, tt: c.onThird, ink: INK, fh: `'${f.heading.family}'`, fb: `'${f.body.family}'`, hw: f.hw, w: f.w, n: f.n, ls: f.ls, z: f.z };
+}
+
+// WCAG contrast of two #RRGGBB colours, and the four text pairs a colour set is used for.
+const light = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
+  .map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  .reduce((sum, v, i) => sum + v * [0.2126, 0.7152, 0.0722][i], 0);
+export function contrast(a, b) {
+  const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+export function contrastRows(colours) {
+  const c = COLOUR_SETS[colours];
+  return [['White text on the main colour', '#FFFFFF', c.primary], ['Dark text on the page', INK, c.secondary],
+    ['Headings on the page', c.primary, c.secondary], ['Button text', c.onThird, c.third]]
+    .map(([name, text, ground]) => { const ratio = contrast(text, ground); return { name, text, ground, ratio, pass: ratio >= 4.5 }; });
+}
+
 // ---- choices ----------------------------------------------------------------------------------------------------------
 const OLD_KEYS = { pill: 'floatbar', minimal: 'bigname' }; // saved jobs from before v3; 'sidebar' stays
 const templateKey = (k) => (Object.hasOwn(TEMPLATES, k) ? k : Object.hasOwn(OLD_KEYS, k) ? OLD_KEYS[k] : null);

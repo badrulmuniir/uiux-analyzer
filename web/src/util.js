@@ -3,18 +3,17 @@ import { TEMPLATES, savedChoice } from "../../shared/design.mjs";
 export const MAX_BYTES = 50 * 1024 * 1024;
 
 // Fixed text per template, in the order of the cards. It describes the templates, not the user's site.
-const KEPT = "Your words, links and images are kept";
-const card = (key, font, subtitle, about, points) => ({ name: TEMPLATES[key].name, font, subtitle, about, points: [...points, `${font} headings, bundled offline`, KEPT] });
+const card = (key, subtitle, about, points) => ({ name: TEMPLATES[key].name, subtitle, about, points });
 export const THEMES = {
-  bigname: card("bigname", "Roboto Serif", "Your site name as wide as the screen",
-    "A menu bar stays on top, with your site name under it as wide as the screen. A name over 20 letters is shown at normal size.",
-    ["Menu on top, with a More button for links that do not fit", "Large headings, each photo beside its words"]),
-  sidebar: card("sidebar", "Bricolage Grotesque", "Full-height menu on the left",
-    "A panel with your name, menu and address stays on the left while you scroll. On a phone it becomes a bar on top.",
-    ["Menu on the left, becomes a top bar on phones", "Photo items in rows of two or three"]),
-  floatbar: card("floatbar", "Archivo", "Small floating menu, full-screen sections",
+  floatbar: card("floatbar", "Menu floats on top",
     "A small menu bar floats on top of full-screen sections, each on its own colour, with large headings and a footer on the main colour.",
     ["Floating menu, with a More button for links that do not fit", "Full-screen sections, photos large"]),
+  sidebar: card("sidebar", "Menu in a side panel",
+    "A panel with your name, menu and address stays on the left while you scroll. On a phone it becomes a bar on top.",
+    ["Menu on the left, becomes a top bar on phones", "Photo items in rows of two or three"]),
+  bigname: card("bigname", "Your name fills the top",
+    "A menu bar stays on top, with your site name under it as wide as the screen. A name over 20 letters is shown at normal size.",
+    ["Menu on top, with a More button for links that do not fit", "Large headings, each photo beside its words"]),
 };
 // a job saved under an old template name is shown under the new one (the Phase 1 mapping)
 export const themeName = (t) => TEMPLATES[savedChoice({ template: t }).template].name;
