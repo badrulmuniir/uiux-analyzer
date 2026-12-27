@@ -5,6 +5,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { reactStep } from "./lib/agent5/outcome.mjs";
 import { writeJsonAtomic, zipFolder } from "./jobkit.mjs";
+import { scoreSite } from "./lib/agent5/site-score.mjs";
 
 const [, , dirArg, template, colours, font] = process.argv;
 const dir = path.resolve(dirArg);
@@ -33,6 +34,9 @@ if (!react.failReason) {
   reactZip = "react-site.zip";
   if (fs.existsSync(path.join(work, "react.png"))) fs.copyFileSync(path.join(work, "react.png"), path.join(dir, "previews", "react.png"));
 }
-writeJsonAtomic(path.join(dir, "result.json"), { ...result, react: { ...react, rebuiltAt: new Date().toISOString() }, reactZip });
+// the "React site" score belongs to the site: a new site is checked again, no site has no number
+const siteScore = react.failReason ? { reactScore: null, reactProblems: null, reactIssues: [], reactPages: [] } : await scoreSite(path.join(dir, "react-site", "dist"));
+const { reactScoreError, ...kept } = result;
+writeJsonAtomic(path.join(dir, "result.json"), { ...kept, ...siteScore, react: { ...react, rebuiltAt: new Date().toISOString() }, reactZip });
 fs.rmSync(path.join(dir, "report.pdf"), { force: true }); // cached: it names the old result
 fs.rmSync(work, { recursive: true, force: true });

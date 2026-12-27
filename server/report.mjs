@@ -203,7 +203,8 @@ ${list("Forms that need a server", (re.formsNeedServer || []).map((f) => `${f.me
 <tr><td>Accessibility score (0 to 100)</td><td class="r">${val(r.scoreBefore)}</td><td class="r">${afterScore}</td></tr>
 <tr><td>Failing rules</td><td class="r">${val(found)}</td><td class="r">${afterRules}</td></tr>
 <tr><td>Affected elements</td><td class="r">${sumBefore ?? NR}</td><td class="r">${afterEls}</td></tr>
-</tbody></table>
+${r.reactScore === undefined ? "" : `<tr><td>React site: accessibility score (0 to 100)</td><td class="r">n/a</td><td class="r">${r.reactScore === null ? "Not available" : esc(r.reactScore)}</td></tr>
+`}</tbody></table>
 
 <h2>2. Scope</h2>
 <table class="info">

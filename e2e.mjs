@@ -27,6 +27,7 @@ import { serveAll, printRows } from "./serve-all.mjs";
 import { buildStaticPreview } from "./staticpreview.mjs";
 import { parseJobArgs, StatusWriter, writeJsonAtomic, zipFolder } from "./jobkit.mjs";
 import { reactStep, reactWarnings } from "./lib/agent5/outcome.mjs";
+import { scoreSite } from "./lib/agent5/site-score.mjs";
 
 // Arguments: [folder] [entry]  or a single path to the html file; flag --preset = legacy Agent 5 v1.
 let job;
@@ -384,6 +385,21 @@ let reactZipPath = null;
   });
 }
 
+// S: the "React site" score = Agent 1 + Agent 2 on the built site. Never fails the job; no site, no number.
+let siteScore = { reactScore: null, reactProblems: null, reactIssues: [], reactPages: [] };
+if (reactBlock && !reactBlock.failReason) {
+  console.log("\n=== Step S: check the new site ===");
+  status.set({ step: 8, stepName: "Check the new site" });
+  const started = Date.now();
+  try {
+    siteScore = await scoreSite(path.join(JOB ? job.workdir : path.resolve("generated", "react"), "react-site", "dist"));
+  } catch (e) {
+    siteScore = { ...siteScore, reactScoreError: e.message };
+  }
+  const took = ((Date.now() - started) / 1000).toFixed(1);
+  console.log(siteScore.reactScore === null ? `  not available (${siteScore.reactScoreError}), ${took} s` : `  React site score: ${siteScore.reactScore}, ${siteScore.reactProblems} problem(s), ${siteScore.reactPages.length} page(s), ${took} s`);
+}
+
 // 6b: self-contained static preview (no WordPress needed) ----------------------------
 await lstep("6b", "static HTML preview (no WordPress)", async () => {
   if (!themeResult) throw new Error("no theme was generated");
@@ -507,13 +523,14 @@ if (JOB) {
     sectionsDetected: { count: sections.length, sections },
     themeChecks,
     react: reactBlock,
+    ...siteScore,
     reactZip: reactZipPath ? rel(reactZipPath) : null,
     staticPreview: staticPreviewPath ? rel(staticPreviewPath) : null,
     warnings: status.s.warnings,
     finishedAt: new Date().toISOString(),
   });
   finished = true;
-  status.set({ step: 7, stepName: "Check the React site" });
+  status.set({ step: 8, stepName: "Check the new site" });
   status.done();
   console.log(`\nJob done. status.json and result.json are in ${job.workdir}`);
   process.exit(0); // job mode never starts the preview servers

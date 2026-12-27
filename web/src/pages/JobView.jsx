@@ -12,6 +12,7 @@ const STEPS = [
   ["Extract content", () => "Text, links, images and form fields, section by section"],
   ["Build React site", (j) => `Your content in a clean template (${themeName(j.meta.template)})`],
   ["Check the React site", () => "Build, accessibility score and content kept"],
+  ["Check the new site", () => "Accessibility score of the built React site"],
 ];
 
 const STATE_TAG = { queued: ["Queued", "tag-muted"], running: ["Running", "tag-accent"], done: ["Done", "tag-ok"], error: ["Error", "tag-bad"] };
@@ -91,7 +92,7 @@ function Queued() {
 
 function Running({ job }) {
   const { status: st, meta } = job;
-  const cur = Math.min(Math.max(st.step || 0, 0), 7); // 1-based step in progress, 0 = starting
+  const cur = Math.min(Math.max(st.step || 0, 0), STEPS.length); // 1-based step in progress, 0 = starting
   const completed = Math.max(cur - 1, 0);
   const fixSkipped = (st.warnings || []).some((w) => w.startsWith("Fix skipped"));
   return (
@@ -100,9 +101,9 @@ function Running({ job }) {
       <section className="card pad run" aria-label="Progress">
         <div className="run-top">
           <div className="run-bar">
-            <div className="t"><span>Task list</span><span className="muted">{completed} / 7</span></div>
-            <div role="progressbar" aria-label="Pipeline progress" aria-valuenow={completed} aria-valuemin={0} aria-valuemax={7} aria-valuetext={`${completed} of 7 steps done`} className="progress">
-              <div style={{ width: `${Math.round((completed / 7) * 100)}%` }} />
+            <div className="t"><span>Task list</span><span className="muted">{completed} / {STEPS.length}</span></div>
+            <div role="progressbar" aria-label="Pipeline progress" aria-valuenow={completed} aria-valuemin={0} aria-valuemax={STEPS.length} aria-valuetext={`${completed} of ${STEPS.length} steps done`} className="progress">
+              <div style={{ width: `${Math.round((completed / STEPS.length) * 100)}%` }} />
             </div>
           </div>
           {st.scoreBefore != null && (
@@ -235,6 +236,37 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
   );
 }
 
+// What the analyzer still finds on the built React site, listed like the other problems.
+function SiteProblems({ issues, pages }) {
+  const [all, setAll] = useState(false);
+  const rows = [...issues].sort((a, b) => (SEV_ORDER[a.impact] ?? 4) - (SEV_ORDER[b.impact] ?? 4));
+  return (
+    <section className="card sec" aria-labelledby="sp-h">
+      <h2 className="h" id="sp-h">Problems in the React site</h2>
+      <p className="frame-note">{count(issues.length, "problem")} found on {count(pages.length, "page")} of the new site.</p>
+      <div className="tbl-scroll">
+        <table className="ptable">
+          <caption className="sr">Problems found in the React site</caption>
+          <thead><tr><th scope="col">Problem</th><th scope="col">WCAG</th><th scope="col" className="num">Elements</th><th scope="col">Page</th></tr></thead>
+          <tbody>
+            {(all ? rows : rows.slice(0, 6)).map((x) => (
+              <tr key={x.id}>
+                <td><div style={{ fontWeight: 500 }}>{x.id}</div><span className={`tag ${SEV[x.impact] || "tag-muted"}`}>{x.impact ?? NR}</span></td>
+                <td className="rule">{x.wcag ?? NR}</td>
+                <td className="num" style={{ fontWeight: 600, color: "var(--bad)" }}>{x.nodes}</td>
+                <td className="rule">{x.pages.join(", ")}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {rows.length > 6 && (
+        <div><button type="button" className="btn btn-sm" onClick={() => setAll((a) => !a)} aria-expanded={all}>{all ? "Show fewer" : `Show all ${rows.length} React site problems`}</button></div>
+      )}
+    </section>
+  );
+}
+
 function Done({ id, job, problem, onJob }) {
   const { status: st, result: r } = job;
   const [tab, setTab] = useState("before");
@@ -335,6 +367,10 @@ function Done({ id, job, problem, onJob }) {
                 <div><small>Score after</small><div className="h" style={{ color: scoreColor(r.scoreAfter) }}>{r.scoreAfter}</div></div>
               </>
             )}
+            {r.reactScore != null && (
+              <div><small>React site</small><div className="h" style={{ color: scoreColor(r.reactScore) }}>{r.reactScore}</div><small>{count(r.reactProblems, "problem")}</small></div>
+            )}
+            {r.reactScore === null && <p className="no-score">React site score not available</p>}
           </div>
         </section>
 
@@ -369,6 +405,8 @@ function Done({ id, job, problem, onJob }) {
         </section>
 
         {react && <ReactChecks id={id} entry={job.meta.entry} react={react} source={r.fixedSiteIsOriginal ? "original" : "fixed"} onRebuild={rebuild} rebuilding={rebuilding} rebuildError={rebuildError} />}
+
+        {r.reactIssues?.length > 0 && <SiteProblems issues={r.reactIssues} pages={r.reactPages} />}
 
         <section className="card sec" aria-labelledby="pb-h">
           <h2 className="h" id="pb-h">Problems: before and after</h2>

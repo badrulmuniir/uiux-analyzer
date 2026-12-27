@@ -129,9 +129,11 @@ img{max-width:100%}
 .summary{padding:22px 26px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px}
 .summary .h{font-size:20px;line-height:1.2}
 .summary p{color:var(--muted);font-size:13px;margin:6px 0 0}
-.scores{display:flex;align-items:center;gap:16px}
+.scores{display:flex;align-items:flex-start;gap:16px}
+.scores>span,.scores>.no-score{align-self:center}
 .scores>div{text-align:center}
 .scores .h{font-size:34px;line-height:1}
+.scores .no-score{margin:0;max-width:130px;text-align:center}
 .notice{background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:12px 16px;font-size:12px}
 .notice ul{margin:4px 0 0;padding-left:18px}
 .sec{padding:22px;display:flex;flex-direction:column;gap:16px}
