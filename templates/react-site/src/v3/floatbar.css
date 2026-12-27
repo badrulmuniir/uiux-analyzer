@@ -91,3 +91,6 @@ html{scroll-padding-top:84px}
 @media(scripting:none){.fbt .fb{position:relative;top:0;flex-wrap:wrap;padding-top:14px}.fbt .fb>*{height:auto;min-height:54px}.v3 .fb nav{flex:0 1 auto;justify-content:center}}
 /* ... and a long name, which the script would set small, wraps */
 @media(scripting:none){.v3.fbt .fb .logo{white-space:normal;max-width:calc(100vw - 16px);overflow-wrap:anywhere}}
+/* the same where the script failed (data-plain, see public/arcwise-show.js) */
+html[data-plain] .fbt .fb{position:relative;top:0;flex-wrap:wrap;padding-top:14px}html[data-plain] .fbt .fb>*{height:auto;min-height:54px}html[data-plain] .v3 .fb nav{flex:0 1 auto;justify-content:center}
+html[data-plain] .v3.fbt .fb .logo{white-space:normal;max-width:calc(100vw - 16px);overflow-wrap:anywhere}

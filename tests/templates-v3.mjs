@@ -449,6 +449,8 @@ for (const TEMPLATE of templates) for (const site of sites) {
         ok(`${label} ${width}px: More is marked when the current link is inside`, await page.locator('.mo-w.on').count() === 1);
       }
     }
+    const twice = await page.evaluate(() => [...document.querySelectorAll('[id]')].map((e) => e.id).filter((id, i, all) => all.indexOf(id) !== i));
+    ok(`${label} ${width}px: every id is used once`, twice.length === 0, twice.join(' '));
     ok(`${label} ${width}px: no console errors`, logged.length === 0, logged.slice(0, 2).join('; '));
     ok(`${label} ${width}px: no script errors`, jsErrors.length === 0, jsErrors.slice(0, 2).join('; '));
     await context.close();
@@ -478,6 +480,58 @@ for (const TEMPLATE of templates) for (const site of sites) {
     const kept = on.filter((w) => left.get(w) > 0 && left.set(w, left.get(w) - 1)).length;
     const pct = on.length ? Math.floor((1000 * kept) / on.length) / 10 : 0;
     ok(`${label} ${width}px: text visible without JavaScript`, pct >= 90, `${pct}% (${kept} of ${on.length} words)`);
+  }
+
+  // the page is hidden until React takes over: when the script does not get there, the page is shown all the same
+  {
+    const open = async (script) => {
+      const context = await browser.newContext({ viewport: { width: 360, height: 800 }, reducedMotion: 'reduce' });
+      const page = await context.newPage();
+      if (script) await page.route('**/assets/*.js', script);
+      await page.goto(`${server.url}/`, { waitUntil: 'commit' });
+      await page.waitForSelector('footer, main', { state: 'attached' });
+      return { context, page };
+    };
+    const words = async (page) => ((await page.evaluate(() => (getComputedStyle(document.getElementById('root')).opacity === '1' ? document.body.innerText : ''))).toLowerCase().match(/[\p{L}\p{N}_]+/gu) || []).filter((w) => w !== 'more');
+    const usual = await open();
+    await usual.page.waitForTimeout(600);
+    if (await usual.page.locator('[data-more]').count()) await usual.page.locator('[data-more]').click();
+    const on = await words(usual.page);
+    await usual.context.close();
+    const ways = {
+      'the script is blocked': [(route) => route.abort(), 600],
+      'the script crashes': [(route) => route.fulfill({ contentType: 'text/javascript', body: 'throw new Error("broken")' }), 600],
+      'the script has not arrived after 3 seconds': [() => {}, 3600],
+    };
+    for (const [way, [script, wait]] of Object.entries(ways)) {
+      const { context, page } = await open(script);
+      await page.waitForTimeout(wait);
+      const left = new Map();
+      for (const w of await words(page)) left.set(w, (left.get(w) || 0) + 1);
+      const kept = on.filter((w) => left.get(w) > 0 && left.set(w, left.get(w) - 1)).length;
+      const pct = on.length ? Math.floor((1000 * kept) / on.length) / 10 : 0;
+      const off = await page.evaluate(() => [...document.querySelectorAll('header nav a, header .logo span')].filter((x) => { const r = x.getBoundingClientRect(); return !r.width || r.right > document.documentElement.clientWidth + 1 || r.left < -1; }).map((x) => x.textContent));
+      ok(`${label}: ${way}: the page is shown`, pct >= 90 && off.length === 0, `${pct}% (${kept} of ${on.length} words)${off.length ? `, off the screen: ${off.slice(0, 3).join(', ')}` : ''}`);
+      await context.close();
+    }
+  }
+  // ... and when React itself fails after it has started
+  if (site.name === 'tiny') {
+    const broken = path.join(OUT, site.name, `broken-${TEMPLATE}`);
+    const stage = path.join(jobDir, 'react-extract');
+    prepareSite(broken, stage, JSON.parse(fs.readFileSync(path.join(stage, 'content.json'), 'utf8')));
+    const file = path.join(broken, 'src', 'Page.jsx');
+    fs.writeFileSync(file, fs.readFileSync(file, 'utf8').replace('return <App', "React.useEffect(() => { throw new Error('broken'); }, []);\n  return <App"));
+    let built;
+    try { built = buildSite(broken); } finally { unlinkModules(broken); }
+    const own = await serveDir(path.join(broken, 'dist'));
+    const page = await browser.newPage({ viewport: { width: 360, height: 800 }, reducedMotion: 'reduce' });
+    await page.goto(`${own.url}/`, { waitUntil: 'load' });
+    await page.waitForTimeout(600);
+    const shown = await page.evaluate(() => (getComputedStyle(document.getElementById('root')).opacity === '1' ? document.querySelector('#root main')?.innerText.trim().length || 0 : 0));
+    ok(`${label}: React crashes: the pre-rendered page stays`, built.ok && shown > 100, `${shown} characters`);
+    await page.close();
+    await own.close();
   }
 
   {

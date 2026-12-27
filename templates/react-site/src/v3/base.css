@@ -76,3 +76,5 @@ figcaption{font-size:15px;margin-top:6px}
 /* Without JavaScript there is no "More" button: the menu wraps instead, so that every link is on the screen.
    With JavaScript none of these rules apply (nor in the template files). */
 @media(scripting:none){.v3 header nav{flex-wrap:wrap;min-width:0;max-width:100%}.v3 header nav>.nl{white-space:normal}}
+/* the same where the script failed (data-plain, see public/arcwise-show.js) */
+html[data-plain] .v3 header nav{flex-wrap:wrap;min-width:0;max-width:100%}html[data-plain] .v3 header nav>.nl{white-space:normal}
