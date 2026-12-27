@@ -89,3 +89,5 @@ html{scroll-padding-top:64px}
 /* the same where the script failed (data-plain, see public/arcwise-show.js) */
 html[data-plain] .v3 .mh nav{position:static}
 html[data-plain] .v3 .mh .logo:not(.small) span{width:auto;min-width:0;flex:0 1 auto;overflow-wrap:anywhere}html[data-plain] .v3.long .mh .logo{font-size:18px}
+/* motion: the line under the current link slides */
+@media(prefers-reduced-motion:no-preference){.v3.bnt .mh nav>.nl[data-slide]{border-bottom-color:transparent}.v3.bnt .mh nav>.nl[data-slide]::before{left:0;right:0;bottom:-4px;height:4px;background:var(--t)}}

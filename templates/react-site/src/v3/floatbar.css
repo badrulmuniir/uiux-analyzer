@@ -94,3 +94,5 @@ html{scroll-padding-top:84px}
 /* the same where the script failed (data-plain, see public/arcwise-show.js) */
 html[data-plain] .fbt .fb{position:relative;top:0;flex-wrap:wrap;padding-top:14px}html[data-plain] .fbt .fb>*{height:auto;min-height:54px}html[data-plain] .v3 .fb nav{flex:0 1 auto;justify-content:center}
 html[data-plain] .v3.fbt .fb .logo{white-space:normal;max-width:calc(100vw - 16px);overflow-wrap:anywhere}
+/* motion: the current link's block slides */
+@media(prefers-reduced-motion:no-preference){.v3.fbt .fb nav>.nl[data-slide]{background:transparent}.v3.fbt .fb nav>.nl[data-slide]::before{inset:0;background:var(--p);border-radius:4px}}

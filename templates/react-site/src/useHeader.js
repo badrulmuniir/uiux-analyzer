@@ -32,5 +32,31 @@ export function useHeader({ brand = {}, nav = [] }) {
     return () => { window.removeEventListener('scroll', update); window.removeEventListener('resize', update); window.removeEventListener('load', update); };
   }, [nav, brand.href]);
 
+  // The keyboard moves to something that is already on the screen but behind the bar: the browser does not scroll for
+  // that, so the page is moved. Never for a mouse or a finger: what is being clicked stays where it is.
+  useEffect(() => {
+    let keys = false;
+    const key = () => { keys = true; };
+    const pointer = () => { keys = false; };
+    const focus = (e) => {
+      if (!keys || !e.target.closest('main, footer')) return;
+      requestAnimationFrame(() => {
+        const at = e.target.getClientRects()[0];
+        if (!at) return;
+        let under = 0; // the bottom edge of whatever is fixed or stuck at the top, over this spot
+        for (const bar of document.querySelectorAll('header, header nav, header .logo')) {
+          if (!['fixed', 'sticky'].includes(getComputedStyle(bar).position) && !getComputedStyle(bar.closest('header')).position.match(/fixed|sticky/)) continue;
+          const r = bar.getBoundingClientRect();
+          if (r.top < 40 && r.left < at.right && r.right > at.left) under = Math.max(under, r.bottom);
+        }
+        if (under && at.top < under + 4 && under < window.innerHeight / 2) window.scrollBy({ top: at.top - under - 12, behavior: 'instant' });
+      });
+    };
+    document.addEventListener('keydown', key, true);
+    document.addEventListener('pointerdown', pointer, true);
+    document.addEventListener('focusin', focus);
+    return () => { document.removeEventListener('keydown', key, true); document.removeEventListener('pointerdown', pointer, true); document.removeEventListener('focusin', focus); };
+  }, []);
+
   return { active };
 }

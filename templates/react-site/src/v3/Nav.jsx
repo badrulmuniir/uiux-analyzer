@@ -3,6 +3,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { safeUrl } from './url.js';
 import { Img } from './Blocks.jsx';
+import { motionWanted } from './motion.js';
 
 export default function Nav({ items, active, tooWide, small, setSmall }) {
   const [fit, setFit] = useState({ shown: items.length, round: 0 });
@@ -38,6 +39,23 @@ export default function Nav({ items, active, tooWide, small, setSmall }) {
     if (fit.shown > 0) setFit({ ...fit, shown: fit.shown - 1 });
     else if (!small) { setSmall(true); setFit({ ...fit, shown: items.length }); }
   }, [fit, small]);
+
+  // the block or line of the current link slides there from the last one (the look itself is in the template's CSS)
+  const last = useRef(null);
+  useEffect(() => {
+    const el = nav.current.querySelector(':scope > .nl[aria-current]');
+    const from = last.current;
+    last.current = el && el.getBoundingClientRect();
+    if (!el || !from || !motionWanted()) return undefined;
+    const to = last.current;
+    if (Math.abs(from.left - to.left) < 1 && Math.abs(from.top - to.top) < 1) return undefined;
+    el.style.setProperty('--dx', `${from.left - to.left}px`);
+    el.style.setProperty('--dy', `${from.top - to.top}px`);
+    el.style.setProperty('--sx', from.width / to.width);
+    el.setAttribute('data-slide', '');
+    const done = setTimeout(() => el.removeAttribute('data-slide'), 300);
+    return () => { clearTimeout(done); el.removeAttribute('data-slide'); };
+  }, [active, fit]);
 
   const link = (x, i) => {
     const href = safeUrl(x.href);

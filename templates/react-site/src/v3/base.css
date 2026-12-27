@@ -78,3 +78,21 @@ figcaption{font-size:15px;margin-top:6px}
 @media(scripting:none){.v3 header nav{flex-wrap:wrap;min-width:0;max-width:100%}.v3 header nav>.nl{white-space:normal}}
 /* the same where the script failed (data-plain, see public/arcwise-show.js) */
 html[data-plain] .v3 header nav{flex-wrap:wrap;min-width:0;max-width:100%}html[data-plain] .v3 header nav>.nl{white-space:normal}
+
+/* ---------- motion (Phase 3): small, once, and only when wanted. Without it the page is as above. ---------- */
+.bt:hover,form button:hover{text-decoration:underline;text-underline-offset:4px}
+@media(prefers-reduced-motion:no-preference){
+  [data-mv^="fade"],[data-mv^="rise"]{opacity:0}
+  [data-mv="rise"]{translate:0 10px}
+  [data-mv$=" in"]{opacity:1;transition:opacity .4s ease,translate .4s ease}
+  [data-mv^="curtain"] img{clip-path:inset(0 0 100% 0)}
+  [data-mv="curtain in"] img{clip-path:inset(0);transition:clip-path .6s cubic-bezier(.4,0,.2,1)}
+  .mo-l:not([hidden]){animation:mv-open .15s ease}
+  /* the current link's block (or line) slides from the last one: --dx, --dy, --sx are set by Nav.jsx */
+  .v3 header nav{isolation:isolate}
+  .v3 header nav>.nl[data-slide]{position:relative}
+  .v3 header nav>.nl[data-slide]::before{content:"";position:absolute;z-index:-1;transform-origin:0 0;animation:mv-slide .3s cubic-bezier(.3,.8,.3,1)}
+}
+@media print{[data-mv]{opacity:1!important;translate:none!important}[data-mv] img{clip-path:none!important}}
+@keyframes mv-open{from{opacity:0}}
+@keyframes mv-slide{from{transform:translate(var(--dx),var(--dy)) scaleX(var(--sx))}}

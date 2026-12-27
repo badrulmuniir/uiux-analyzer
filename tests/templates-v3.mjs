@@ -482,6 +482,117 @@ for (const TEMPLATE of templates) for (const site of sites) {
     ok(`${label} ${width}px: text visible without JavaScript`, pct >= 90, `${pct}% (${kept} of ${on.length} words)`);
   }
 
+  // motion (Phase 3): with it and without it, at a phone's and a computer's width
+  for (const width of [360, 1280]) {
+    const height = 700;
+    const open = async (reducedMotion) => {
+      const context = await browser.newContext({ viewport: { width, height }, reducedMotion });
+      const page = await context.newPage();
+      const said = [];
+      page.on('pageerror', (e) => said.push(e.message));
+      page.on('console', (m) => { if (m.type() === 'error' && !m.text().startsWith('Failed to load resource')) said.push(m.text().slice(0, 200)); });
+      await page.goto(`${server.url}/`, { waitUntil: 'load' });
+      await page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode().catch(() => {}); } await document.fonts.ready; });
+      await page.waitForTimeout(500);
+      return { context, page, said };
+    };
+    // text, pictures and fields that cannot be seen because something around them is faded or behind a curtain
+    const unseen = (page) => page.evaluate(() => [...document.querySelectorAll('#root main *, #root footer *')].filter((e) => {
+      if (!e.getClientRects().length || e.closest('.gone, [hidden]')) return false;
+      for (let x = e; x; x = x.parentElement) { const c = getComputedStyle(x); if (Number(c.opacity) < 1 || (c.clipPath !== 'none' && x.tagName === 'IMG')) return true; }
+      return false;
+    }).length);
+    // where everything stands in the page; the panel and the bars that stay in view are left out
+    const places = (page) => page.evaluate(() => { scrollTo({ top: 0, behavior: 'instant' }); return JSON.stringify([...document.querySelectorAll('#root main *, #root footer *')].map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })); });
+    const scrollAll = async (page) => {
+      for (let y = 0; y <= (await page.evaluate(() => document.documentElement.scrollHeight)); y += 350) { await page.evaluate((v) => scrollTo({ top: v, behavior: 'instant' }), y); await page.waitForTimeout(60); }
+      await page.waitForTimeout(900);
+    };
+    const tag = `${label} ${width}px`;
+
+    const still = await open('reduce');
+    const off = await still.page.evaluate(() => ({ waiting: document.querySelectorAll('[data-mv]').length, running: document.getAnimations().length }));
+    ok(`${tag}: motion off: nothing waits, nothing moves, all is shown at once`, off.waiting === 0 && off.running === 0 && (await unseen(still.page)) === 0, JSON.stringify(off));
+    await scrollAll(still.page);
+    const stillPlaces = await places(still.page);
+    ok(`${tag}: motion off: no script errors`, still.said.length === 0, still.said.slice(0, 2).join('; '));
+    await still.context.close();
+
+    const moving = await open('no-preference');
+    const start = await moving.page.evaluate(() => ({
+      waiting: document.querySelectorAll('[data-mv]').length,
+      shown: [...document.querySelectorAll('[data-mv]')].filter((e) => e.getBoundingClientRect().top < innerHeight).length,
+      pushed: [...document.querySelectorAll('[data-mv="rise"]')].filter((e) => e.querySelector('a, button, input, select, textarea')).length,
+      long: document.documentElement.scrollHeight > innerHeight * 2,
+    }));
+    ok(`${tag}: motion on: only blocks below the screen wait, and no control is moved`, (!start.long || start.waiting > 0) && start.shown === 0 && start.pushed === 0, JSON.stringify(start));
+    await scrollAll(moving.page);
+    const left = await unseen(moving.page);
+    ok(`${tag}: motion on: all is visible after scrolling`, left === 0 && (await moving.page.locator('[data-mv]').count()) === 0, `${left} unseen`);
+    const movedPlaces = await places(moving.page);
+    ok(`${tag}: motion on: no layout shift after the reveal`, movedPlaces === stillPlaces);
+    ok(`${tag}: motion on: no sideways scroll`, (await moving.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 0);
+    ok(`${tag}: motion on: no script errors`, moving.said.length === 0, moving.said.slice(0, 2).join('; '));
+    await moving.context.close();
+
+    // a jump to the end: nothing that was passed stays hidden on the way back
+    const jumped = await open('no-preference');
+    await jumped.page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+    await jumped.page.waitForTimeout(900);
+    const passed = await unseen(jumped.page);
+    ok(`${tag}: motion on: after a jump to the end nothing is hidden`, passed === 0, `${passed} unseen`);
+    await jumped.context.close();
+
+    // the keyboard only, forwards then back: what has focus is shown at once and not under a bar
+    const keys = await open('no-preference');
+    const faults = [];
+    for (const key of ['Tab', 'Shift+Tab']) {
+      for (let i = 0; i < 200; i++) {
+        await keys.page.keyboard.press(key);
+        await keys.page.waitForTimeout(40);
+        const f = await keys.page.evaluate(() => {
+          const e = document.activeElement;
+          if (!e || e === document.body) return null;
+          let faded = false;
+          for (let x = e; x; x = x.parentElement) faded = faded || Number(getComputedStyle(x).opacity) < 0.05;
+          return { faded, name: `${e.tagName} ${(e.textContent || e.name || '').trim().slice(0, 20)}`, main: !!e.closest('main, footer') };
+        });
+        if (!f) break;
+        if (f.faded) faults.push(`${key} hidden: ${f.name}`);
+        if (f.main) {
+          // the page may still be scrolling to it: wait until it stands
+          await keys.page.evaluate(() => new Promise((done) => { let at = scrollY, same = 0; const step = () => { same = scrollY === at ? same + 1 : 0; at = scrollY; if (same > 5) done(); else requestAnimationFrame(step); }; requestAnimationFrame(step); }));
+          const covered = await keys.page.evaluate(() => { const e = document.activeElement; const r = e.getClientRects()[0]; if (!r) return false; const top = document.elementFromPoint(Math.min(Math.max(r.left + r.width / 2, 1), innerWidth - 2), r.top + Math.min(r.height / 2, 8)); return !!top && !e.contains(top) && !!top.closest('header'); });
+          if (covered) faults.push(`${key} under the bar: ${f.name}`);
+        }
+      }
+    }
+    ok(`${tag}: motion on: keyboard focus is always shown, never under a bar`, faults.length === 0, faults.slice(0, 4).join('; '));
+    await keys.context.close();
+
+    // the menu: the block slides to a clicked link, and More still opens and closes
+    const menu = await open('no-preference');
+    const target = menu.page.locator('header nav > a.nl[href^="#"]:not([data-action])').last();
+    if ((await target.count()) && (await target.getAttribute('href')).length > 1 && (await target.getAttribute('aria-current')) === null) {
+      await menu.page.evaluate(() => { window.slid = 0; new MutationObserver((all) => { window.slid += all.filter((m) => m.target.hasAttribute('data-slide')).length; }).observe(document.querySelector('header nav'), { subtree: true, attributes: true, attributeFilter: ['data-slide'] }); });
+      const marked = (await menu.page.locator('header nav > .nl[aria-current]').count()) > 0; // only a mark that is there can slide
+      await target.click();
+      await menu.page.waitForTimeout(1500);
+      const after = await menu.page.evaluate(() => ({ slid: window.slid, left: document.querySelectorAll('[data-slide]').length, current: !!document.querySelector('header nav > .nl[aria-current]') }));
+      ok(`${tag}: motion on: the current mark slides to a clicked link and then rests`, after.left === 0 && (after.slid > 0 || !marked || !after.current), JSON.stringify(after));
+    }
+    const more = menu.page.locator('[data-more]');
+    if (await more.count()) {
+      await menu.page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+      await more.click();
+      await menu.page.waitForTimeout(300);
+      const opened = await menu.page.locator('#more-links').evaluate((e) => !e.hidden && getComputedStyle(e).opacity === '1');
+      await menu.page.keyboard.press('Escape');
+      ok(`${tag}: motion on: More opens and closes`, opened && (await more.getAttribute('aria-expanded')) === 'false');
+    }
+    await menu.context.close();
+  }
+
   // the page is hidden until React takes over: when the script does not get there, the page is shown all the same
   {
     const open = async (script) => {

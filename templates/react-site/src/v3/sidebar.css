@@ -86,3 +86,5 @@
   .bl,.bt2,.hr,.or{padding:44px 20px 56px}.bl>.st{margin-bottom:20px}
   .sbt .hr th,.sbt .hr td{font-size:16px;padding:14px 8px 14px 0}
 }
+/* motion: the current link's block slides */
+@media(prefers-reduced-motion:no-preference){.v3.sbt .sb nav>.nl[data-slide]{background:transparent}.v3.sbt .sb nav>.nl[data-slide]::before{inset:0;background:var(--t)}}
