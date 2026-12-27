@@ -64,7 +64,7 @@ try {
   web = start(['node_modules/vite/bin/vite.js', '--port', '5274'], 'web');
   await waitFor('server and web', async () => (await fetch(`${APP}/api/settings`)).ok, 90000);
   browser = await chromium.launch();
-  const context = await browser.newContext({ viewport: { width: 1280, height: 1100 }, colorScheme: 'dark' });
+  const context = await browser.newContext({ viewport: { width: 1280, height: 1180 }, colorScheme: 'dark' });
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -82,6 +82,15 @@ try {
   const loaded = () => waitFor('gallery frames', async () => (await page.locator('.gallery iframe').count()) === 3 && (await page.locator('.gallery .pv-wait').count()) === 0, 300000);
   await loaded();
 
+  // which previews (Floatbar, Sidebar, Big name) move within a few seconds; the wait covers the stop at the bottom
+  async function scrolling(p) {
+    const read = () => Promise.all(['floatbar', 'sidebar', 'bigname'].map((t) => p.frames().find((f) => f.url().includes(`/preview/${t}/`)).evaluate(() => Math.round(scrollY))));
+    await sleep(400);
+    const first = await read(), moved = [false, false, false];
+    for (let i = 0; i < 6; i++) { await sleep(500); (await read()).forEach((y, n) => { if (y !== first[n]) moved[n] = true; }); }
+    return moved;
+  }
+
   // ---- what is on the screen
   const main = await page.locator('main').innerText();
   ok('steps', (await page.locator('.stepbar li').allInnerTexts()).join() === '1 Upload, done,2 Pick template,3 Analyze,4 Fix and validate,5 Done');
@@ -96,6 +105,30 @@ try {
   ok('suggested marks for Floatbar', (await suggested()) === 'moonlight,strong');
   await sleep(1500);
   await page.screenshot({ path: path.join(OUT, 'dark.png'), fullPage: true });
+
+  // ---- one button pauses and plays all the previews (WCAG 2.2.2)
+  const pause = page.getByRole('button', { name: 'Pause previews', exact: true });
+  const play = page.getByRole('button', { name: 'Play previews', exact: true });
+  await page.mouse.move(2, 2);
+  ok('pause button above the cards, previews playing', (await pause.count()) === 1 && (await pause.getAttribute('aria-pressed')) === null
+    && (await pause.boundingBox()).y < (await page.locator('.gallery').boundingBox()).y && (await scrolling(page)).every(Boolean));
+  await pause.click();
+  await page.mouse.move(2, 2);
+  ok('click pauses all three', (await play.count()) === 1 && !(await scrolling(page)).some(Boolean));
+  await play.click();
+  await page.mouse.move(2, 2);
+  ok('click again plays', (await pause.count()) === 1 && (await scrolling(page)).every(Boolean));
+  await page.getByRole('heading', { level: 1 }).focus();
+  await page.keyboard.press('Tab');
+  const ring = await page.evaluate(() => ({ text: document.activeElement.textContent, outline: getComputedStyle(document.activeElement).outlineStyle, width: getComputedStyle(document.activeElement).outlineWidth }));
+  ok('Tab reaches the button, focus visible on it', ring.text === 'Pause previews' && ring.outline === 'solid' && ring.width === '3px', JSON.stringify(ring));
+  await page.keyboard.press('Enter');
+  ok('Enter pauses', (await play.count()) === 1 && !(await scrolling(page)).some(Boolean));
+  await page.keyboard.press('Space');
+  ok('Space plays', (await pause.count()) === 1 && (await scrolling(page)).every(Boolean));
+  await card('Sidebar').hover();
+  ok('hover still pauses its own preview only', (await scrolling(page)).join() === 'true,false,true');
+  await page.mouse.move(2, 2);
 
   // ---- choosing a template moves colours and font to its suggested ones
   await card('Sidebar').click();
@@ -172,7 +205,7 @@ try {
   await page.setViewportSize({ width: 360, height: 800 });
   await sleep(500);
   ok('360px: no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-  await page.setViewportSize({ width: 1280, height: 1100 });
+  await page.setViewportSize({ width: 1280, height: 1180 });
 
   // ---- Start analysis sends the template, colours and font
   let sent;
@@ -204,6 +237,19 @@ try {
   ok('no preview: plain cards with the names', (await none.locator('.gallery .pv-wait strong').allInnerTexts()).join() === 'Floatbar,Sidebar,Big name' && (await none.locator('.gallery iframe').count()) === 0);
   ok('no preview: the choice still works', (await none.getByRole('button', { name: 'Retry' }).count()) === 3 && (await none.locator('.look input').count()) === 6);
   await none.screenshot({ path: path.join(OUT, 'no-preview.png'), fullPage: true });
+
+  // ---- reduced motion: the previews start paused, and play when asked
+  const calm = await (await browser.newContext({ viewport: { width: 1280, height: 1180 }, reducedMotion: 'reduce' })).newPage();
+  calm.on('pageerror', (e) => errors.push(e.message));
+  await calm.goto(`${APP}/app`);
+  await calm.setInputFiles('input[type=file]', zip);
+  await calm.getByRole('button', { name: 'Next: pick template' }).click();
+  await waitFor('calm frames', async () => (await calm.locator('.gallery iframe').count()) === 3 && (await calm.locator('.gallery .pv-wait').count()) === 0, 300000);
+  await sleep(1500);
+  ok('reduced motion: starts paused, button says Play previews', (await calm.getByRole('button', { name: 'Play previews', exact: true }).count()) === 1 && !(await scrolling(calm)).some(Boolean));
+  await calm.getByRole('button', { name: 'Play previews', exact: true }).click();
+  await calm.mouse.move(2, 2);
+  ok('reduced motion: Play previews plays', (await scrolling(calm)).every(Boolean));
   ok('no page errors', errors.length === 0, errors.slice(0, 3).join(' | '));
 } catch (e) {
   ok('test run', false, e.message.slice(0, 400));

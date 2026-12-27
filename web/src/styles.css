@@ -203,6 +203,7 @@ img{max-width:100%}
 .pick-body{width:100%;max-width:980px;display:flex;flex-direction:column;gap:14px}
 .filerow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);font-size:12px}
 .filerow span{color:var(--muted)}
+.pv-play{align-self:flex-end}
 .gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr));gap:18px}
 .tcard{display:flex;flex-direction:column}
 .tcard>strong{margin-top:10px;font-size:14px}

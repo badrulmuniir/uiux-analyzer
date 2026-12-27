@@ -46,7 +46,7 @@ function Status({ name, error, onRetry }) {
   );
 }
 
-// A small preview that scrolls by itself. Hover or keyboard focus on its card pauses it (paused).
+// A small preview that scrolls by itself. Hover or keyboard focus on its card pauses it, and so does the pause button.
 function Thumb({ src, paused }) {
   const box = useRef(null);
   const frame = useRef(null);
@@ -76,12 +76,12 @@ function Thumb({ src, paused }) {
 
 // A card is the preview and one button over it. The Retry button sits above that button. A site with no preview gets a
 // plain card with the template's name.
-function Card({ name, label, src, error, onRetry, chosen, onOpen, buttonRef }) {
+function Card({ name, label, src, error, onRetry, chosen, playing, onOpen, buttonRef }) {
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   return (
     <div className={`gcard${chosen ? " on" : ""}`} onPointerEnter={(e) => e.pointerType === "mouse" && setHover(true)} onPointerLeave={() => setHover(false)}>
-      <Thumb src={src} paused={hover || focus} />
+      <Thumb src={src} paused={!playing || hover || focus} />
       {chosen && (
         <span className="tick" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 8.5l3.2 3L13 4.5" /></svg></span>
       )}
@@ -130,7 +130,7 @@ function Look({ template, colours, font, onPick }) {
 const Chevron = ({ d }) => <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>;
 
 // Full-screen preview: a modal <dialog>, so focus stays inside, Escape closes and the page behind is inert.
-function FullPreview({ shown, chosen, font, src, fullSrc, previews, onSwitch, onChoose, onClose }) {
+function FullPreview({ shown, chosen, playing, font, src, fullSrc, previews, onSwitch, onChoose, onClose }) {
   const dialog = useRef(null);
   const frame = useRef(null);
   const theme = THEMES[shown];
@@ -166,7 +166,7 @@ function FullPreview({ shown, chosen, font, src, fullSrc, previews, onSwitch, on
           <div className="fp-other">
             Other templates
             {[next, prev].map((alt) => (
-              <Card key={alt} name={THEMES[alt].name} label={`Open ${THEMES[alt].name} template full preview`} src={src(alt)} error={previews.error} onOpen={() => onSwitch(alt)} />
+              <Card key={alt} name={THEMES[alt].name} label={`Open ${THEMES[alt].name} template full preview`} src={src(alt)} error={previews.error} playing={playing} onOpen={() => onSwitch(alt)} />
             ))}
           </div>
         </div>
@@ -175,7 +175,7 @@ function FullPreview({ shown, chosen, font, src, fullSrc, previews, onSwitch, on
   );
 }
 
-export default function PickTheme({ file, jobId, pages, template, picked, onTemplate, onPick, onBack, onStart, busy, error }) {
+export default function PickTheme({ file, jobId, pages, template, picked, playing, onPlaying, onTemplate, onPick, onBack, onStart, busy, error }) {
   const previews = usePreviews(jobId);
   const [open, setOpen] = useState(null); // theme shown full screen
   const [returnTo, setReturnTo] = useState(null); // card that gets the focus back
@@ -209,11 +209,14 @@ export default function PickTheme({ file, jobId, pages, template, picked, onTemp
       </div>
       <div className="pick-body">
         <div className="filerow"><span>File</span><strong>{file.name}{pages > 0 && ` · ${pages} page${pages === 1 ? "" : "s"} found`}</strong></div>
+        {!(previews.error && previews.ready.length === 0) && (
+          <button type="button" className="btn pv-play" onClick={() => onPlaying(!playing)}>{playing ? "Pause previews" : "Play previews"}</button>
+        )}
         <div className="gallery" role="group" aria-label="Templates">
           {KEYS.map((key) => (
             <div className="tcard" key={key}>
               <Card name={THEMES[key].name} chosen={template === key} src={src(key)} error={previews.error} onRetry={previews.retry}
-                buttonRef={(el) => (cards.current[key] = el)}
+                buttonRef={(el) => (cards.current[key] = el)} playing={playing}
                 label={`${THEMES[key].name}: ${THEMES[key].subtitle}. See the whole site.`}
                 onOpen={() => { onTemplate(key); openFrom.current = key; setOpen(key); }} />
               <strong>{THEMES[key].name}</strong>
@@ -229,7 +232,7 @@ export default function PickTheme({ file, jobId, pages, template, picked, onTemp
         <button type="button" className="btn" onClick={onBack}>Back</button>
         <button type="button" className="pinkb" onClick={onStart} aria-busy={busy}>{busy ? "Starting…" : "Start analysis"}</button>
       </div>
-      {open && <FullPreview shown={open} chosen={template} font={picked.font} src={src} fullSrc={fullSrc} previews={previews} onSwitch={setOpen} onChoose={choose} onClose={close} />}
+      {open && <FullPreview shown={open} chosen={template} playing={playing} font={picked.font} src={src} fullSrc={fullSrc} previews={previews} onSwitch={setOpen} onChoose={choose} onClose={close} />}
     </main>
   );
 }
