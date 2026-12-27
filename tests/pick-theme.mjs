@@ -41,8 +41,8 @@ try {
   // ---- upload and previews
   await page.goto(`${APP}/app`);
   await page.setInputFiles('input[type=file]', ZIP);
-  await page.getByRole('button', { name: 'Next: pick theme' }).click();
-  await page.getByRole('heading', { name: 'Pick a theme for your new site' }).waitFor();
+  await page.getByRole('button', { name: 'Next: pick template' }).click();
+  await page.getByRole('heading', { name: 'Pick a template for your new site' }).waitFor();
   ok('loading state, no "Not found"', /Building a preview/.test(await page.locator('main').innerText()) && !/not found/i.test(await page.locator('main').innerText()));
   const id = await waitFor('draft job', () => fs.readdirSync(JOBS).find((d) => /^[a-z0-9]{10}$/.test(d)), 10000);
   ok('a draft is not listed as a job', (await get(`${API}/api/jobs`)).length === 0);
@@ -72,7 +72,7 @@ try {
   ok('draft survives the restart', (await get(`${API}/api/jobs/${id}`)).status.state === 'draft');
 
   // ---- gallery
-  const cards = page.locator('.gallery > .gcard');
+  const cards = page.locator('.gallery .gcard');
   await waitFor('gallery frames', async () => (await page.locator('.gallery .pv-wait').count()) === 0, 60000);
   const scrollOf = (t) => page.frames().find((f) => f.url().endsWith(`/preview/${t}/`)).evaluate(() => Math.round(scrollY));
   const moving = async () => { await sleep(300); const a = await scrollOf('bigname'); await sleep(700); return (await scrollOf('bigname')) !== a; };
@@ -80,10 +80,10 @@ try {
   await page.getByRole('heading', { level: 1 }).focus();
   ok('cards hold only the preview', (await cards.allInnerTexts()).every((t) => !t.trim()) && (await page.locator('.gallery button').count()) === 3);
   const labels = await page.locator('.gopen').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label')));
-  ok('card labels, Floatbar chosen by default', labels[0] === 'Big name theme. Open full preview.' && labels[1] === 'Sidebar theme. Open full preview.' && labels[2] === 'Floatbar theme, chosen. Open full preview.', labels.join(' | '));
+  ok('card labels, Floatbar chosen by default', labels[0] === 'Floatbar: Menu floats on top. See the whole site.' && labels[1] === 'Sidebar: Menu in a side panel. See the whole site.' && labels[2] === 'Big name: Your name fills the top. See the whole site.' && (await page.locator('.gopen').first().getAttribute('aria-pressed')) === 'true', labels.join(' | '));
   ok('one tick', (await page.locator('.tick').count()) === 1);
   ok('gallery scrolls', await moving());
-  await cards.first().hover(); ok('hover pauses', !(await moving()));
+  await cards.last().hover(); ok('hover pauses', !(await moving()));
   await page.mouse.move(2, 2); ok('leave resumes', await moving());
   await sleep(2500);
   await page.screenshot({ path: path.join(OUT, '1-gallery.png') });
@@ -106,17 +106,14 @@ try {
   await page.getByRole('button', { name: 'Close preview' }).click();
   ok('Close returns focus to the card', await side.evaluate((b) => b === document.activeElement));
   await side.click();
-  await page.getByRole('button', { name: /Show the next theme/ }).click();
-  ok('the default, Floatbar, is marked as chosen', (await dialog.getAttribute('aria-label')).startsWith('Floatbar') && (await page.getByRole('button', { name: 'Chosen', exact: true }).getAttribute('aria-pressed')) === 'true');
-  await page.getByRole('button', { name: /Show the previous theme/ }).click();
+  ok('the clicked card, Sidebar, is marked as chosen', (await dialog.getAttribute('aria-label')).startsWith('Sidebar') && (await page.getByRole('button', { name: 'Chosen', exact: true }).getAttribute('aria-pressed')) === 'true');
   const seen = [];
-  for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: /Show the next theme/ }).click(); seen.push((await dialog.getAttribute('aria-label')).split(' theme')[0]); }
-  ok('next arrow cycles through all three', seen.join() === 'Floatbar,Big name,Sidebar', seen.join());
-  await page.getByRole('button', { name: 'Show the previous theme: Big name' }).click();
-  ok('arrows switch theme', (await dialog.getAttribute('aria-label')).startsWith('Big name') && (await page.getByRole('button', { name: 'Choose this theme' }).getAttribute('aria-pressed')) === 'false');
-  await page.getByRole('button', { name: 'Open Sidebar theme full preview' }).click();
-  await page.getByRole('button', { name: 'Choose this theme' }).click();
-  ok('Choose closes and sets the theme', (await dialog.count()) === 0 && (await side.getAttribute('aria-label')).includes(', chosen'));
+  for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: /Show the next template/ }).click(); seen.push((await dialog.getAttribute('aria-label')).split(' template')[0]); }
+  ok('next arrow cycles through all three', seen.join() === 'Big name,Floatbar,Sidebar', seen.join());
+  await page.getByRole('button', { name: 'Show the previous template: Floatbar' }).click();
+  ok('arrows switch theme', (await dialog.getAttribute('aria-label')).startsWith('Floatbar') && (await page.getByRole('button', { name: 'Choose this template' }).getAttribute('aria-pressed')) === 'false');
+  await page.getByRole('button', { name: 'Choose this template' }).click();
+  ok('Choose closes and sets the theme', (await dialog.count()) === 0 && (await page.locator('.gopen').first().getAttribute('aria-pressed')) === 'true');
 
   // ---- phone and reduced motion, on the same draft
   await page.setViewportSize({ width: 390, height: 800 });
