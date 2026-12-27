@@ -31,3 +31,21 @@ Choices made:
 ### Odd
 
 - wc-asia-2025 "Before" was 82 in one run and 89 in the others, on the same copy.
+
+## Part C: final totals (all with SKIP_FIX=1 and an empty API key)
+
+| Run | Passed | Failed |
+|---|---|---|
+| test:sites (8 sites x 3 templates, two sites per call) | 24 | 0 |
+| test:v3 (all 14 parts) | 4025 | 0 |
+| test:table | 3 | 0 |
+| test:design | 39 | 0 |
+| test:pick | 42 | 0 |
+| test:picker | 42 | 0 |
+| test:react-score | 22 | 0 |
+
+No memory stops in this run. No test lines were changed.
+
+### Odd
+- When a call passed 10 minutes it went to the background and the next call started beside it, against "one background job at a time". This happened in the Floatbar and Big name evidence runs (their seconds may be higher than a job alone) and in the first test:v3 group (uni and tiny). All of those passed.
+- The test:sites output "forms as bare HTML: check fails" is expected: it is a check that must fail.

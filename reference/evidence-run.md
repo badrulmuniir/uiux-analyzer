@@ -6,6 +6,8 @@
 
 "Words kept" is the content check's share of the original page's words that are on the built page. "n/a" means no number was recorded. "Before" and "React site" are ArcWise's own automated score, not a statement of conformance.
 
+**Timings:** the Sidebar seconds were measured one job at a time (the page copying ran beside some of them). Many Floatbar and Big name runs overlapped, two jobs at once, so their seconds can be higher than a job alone.
+
 ## Sidebar
 
 | Site | Kind | Pages (in upload / built) | Before | React site | Problems left | Words kept | Seconds | Result |
