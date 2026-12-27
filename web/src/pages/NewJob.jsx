@@ -16,7 +16,7 @@ export default function NewJob() {
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [step, setStep] = useState("upload"); // "upload" then "theme"
-  const [template, setTemplate] = useState("minimal");
+  const [template, setTemplate] = useState("bigname");
   const [draft, setDraft] = useState(null); // { id, file, entry }: the uploaded copy that has the previews
 
   useEffect(() => { document.title = "New job · ArcWise"; }, []);
@@ -33,7 +33,7 @@ export default function NewJob() {
     setHtmlFiles(await listHtmlInZip(f));
   }
 
-  // "Next": upload once per file and entry page; the server then builds the two previews
+  // "Next": upload once per file and entry page; the server then builds the three previews
   async function toTheme() {
     if (busy) return;
     if (!file) return setError("Choose a .zip file first.");

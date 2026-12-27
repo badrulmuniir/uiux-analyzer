@@ -7,7 +7,7 @@ html{scroll-padding-top:64px}
 
 /* the menu bar stays; the name scrolls away under it */
 .mh{display:contents}
-.mh nav{order:-2;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:clamp(14px,2.4vw,34px);min-height:64px;padding:0 4vw;background:var(--p);color:var(--s)}
+.mh nav{position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:clamp(14px,2.4vw,34px);min-height:64px;padding:0 4vw;background:var(--p);color:var(--s)}
 .mh nav>:first-child{margin-left:auto}
 .mh .nl,.mh .mo-w{flex:none}
 .mh .nl{display:flex;align-items:center;min-height:44px;font-weight:600;white-space:nowrap;text-decoration:none;border-bottom:4px solid transparent;border-top:4px solid transparent}
@@ -18,7 +18,7 @@ html{scroll-padding-top:64px}
 .mh .mo-l .nl{display:block;padding:12px 18px;white-space:normal;color:var(--ink);border:0}
 .mh .mo-l .nl[aria-current]{background:var(--t);color:var(--tt)}
 .mh :focus-visible{outline-color:var(--s);box-shadow:none}.mh .mo-l :focus-visible{outline-color:var(--ink)}
-.bnt .logo{order:-1;align-self:flex-start;max-width:calc(100% - 8vw);margin:0 4vw;padding:20px 0 16px;color:var(--p)}
+.bnt .logo{align-self:flex-start;max-width:calc(100% - 8vw);margin:0 4vw;padding:20px 0 16px;color:var(--p)}
 .bnt .mh .logo .in{justify-content:flex-start}
 .bnt .mh .logo span{display:block;line-height:1.1}
 .bnt .mh .logo:not(.small) span{width:max-content;flex:none}

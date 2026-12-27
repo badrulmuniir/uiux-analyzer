@@ -138,8 +138,8 @@ export default function BigName({ content }) {
     <div className={long ? 'v3 bnt long' : 'v3 bnt'}>
       <a className="skip" href="#main">Skip to content</a>
       <header className="mh" ref={top}>
-        {(site.name || brand.img) && <Logo brand={brand} name={site.name} small={small} />}
         {items.length > 0 && <Nav items={items} active={active} tooWide={tooWide} small setSmall={nothing} />}
+        {(site.name || brand.img) && <Logo brand={brand} name={site.name} small={small} />}
       </header>
       <main id="main">{sections.map((s, i) => <Section key={i} s={s} {...list[i]} site={site} />)}</main>
       <Footer content={content} edge={list.at(-1)?.tone === 'primary'} />

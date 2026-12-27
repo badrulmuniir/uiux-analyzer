@@ -11,12 +11,12 @@ import { spawn } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildReportPdf, reportNumber } from "./report.mjs";
-import { parseChoice, savedChoice, drawnBy } from "../shared/design.mjs";
+import { TEMPLATES, parseChoice, savedChoice, drawnBy } from "../shared/design.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // JOBS_DIR: a separate jobs folder, so a second (test) server never touches the real one's jobs.
 const JOBS = process.env.JOBS_DIR ? path.resolve(process.env.JOBS_DIR) : path.join(ROOT, "jobs");
-const PREVIEW_TEMPLATES = ["minimal", "sidebar", "pill"]; // the templates that are built (see drawnBy in shared/design.mjs)
+const PREVIEW_TEMPLATES = Object.keys(TEMPLATES);
 const PORT = Number(process.env.PORT) || 3001;
 const ORIGIN = "http://localhost:5173";
 const MAX_ZIP = 50 * 1024 * 1024;
@@ -228,6 +228,8 @@ const previewStatusFile = (id) => path.join(jobDir(id), "preview", "status.json"
 const previewStatus = (id) => {
   const st = readJson(previewStatusFile(id)) || { state: "building", ready: [] };
   if (st.state === "building" && previewRun?.id !== id) return { state: "error", ready: st.ready, error: "The preview build was interrupted" };
+  // a draft from before the old templates were removed: its previews show those templates, so build them again
+  if (st.state === "done" && !PREVIEW_TEMPLATES.every((t) => st.ready.includes(t))) return { state: "error", ready: [], error: "These previews were made by an older version" };
   return st;
 };
 function buildPreviews(id, entry) {
@@ -264,7 +266,7 @@ app.post("/api/jobs/:id/previews", (req, res) => { // retry
   res.status(202).json(previewStatus(req.params.id));
 });
 
-// /api/jobs/:id/preview/minimal/, .../sidebar/ and .../pill/ (before.png and friends fall through to the screenshot route)
+// /api/jobs/:id/preview/floatbar/, .../sidebar/ and .../bigname/ (before.png and friends fall through to the screenshot route)
 app.use("/api/jobs/:id/preview/:template", (req, res, next) => {
   const { id, template } = req.params;
   if (!PREVIEW_TEMPLATES.includes(template)) return next();

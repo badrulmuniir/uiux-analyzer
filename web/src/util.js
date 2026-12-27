@@ -1,27 +1,23 @@
+import { TEMPLATES, savedChoice } from "../../shared/design.mjs";
+
 export const MAX_BYTES = 50 * 1024 * 1024;
 
-// Fixed text per theme, from reference/fe15 (PickTheme board). It describes the templates, not the user's site.
-const SHARED = ["Blocks fade in once as you scroll", "Your words, links and images are kept"];
+// Fixed text per template, in the order of the cards. It describes the templates, not the user's site.
+const KEPT = "Your words, links and images are kept";
+const card = (key, font, subtitle, about, points) => ({ name: TEMPLATES[key].name, font, subtitle, about, points: [...points, `${font} headings, bundled offline`, KEPT] });
 export const THEMES = {
-  minimal: {
-    name: "Light minimal", font: "Inter", subtitle: "Floating pill menu on top",
-    about: "A floating pill menu sits on top and stays in view. Content is one centred column with thin rules, easy to read on any screen.",
-    points: ["Menu on top, one centred column", "Thin rules, photos with soft corners", "Inter font, bundled offline", ...SHARED],
-  },
-  sidebar: {
-    name: "Sidebar", font: "DM Sans", subtitle: "Floating menu on the left",
-    about: "A rounded menu floats on the left and stays in view while you scroll. Content sits in big rounded cards, the first one tinted with your brand colour.",
-    points: ["Menu on the left, becomes a top bar on phones", "Big rounded cards and photos", "DM Sans font, bundled offline", ...SHARED],
-  },
-  pill: {
-    name: "Floatbar", font: "Archivo", subtitle: "Small floating menu, full-screen sections",
-    about: "A small menu bar floats on top of full-screen sections, each on its own colour, with large headings and a footer on the main colour.",
-    points: ["Floating menu, with a More button for links that do not fit", "Full-screen sections, photos large", "Archivo font, bundled offline", ...SHARED],
-  },
+  bigname: card("bigname", "Roboto Serif", "Your site name as wide as the screen",
+    "A menu bar stays on top, with your site name under it as wide as the screen. A name over 20 letters is shown at normal size.",
+    ["Menu on top, with a More button for links that do not fit", "Large headings, each photo beside its words"]),
+  sidebar: card("sidebar", "Bricolage Grotesque", "Full-height menu on the left",
+    "A panel with your name, menu and address stays on the left while you scroll. On a phone it becomes a bar on top.",
+    ["Menu on the left, becomes a top bar on phones", "Photo items in rows of two or three"]),
+  floatbar: card("floatbar", "Archivo", "Small floating menu, full-screen sections",
+    "A small menu bar floats on top of full-screen sections, each on its own colour, with large headings and a footer on the main colour.",
+    ["Floating menu, with a More button for links that do not fit", "Full-screen sections, photos large"]),
 };
-// until the new picker: a job saved with a v3 key is shown under the old template that draws it
-const DRAWN_BY = { floatbar: "pill", bigname: "minimal" };
-export const themeName = (t) => (THEMES[t] || THEMES[DRAWN_BY[t]])?.name || t;
+// a job saved under an old template name is shown under the new one (the Phase 1 mapping)
+export const themeName = (t) => TEMPLATES[savedChoice({ template: t }).template].name;
 
 export function timeAgo(iso) {
   const s = Math.max(0, (Date.now() - Date.parse(iso)) / 1000);

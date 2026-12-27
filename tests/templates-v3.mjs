@@ -299,6 +299,34 @@ const listFaults = (list) => [
   ...(Math.max(...list.map((a) => a.height)) - Math.min(...list.map((a) => a.height)) > 1 ? [`heights differ: ${list.map((a) => a.height).join(' ')}`] : []),
 ];
 
+// Tab goes the way the eye goes: the next item is lower, or further along the same row, or in a column to the right
+async function focusOrder(page) {
+  for (let i = 0; i < 300; i++) {
+    await page.keyboard.press('Tab');
+    const fresh = await page.evaluate((n) => { const e = document.activeElement; if (!e || e === document.body || e.hasAttribute('data-tab')) return false; e.setAttribute('data-tab', n); return true; }, i);
+    if (!fresh) break;
+  }
+  return page.evaluate(() => {
+    document.activeElement?.blur();
+    scrollTo({ top: 0, behavior: 'instant' });
+    for (const e of document.querySelectorAll('*')) { e.scrollLeft = 0; e.scrollTop = 0; }
+    const shown = (e) => e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden' && !e.closest('[hidden]');
+    const all = [...document.querySelectorAll('a[href], button, input, select, textarea, [tabindex="0"]')].filter((e) => shown(e) && !e.disabled && !e.matches('.skip'));
+    const items = [...document.querySelectorAll('[data-tab]:not(.skip)')].sort((a, b) => a.dataset.tab - b.dataset.tab);
+    const path = (e) => { const up = []; for (; e && e !== document.body; e = e.parentElement) if (getComputedStyle(e).display !== 'contents') up.unshift(e); return up; };
+    const name = (e) => `${e.tagName} "${(e.textContent || e.name || '').trim().slice(0, 24)}"`;
+    const wrong = items.slice(1).flatMap((b, i) => {
+      const a = items[i], x = a.getClientRects()[0], y = b.getClientRects()[0];
+      if (y.top >= x.bottom - 2 || (y.top < x.bottom && y.bottom > x.top && y.left >= x.left)) return [];
+      const [p, q] = [path(a), path(b)];
+      const at = p.findIndex((e, k) => e !== q[k]);
+      return at >= 0 && q[at] && q[at].getBoundingClientRect().left >= p[at].getBoundingClientRect().right - 2 ? [] : [`${name(b)} comes after ${name(a)} but stands before it`];
+    });
+    const missed = all.filter((e) => !e.hasAttribute('data-tab')).map((e) => `not reached: ${name(e)}`);
+    return [...wrong, ...missed, ...(items.length ? [] : ['nothing to focus'])];
+  });
+}
+
 const browser = await chromium.launch();
 const summary = [];
 for (const TEMPLATE of templates) for (const site of sites) {
@@ -358,6 +386,17 @@ for (const TEMPLATE of templates) for (const site of sites) {
       const shown = await page.$$eval('.sb nav .nl', (all) => all.filter((e) => e.getClientRects().length).length);
       const links = want.nav.length + (want.actions || []).length;
       ok(`${label} ${width}px: the panel shows every menu link, no "More"`, shown === links && await page.locator('[data-more]').count() === 0, `${shown} of ${links}`);
+    }
+
+    // the order of focusable items is the order on screen
+    {
+      const fresh = await context.newPage();
+      await fresh.goto(`${server.url}/`, { waitUntil: 'load' });
+      await fresh.evaluate(() => document.fonts.ready);
+      await fresh.waitForTimeout(250);
+      const order = await focusOrder(fresh);
+      ok(`${label} ${width}px: Tab follows the order on screen`, order.length === 0, order.slice(0, 3).join('; '));
+      await fresh.close();
     }
 
     // the More button, with the keyboard only

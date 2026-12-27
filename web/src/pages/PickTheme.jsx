@@ -7,7 +7,7 @@ const KEYS = Object.keys(THEMES);
 // the theme `step` places further on, wrapping around
 const turn = (key, step) => KEYS[(KEYS.indexOf(key) + step + KEYS.length) % KEYS.length];
 
-// Watches the server build the two previews. error is set when the build (or the server) failed; retry() builds again.
+// Watches the server build the three previews. error is set when the build (or the server) failed; retry() builds again.
 function usePreviews(jobId) {
   const [state, setState] = useState({ ready: [], error: "" });
   const [round, setRound] = useState(0);

@@ -18,6 +18,7 @@ import { evaluate, runAnalyzer } from "./evaluate.mjs";
 import { screenshot } from "./preview.mjs";
 import { extractBrandColors } from "./colors.mjs";
 import { generateTheme, zipTheme } from "./themegen.mjs";
+import { savedChoice } from "./shared/design.mjs";
 import { formatReport } from "./structure.mjs";
 import { generateAdaptiveTheme } from "./templategen.mjs";
 import { validateAll, validateStatic, validateWordPress } from "./validate-theme.mjs";
@@ -40,7 +41,7 @@ const JOB = !!job.workdir; // job mode: everything inside the workdir + status.j
 const LEGACY_THEME = argv.includes("--legacy-theme"); // the old WordPress theme steps (5-8) are kept in the repo but off by default
 const PRESET = argv.includes("--preset"); // default (no flag) = Agent 5 v2, adaptive
 const SKIP_FIX = argv.includes("--skip-fix");
-const TEMPLATE = ["sidebar", "pill", "floatbar"].find((t) => argv.includes(`--template=${t}`)) || "minimal"; // React site template; anything else: minimal
+const TEMPLATE = savedChoice({ template: argv.find((a) => a.startsWith("--template="))?.slice("--template=".length) }).template; // React site template; default floatbar
 // colour and font set of the new templates (shared/design.mjs); none given: the template's suggested ones
 const option = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const LOOK = { colours: option("colours"), font: option("font") };

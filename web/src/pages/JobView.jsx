@@ -10,7 +10,7 @@ const STEPS = [
   ["Fix issues", () => "AI improver: HTML pass, then CSS pass"],
   ["Validate fixes", () => "Re-scoring the edited copy. Kept only if the score goes up."],
   ["Extract content", () => "Text, links, images and form fields, section by section"],
-  ["Build React site", (j) => `Your content in a clean template (${themeName(j.meta.template || "minimal")})`],
+  ["Build React site", (j) => `Your content in a clean template (${themeName(j.meta.template)})`],
   ["Check the React site", () => "Build, accessibility score and content kept"],
 ];
 
@@ -195,12 +195,11 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
     ["Build", c.build, c.build === "fail" && react.stopReason ? react.stopReason : "npm run build"],
     ["Accessibility", c.accessibility, react.scoreReact != null ? `Score ${react.scoreReact}, ${source} site ${react.scoreFixedSite ?? NR}` : NR],
     ["Content kept", c.content, react.contentKeptPct != null ? `${react.contentKeptPct}% of words, links, labels` : NR],
-    ["Scroll reveal", c.visibility, c.visibility === "pass" ? "All text visible after scrolling" : c.visibility === "fail" ? "Some text stays hidden" : NR],
+    ["Text visible", c.visibility, c.visibility === "pass" ? "All text visible after scrolling" : c.visibility === "fail" ? "Some text stays hidden" : NR],
   ];
   const scripts = (react.dropped || []).filter((d) => d.what === "script").length;
   const skipped = (react.pagesSkipped || []).length;
   const forms = (react.formsNeedServer || []).length;
-  const theme = THEMES[react.template];
   return (
     <section className="card sec" aria-labelledby="rc-h">
       <h2 className="h" id="rc-h">React site checks</h2>
@@ -219,7 +218,7 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
       </div>
       {react.checks?.build === "pass" && (<>
       <p className="tpl-note">
-        <strong>Template: {themeName(react.template)}</strong>{["floatbar", "sidebar", "bigname"].includes(react.template) ? ", with its font bundled in the site." : theme ? `, with ${theme.font} font bundled in the site. Blocks fade in once as you scroll.` : "."}{" "}
+        <strong>Template: {themeName(react.template)}</strong>, with its font bundled in the site.{" "}
         1 page converted ({entry}). {count(skipped, "page link")} not converted. {count(scripts, "script")} dropped and {count(forms, "form")} need{forms === 1 ? "s" : ""} a server, listed in the report.
       </p>
       <a className="tpl-link" href={downloadUrl(id, "report")} download>Full lists in the report</a>
