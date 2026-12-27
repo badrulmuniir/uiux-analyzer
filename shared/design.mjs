@@ -64,5 +64,5 @@ export function parseChoice(body = {}, saved = null) {
   return out;
 }
 
-// Until phase 2b: Sidebar and Big name are not built yet, so those keys are drawn by the old template they replace.
-export const drawnBy = (template) => ({ floatbar: 'floatbar', sidebar: 'sidebar', bigname: 'minimal' })[savedChoice({ template }).template];
+// The template that draws each choice: the three of design v3. Old keys are mapped (see savedChoice).
+export const drawnBy = (template) => savedChoice({ template }).template;

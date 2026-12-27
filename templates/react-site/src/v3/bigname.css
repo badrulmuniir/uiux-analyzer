@@ -1,0 +1,84 @@
+/* Big name: reference/templates-v3/styles.css, #C, without the motion (shrinking name, swapping photos, widening
+   letters). Shared rules: base.css. Where it differs from the reference: the name stands under the menu and scrolls
+   away, the menu stays; a section title comes first; each photo item keeps its own photo beside its words. */
+html{scroll-padding-top:64px}
+.bnt{display:flex;flex-direction:column;min-height:100vh}
+.bnt>main{flex:1 0 auto}
+
+/* the menu bar stays; the name scrolls away under it */
+.mh{display:contents}
+.mh nav{order:-2;position:sticky;top:0;z-index:40;display:flex;align-items:center;gap:clamp(14px,2.4vw,34px);min-height:64px;padding:0 4vw;background:var(--p);color:var(--s)}
+.mh nav>:first-child{margin-left:auto}
+.mh .nl,.mh .mo-w{flex:none}
+.mh .nl{display:flex;align-items:center;min-height:44px;font-weight:600;white-space:nowrap;text-decoration:none;border-bottom:4px solid transparent;border-top:4px solid transparent}
+.mh nav>a.nl:hover,.mh nav>.nl[aria-current]{border-bottom-color:var(--t)}
+.mh .nl img{height:24px;width:auto}
+.mh .mo-b{background:transparent;border:2px solid var(--s);padding:0 12px}
+.mh .mo-w.on .mo-b{background:transparent;color:var(--s);text-decoration:underline;text-decoration-color:var(--t);text-decoration-thickness:4px;text-underline-offset:7px}
+.mh .mo-l .nl{display:block;padding:12px 18px;white-space:normal;color:var(--ink);border:0}
+.mh .mo-l .nl[aria-current]{background:var(--t);color:var(--tt)}
+.mh :focus-visible{outline-color:var(--s);box-shadow:none}.mh .mo-l :focus-visible{outline-color:var(--ink)}
+.bnt .logo{order:-1;align-self:flex-start;max-width:calc(100% - 8vw);margin:0 4vw;padding:20px 0 16px;color:var(--p)}
+.bnt .mh .logo .in{justify-content:flex-start}
+.bnt .mh .logo span{display:block;line-height:1.1}
+.bnt .mh .logo:not(.small) span{width:max-content;flex:none}
+.bnt.long .mh .logo span{line-height:1.15}
+.bnt .mh .logo.small{font-size:18px}
+.bnt .logo img{height:auto;max-height:clamp(36px,8vw,96px);width:auto;max-width:40vw}
+
+/* sections */
+.bnt .st{font-size:calc(clamp(34px,4.8vw,80px)*var(--q,1));line-height:1}
+.bnt .t-third .st,.bnt .t-third .ih,.bnt .t-third .sub{color:inherit}
+.bnt .t-primary .st,.bnt .t-primary .ih,.bnt .t-primary .sub{color:var(--s)}
+.t-primary+.t-primary{border-top:6px solid var(--t)}
+
+/* hero */
+.tx{display:grid;grid-template-columns:2fr 1fr;gap:4vw;align-items:end;padding:56px 4vw 64px}
+.bnt .in .st{font-size:calc(clamp(38px,6.1vw,120px)*var(--z)*var(--q,1))}
+/* the title is never below the text beside it */
+.tx>.st{align-self:start}
+.words{display:grid;gap:22px;align-content:end}
+.in>.wide .shot{height:min(72vh,62vw)}
+.in .shot img{object-position:50% 22%}
+.in>.rest{padding:40px 4vw 64px}
+
+/* photo items: one under another, photo and words side by side, every photo the same height */
+.sw>.ph+.pg{padding-top:28px}
+.sw{padding-top:90px}.sw>.st{margin:0 4vw 36px}.sw>.pg{padding:0 4vw 36px}
+.bnt .ph article{grid-template-columns:1fr 1fr;gap:0;align-items:stretch;padding:0;border:0;border-top:1px solid #fff6}
+.ph .shot{height:min(74vh,50vw)}
+.ph .stack{align-content:center;padding:30px 4vw}
+.bnt .ph .ih{font-size:calc(clamp(34px,4.6vw,80px)*var(--z)*var(--q,1));font-stretch:var(--n);overflow-wrap:anywhere}
+.ph p{max-width:36ch}
+
+/* items without photos: big names */
+.solo{padding:90px 4vw}.solo>.st{margin-bottom:26px}.solo>.pg{margin-bottom:24px}
+.bnt .solo .li article{border-top:1px solid #fff6}
+.bnt .solo .ih{font-size:clamp(28px,5vw,84px);font-stretch:var(--n);overflow-wrap:anywhere}
+
+/* table, text, form */
+.hr{padding:90px 4vw}
+.bnt .hr>.st{font-size:calc(clamp(44px,9.4vw,170px)*var(--q,1));margin-bottom:36px}
+.bnt .hr.full>.st{font-size:calc(clamp(40px,7vw,120px)*var(--q,1))}
+.hr:not(.full) th,.hr:not(.full) td{font-size:calc(clamp(18px,2.3vw,34px)*var(--q,1));font-weight:600;padding:.5em 12px .5em 0;border-top:3px solid currentColor}
+.hr:not(.full) thead th{font-size:15px}
+.ct,.or{display:grid;grid-template-columns:minmax(min-content,1fr) 1.3fr;gap:28px 4vw;align-content:start;padding:90px 4vw}
+.ct.one,.or.one{grid-template-columns:minmax(0,1fr)}
+.or>.side{display:grid;gap:22px;align-content:start}
+.or>.wide{grid-column:1/-1}.or .wide .shot{height:min(56vh,50vw)}
+
+@media(max-width:640px){
+  .mh nav{gap:18px;padding:0 20px;min-height:56px}
+  html{scroll-padding-top:56px}
+  .bnt .logo{margin:0 20px;max-width:calc(100% - 40px);padding:14px 0 10px}
+  .bnt .mh .logo.small{font-size:13px}
+  .tx{display:block;padding:36px 20px 40px}.tx>.st{margin-bottom:20px}
+  .bnt .in .st{font-size:calc(12vw*var(--z)*var(--q,1));line-height:1.1}
+  .in>.wide .shot{height:80vw}.in>.rest{padding:24px 20px 40px}
+  .sw{padding-top:50px}.sw>.st{margin:0 20px 24px}.sw>.pg{padding:0 20px 24px}
+  .bnt .ph article{grid-template-columns:minmax(0,1fr)}
+  .ph .shot{height:100vw}.ph .stack{padding:20px 20px 40px}
+  .solo{padding:50px 20px}
+  .hr{padding:60px 20px}.hr:not(.full) th,.hr:not(.full) td{font-size:16px;padding:14px 8px 14px 0}
+  .ct,.or{grid-template-columns:minmax(0,1fr);padding:44px 20px 56px}
+}

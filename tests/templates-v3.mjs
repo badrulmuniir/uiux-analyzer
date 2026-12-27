@@ -18,6 +18,7 @@ import { safeUrl } from '../templates/react-site/src/v3/url.js';
 const PARTS = {
   floatbar: { root: '.fbt', bar: '.fb', hero: '.p1', heroPhoto: '.lo img', title: '.p1 > .st', headings: '.p1 > .st, .pt > .st', wide: '.pw .tw', overlap: 'beside', job: 'job', tag: '' },
   sidebar: { root: '.sbt', bar: '.sb', hero: '.sh1', heroPhoto: '.wide img', title: '.sh1 .st', headings: '.sh1 .st, .bt2 > .st', wide: '.hr.full .tw', overlap: 'area', job: 'job-sidebar', tag: '-sidebar' },
+  bigname: { root: '.bnt', bar: '.mh', hero: '.in', heroPhoto: '.wide img', title: '.in .st', headings: '.in .st, .ct > .st', wide: '.hr.full .tw', overlap: 'area', job: 'job-bigname', tag: '-bigname' },
 };
 const OUT = path.resolve('tests/.out-v3');
 const SHOTS = path.join(OUT, 'screens');
@@ -280,6 +281,24 @@ const rowFaults = (grid) => {
   ];
 };
 
+// Big name: the site name's size, and the photo items (one under another, each photo beside its words)
+const bigName = () => {
+  const logo = document.querySelector('.mh .logo'), span = logo?.querySelector('span');
+  if (!span) return null;
+  const c = getComputedStyle(logo), picture = [...logo.querySelectorAll('img:not(.gone)')].reduce((n, i) => n + i.getBoundingClientRect().width + 8, 0);
+  return { size: parseFloat(getComputedStyle(span).fontSize), fills: (span.getBoundingClientRect().width + picture) / (document.documentElement.clientWidth - parseFloat(c.marginLeft) - parseFloat(c.marginRight)) };
+};
+const photoList = () => [...document.querySelectorAll('.ph')].map((list) => [...list.querySelectorAll(':scope > article')].map((a) => {
+  const r = a.getBoundingClientRect(), shot = a.querySelector('.shot').getBoundingClientRect();
+  return { top: Math.round(r.top), full: Math.abs(r.width - list.closest('section').clientWidth) <= 1, height: Math.round(shot.height), shown: shot.width > 100 && shot.height > 100 };
+}));
+const listFaults = (list) => [
+  ...(new Set(list.map((a) => a.top)).size !== list.length ? ['two items share a row'] : []),
+  ...(list.some((a) => !a.full) ? ['an item does not use the full width'] : []),
+  ...(list.some((a) => !a.shown) ? ['a photo is not shown'] : []),
+  ...(Math.max(...list.map((a) => a.height)) - Math.min(...list.map((a) => a.height)) > 1 ? [`heights differ: ${list.map((a) => a.height).join(' ')}`] : []),
+];
+
 const browser = await chromium.launch();
 const summary = [];
 for (const TEMPLATE of templates) for (const site of sites) {
@@ -433,6 +452,20 @@ for (const TEMPLATE of templates) for (const site of sites) {
       }
     }
 
+    // Big name: the name as wide as the screen (20 letters at most), else at normal size; the photo items
+    if (TEMPLATE === 'bigname') {
+      for (const width of [360, 820, 1280]) {
+        await page.setViewportSize({ width, height: 800 });
+        await page.waitForTimeout(300);
+        const b = await page.evaluate(bigName);
+        if (siteName?.length > 20) ok(`${label} ${width}px: a long name is not shown huge`, !!b && b.size >= 12 && b.size <= 26, JSON.stringify(b));
+        else ok(`${label} ${width}px: the name is as wide as the screen`, !!b && b.fills > 0.97 && b.fills <= 1.005, JSON.stringify(b));
+        const lists = await page.evaluate(photoList);
+        const faults = lists.flatMap(listFaults);
+        ok(`${label} ${width}px: photo items are one column, every photo shown at one height`, faults.length === 0, faults.join('; '));
+      }
+    }
+
     // 1: without an h1 the first section is the hero, with its own title, at its own level, and the first photo
     const content = JSON.parse(fs.readFileSync(path.join(jobDir, 'react-extract', 'content.json'), 'utf8'));
     if (!content.sections.some((s) => s.type === 'hero')) {
@@ -486,6 +519,12 @@ for (const TEMPLATE of templates) for (const site of sites) {
       ok('bakery-sidebar: hero with photo, table on white, form on Third, address in panel and footer', await count('.sh1 .wide img') === 1 && await count('.hr.t-white table') === 1 && await count('.or.t-third form') === 1 && await count('.sb address') === 1 && await count('footer address, footer .addr') === 1);
       ok('bakery-sidebar: table header row is shown', await page.locator('.hr thead th').first().isVisible());
     }
+    if (site.name === 'bakery' && TEMPLATE === 'bigname') {
+      ok('bakery-bigname: 4 items with photos are 4 rows with their photos', await count('.ph') === 1 && await count('.ph > article .shot img') === 4);
+      ok('bakery-bigname: hero with photo, table on Third, form with address, footer with address', await count('.in .wide img') === 1 && await count('.hr.t-third table') === 1 && await count('.or form') === 1 && await count('.or address') === 1 && await count('footer address, footer .addr') === 1);
+      ok('bakery-bigname: table header row is shown', await page.locator('.hr thead th').first().isVisible());
+    }
+    if (site.name === 'clinic' && TEMPLATE === 'bigname') ok('clinic-bigname: no photos: hero on Third, list of big names, no photo box', await count('.in.t-third .st') === 1 && await count('.solo .li article') === 6 && await count('.shot') === 0 && await count('.or') === 1);
     if (site.name === 'clinic' && TEMPLATE === 'sidebar') ok('clinic-sidebar: no photos: hero on Third, list, no photo box', await count('.sh1.t-third .st') === 1 && await count('.bl .li article') === 6 && await count('.shot') === 0 && await count('.or') === 1);
     await page.close();
   }
@@ -655,6 +694,37 @@ if (!only.length || only.includes('rules')) for (const TEMPLATE of templates) {
     }
   }
 
+  // Big name: every number of photo items
+  if (TEMPLATE === 'bigname') {
+    for (const n of [2, 3, 4, 5, 6, 7]) {
+      const dir = path.join(tmp, `photos-${n}`);
+      fs.mkdirSync(dir, { recursive: true });
+      fs.copyFileSync('tests/fixtures/v3/bakery/cake.png', path.join(dir, 'p.png'));
+      const item = (i) => `<div class="card"><img src="p.png" alt="Photo ${i}"><h3>Item ${i}</h3><p>Words about item ${i}.</p></div>`;
+      const made = extract(`photos-${n}`, '<title>P</title>', `<main><section><h1>Shop</h1><p>Words.</p></section><section><h2>Things</h2><div class="cards">${Array.from({ length: n }, (_, i) => item(i + 1)).join('')}</div></section><section><h2>Also</h2><p>Text.</p></section></main>`);
+      const site = path.join(dir, 'site');
+      prepareSite(site, path.join(dir, 'out'), made.content);
+      let built;
+      try { built = buildSite(site); } finally { unlinkModules(site); }
+      const faults = [];
+      if (built.ok) {
+        const server = await serveDir(path.join(site, 'dist'));
+        const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+        await page.goto(`${server.url}/`, { waitUntil: 'load' });
+        for (const width of [1280, 360]) {
+          await page.setViewportSize({ width, height: 800 });
+          await page.waitForTimeout(200);
+          const lists = await page.evaluate(photoList);
+          if (lists.flat().length !== n) faults.push(`${width}px: ${lists.flat().length} items`);
+          faults.push(...lists.flatMap(listFaults).map((f) => `${width}px: ${f}`));
+        }
+        await page.close();
+        await server.close();
+      }
+      ok(`bigname, ${n} photo items: one column, one photo height`, built.ok && faults.length === 0, built.ok ? faults.join('; ') : built.log);
+    }
+  }
+
   // 30: one card by itself, in both templates
   {
     const parts = (i) => `<img src="p.png" alt="Photo ${i}"><h3>Item ${i}</h3><p>Words about item ${i}.</p>`;
@@ -701,7 +771,7 @@ if (!only.length || only.includes('rules')) for (const TEMPLATE of templates) {
 
   // a name too long for three lines on a phone (none of the sites has one), on a page without a footer
   const long = 'The Northern Valley Community Association for Adult Learning, Family Counselling and Neighbourhood Support Services'
-    + (TEMPLATE === 'sidebar' ? ' for the Districts of Kangar, Arau, Kuala Perlis and the Surrounding Villages and Islands' : '');
+    + (TEMPLATE !== 'floatbar' ? ' for the Districts of Kangar, Arau, Kuala Perlis and the Surrounding Villages and Islands' : '');
   const wordy = extract('wordy', '<title>W</title>', `<header><a class="logo" href="index.html">${long}</a><nav><ul><li><a href="#a">About</a></li></ul></nav></header><main><h2 id="a">About</h2><p>Text.</p></main>`);
   const wordySite = path.join(tmp, 'wordy', 'site');
   prepareSite(wordySite, path.join(tmp, 'wordy', 'out'), wordy.content);
@@ -772,7 +842,7 @@ if (!only.length || only.includes('rules')) for (const TEMPLATE of templates) {
         links,
         text: document.getElementById('root').textContent,
         hero: pair(`${P.hero} a.bt`, 'See the menu', 'Find us'),
-        menu: P.bar === '.sb' ? null : pair('.fb nav > a.nl:not([aria-current])', 'Menu', 'Section number 1'),
+        menu: P.bar === '.sb' ? null : pair(`${P.bar} nav > a.nl:not([aria-current])`, 'Menu', 'Section number 1'),
         more: [...document.querySelectorAll('#more-links a')].some((a) => a.textContent === 'Our Story') && pair('#more-links a:not([aria-current])', 'Our Story', 'Section number 8'),
         footer: pair('footer a', 'RSS', 'Live'),
       };

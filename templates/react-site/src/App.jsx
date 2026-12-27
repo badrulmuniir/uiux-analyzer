@@ -9,6 +9,7 @@ import { Header, Footer } from './components/Chrome.jsx';
 import Section from './components/Section.jsx';
 import Floatbar from './v3/Floatbar.jsx';
 import Sidebar from './v3/Sidebar.jsx';
+import BigName from './v3/BigName.jsx';
 
 const TEMPLATES = { business, minimal, sidebar, pill };
 
@@ -42,6 +43,7 @@ export default function App({ content }) {
 
   if (site.template === 'floatbar') return <Floatbar content={content} />;
   if (site.template === 'sidebar') return <Sidebar content={content} />;
+  if (site.template === 'bigname') return <BigName content={content} />;
 
   const skip = <a href="#main" className={T.skip}>Skip to content</a>;
   const body = (

@@ -138,10 +138,17 @@ Sidebar and buttons, 2026-12-27:
 29. **Sidebar panel.** The menu starts under the site name with a fixed gap. The address stands at the bottom of the panel. Without an address the menu does not move.
 30. **Sidebar photo items.** Rows of two or three, never one item left alone: 3 items are 3 columns when there is room, else 1 column. All photos of a row have the same height. This replaces the reference's staggered heights. A single card stays a card and uses the full width of its section. The rule is in the extractor, so every template gets the same cards: a box holding one picture, one heading from h3 to h6 and its text is one card, even alone, judged by structure and not by class names. A picture, heading and text that stand loose in the section, with no box of their own, are not a card.
 
+Big name, 2026-12-27:
+
+31. **Big name without motion.** The menu bar stays at the top. The site name stands under it, as wide as the screen, and scrolls away. A name over 20 letters is at normal size, on one line when it fits. The shrinking name comes in Phase 3.
+32. **Big name hero.** The title comes first (decision 11), so the photo stands under it, not above it as in the reference.
+33. **Big name photo items.** One item under another, its photo beside its words (above them on a phone), all photos the same height. One column, so no item is left alone in a row of a grid (decision 30). Swapping photos comes in Phase 3.
+
 ## Phases
 - 1: remove the old colour picker and shine; add `template`, `colours`, `font`, the colour sets and the font sets.
 - 2a: converter, extractor changes, footer, Floatbar. The old content-kept tests must still pass.
 - 2b: Sidebar and Big name. Only now remove the old templates and Tailwind.
+- 2b-3, when the old templates are removed: every preview card label must match the template it shows (Floatbar, Sidebar, Big name). Do not leave this to Phase 4. The test lines this needs are approved by the user then.
 - 3: motion.
 - 4: picker screen.
 

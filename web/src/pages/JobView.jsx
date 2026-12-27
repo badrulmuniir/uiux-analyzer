@@ -219,7 +219,7 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
       </div>
       {react.checks?.build === "pass" && (<>
       <p className="tpl-note">
-        <strong>Template: {themeName(react.template)}</strong>{["floatbar", "sidebar"].includes(react.template) ? ", with its font bundled in the site." : theme ? `, with ${theme.font} font bundled in the site. Blocks fade in once as you scroll.` : "."}{" "}
+        <strong>Template: {themeName(react.template)}</strong>{["floatbar", "sidebar", "bigname"].includes(react.template) ? ", with its font bundled in the site." : theme ? `, with ${theme.font} font bundled in the site. Blocks fade in once as you scroll.` : "."}{" "}
         1 page converted ({entry}). {count(skipped, "page link")} not converted. {count(scripts, "script")} dropped and {count(forms, "form")} need{forms === 1 ? "s" : ""} a server, listed in the report.
       </p>
       <a className="tpl-link" href={downloadUrl(id, "report")} download>Full lists in the report</a>

@@ -58,7 +58,7 @@ try {
       const text = await p.locator('body').innerText();
       await sleep(1500);
       const media = await p.evaluate(async () => { await document.fonts.ready; return { images: document.images.length, broken: [...document.images].filter((i) => !i.complete || !i.naturalWidth).length, fonts: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family) }; });
-      ok(`${label}: ${t} preview pictures and font load`, media.images > 0 && media.broken === 0 && media.fonts.some((f) => f.includes(t === 'minimal' ? 'Inter' : t === 'pill' ? 'Archivo' : 'Bricolage')), JSON.stringify(media));
+      ok(`${label}: ${t} preview pictures and font load`, media.images > 0 && media.broken === 0 && media.fonts.some((f) => f.includes(t === 'minimal' ? 'Roboto Serif' : t === 'pill' ? 'Archivo' : 'Bricolage')), JSON.stringify(media));
       await p.close();
       ok(`${label}: ${t} preview 200 with the site's words`, res.status === 200 && WORDS.every((w) => text.includes(w)), `status ${res.status}`);
     }
