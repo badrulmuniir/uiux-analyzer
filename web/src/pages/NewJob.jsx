@@ -16,7 +16,7 @@ export default function NewJob() {
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
   const [step, setStep] = useState("upload"); // "upload" then "theme"
-  const [template, setTemplate] = useState("bigname");
+  const [template, setTemplate] = useState("floatbar");
   const [draft, setDraft] = useState(null); // { id, file, entry }: the uploaded copy that has the previews
 
   useEffect(() => { document.title = "New job · ArcWise"; }, []);

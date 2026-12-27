@@ -360,6 +360,8 @@ for (const TEMPLATE of templates) for (const site of sites) {
   for (const width of [360, 820, 1280]) {
     const context = await browser.newContext({ viewport: { width, height: width < 700 ? 700 : 800 }, reducedMotion: 'reduce' });
     const page = await context.newPage();
+    const jsErrors = [];
+    page.on('pageerror', (e) => jsErrors.push(e.message));
     await page.goto(`${server.url}/`, { waitUntil: 'load' });
     await page.evaluate(async () => { for (const i of document.images) { i.loading = 'eager'; await i.decode().catch(() => {}); } await document.fonts.ready; });
     await page.waitForTimeout(200);
@@ -388,7 +390,15 @@ for (const TEMPLATE of templates) for (const site of sites) {
       ok(`${label} ${width}px: the panel shows every menu link, no "More"`, shown === links && await page.locator('[data-more]').count() === 0, `${shown} of ${links}`);
     }
 
-    // the order of focusable items is the order on screen
+    // from js-effects.mjs: with reduced motion nothing moves and nothing is hidden
+    const calm = await page.evaluate(() => {
+      const all = [...document.querySelectorAll('#root, #root *')];
+      const moves = all.filter((e) => { const c = getComputedStyle(e); return c.animationName !== 'none' || c.transitionDuration.split(',').some((d) => parseFloat(d) > 0); });
+      const faded = all.filter((e) => getComputedStyle(e).opacity !== '1');
+      return { moves: moves.slice(0, 3).map((e) => e.tagName), faded: faded.slice(0, 3).map((e) => e.tagName), scroll: getComputedStyle(document.documentElement).scrollBehavior };
+    });
+    ok(`${label} ${width}px: reduced motion: nothing moves, nothing is faded`, !calm.moves.length && !calm.faded.length && calm.scroll === 'auto', JSON.stringify(calm));
+
     {
       const fresh = await context.newPage();
       await fresh.goto(`${server.url}/`, { waitUntil: 'load' });
@@ -406,6 +416,12 @@ for (const TEMPLATE of templates) for (const site of sites) {
       const links = await page.locator('#more-links a').count();
       const listed = async () => (await more.getAttribute('aria-expanded')) === 'true' && (await page.locator(links ? '#more-links a' : '#more-links').first().isVisible());
       const returned = async () => (await more.getAttribute('aria-expanded')) === 'false' && (await page.evaluate(() => document.activeElement.hasAttribute('data-more')));
+      // from js-effects.mjs: a click outside closes the list
+      await more.click();
+      const opened = await more.getAttribute('aria-expanded');
+      await page.mouse.click(2, page.viewportSize().height - 2);
+      ok(`${label} ${width}px: a click outside closes More`, opened === 'true' && (await more.getAttribute('aria-expanded')) === 'false');
+      await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
       await more.focus();
       await page.keyboard.press('Enter');
       const enter = await listed();
@@ -431,6 +447,7 @@ for (const TEMPLATE of templates) for (const site of sites) {
         ok(`${label} ${width}px: More is marked when the current link is inside`, await page.locator('.mo-w.on').count() === 1);
       }
     }
+    ok(`${label} ${width}px: no script errors`, jsErrors.length === 0, jsErrors.slice(0, 2).join('; '));
     await context.close();
   }
 

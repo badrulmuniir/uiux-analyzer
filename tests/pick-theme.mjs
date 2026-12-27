@@ -80,7 +80,7 @@ try {
   await page.getByRole('heading', { level: 1 }).focus();
   ok('cards hold only the preview', (await cards.allInnerTexts()).every((t) => !t.trim()) && (await page.locator('.gallery button').count()) === 3);
   const labels = await page.locator('.gopen').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label')));
-  ok('card labels, Big name chosen by default', labels[0] === 'Big name theme, chosen. Open full preview.' && labels[1] === 'Sidebar theme. Open full preview.' && labels[2] === 'Floatbar theme. Open full preview.', labels.join(' | '));
+  ok('card labels, Floatbar chosen by default', labels[0] === 'Big name theme. Open full preview.' && labels[1] === 'Sidebar theme. Open full preview.' && labels[2] === 'Floatbar theme, chosen. Open full preview.', labels.join(' | '));
   ok('one tick', (await page.locator('.tick').count()) === 1);
   ok('gallery scrolls', await moving());
   await cards.first().hover(); ok('hover pauses', !(await moving()));
@@ -106,11 +106,14 @@ try {
   await page.getByRole('button', { name: 'Close preview' }).click();
   ok('Close returns focus to the card', await side.evaluate((b) => b === document.activeElement));
   await side.click();
+  await page.getByRole('button', { name: /Show the next theme/ }).click();
+  ok('the default, Floatbar, is marked as chosen', (await dialog.getAttribute('aria-label')).startsWith('Floatbar') && (await page.getByRole('button', { name: 'Chosen', exact: true }).getAttribute('aria-pressed')) === 'true');
+  await page.getByRole('button', { name: /Show the previous theme/ }).click();
   const seen = [];
   for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: /Show the next theme/ }).click(); seen.push((await dialog.getAttribute('aria-label')).split(' theme')[0]); }
   ok('next arrow cycles through all three', seen.join() === 'Floatbar,Big name,Sidebar', seen.join());
   await page.getByRole('button', { name: 'Show the previous theme: Big name' }).click();
-  ok('arrows switch theme', (await dialog.getAttribute('aria-label')).startsWith('Big name') && (await page.getByRole('button', { name: 'Chosen', exact: true }).getAttribute('aria-pressed')) === 'true');
+  ok('arrows switch theme', (await dialog.getAttribute('aria-label')).startsWith('Big name') && (await page.getByRole('button', { name: 'Choose this theme' }).getAttribute('aria-pressed')) === 'false');
   await page.getByRole('button', { name: 'Open Sidebar theme full preview' }).click();
   await page.getByRole('button', { name: 'Choose this theme' }).click();
   ok('Choose closes and sets the theme', (await dialog.count()) === 0 && (await side.getAttribute('aria-label')).includes(', chosen'));
