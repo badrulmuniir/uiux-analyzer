@@ -1,10 +1,12 @@
 // Thin wrapper over the job API (proxied by Vite: /api -> http://localhost:3001).
+export const SIGNED_OUT = "arcwise:signed-out";
 async function parse(res) {
   let body = null;
   try { body = await res.json(); } catch { /* not JSON */ }
   if (!res.ok) {
     const err = new Error(body?.error || `Request failed (${res.status})`);
     err.status = res.status;
+    if (res.status === 401) window.dispatchEvent(new Event(SIGNED_OUT)); // the session ended
     throw err;
   }
   return body;
@@ -23,6 +25,8 @@ async function request(url, opts) {
   return parse(res);
 }
 
+export const getMe = (signal) => request("/api/me", { signal });
+export const signOut = () => request("/auth/logout", { method: "POST" });
 export const listJobs = (signal) => request("/api/jobs", { signal });
 export const getJob = (id, signal) => request(`/api/jobs/${id}`, { signal });
 const zipForm = (file, entry) => {

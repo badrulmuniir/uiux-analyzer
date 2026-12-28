@@ -3,8 +3,11 @@ import { Link, NavLink, Outlet } from "react-router-dom";
 import { listJobs } from "../api.js";
 import { timeAgo } from "../util.js";
 import { PlusIcon, SidebarIcon } from "../icons.jsx";
+import { useUser } from "../RequireSignIn.jsx";
+import UserMenu from "../UserMenu.jsx";
 
 export default function AppLayout() {
+  const user = useUser();
   const [jobs, setJobs] = useState(null); // null = loading
   const [offline, setOffline] = useState(false);
   const [sideOpen, setSideOpen] = useState(true);
@@ -66,7 +69,7 @@ export default function AppLayout() {
         </nav>
         <div className="side-foot">
           <NavLink to="/app/settings" className="side-row">Settings</NavLink>
-          <div className="guest"><span aria-hidden="true">G</span>Guest session</div>
+          {user ? <UserMenu user={user} /> : <div className="guest"><span aria-hidden="true">G</span>Guest session</div>}
         </div>
       </aside>
       <div className="content">

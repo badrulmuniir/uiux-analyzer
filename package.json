@@ -10,6 +10,7 @@
     "db:migrate": "node db/migrate.mjs",
     "db:import-jobs": "node db/import-jobs.mjs",
     "db:claim-jobs": "node db/claim-jobs.mjs",
+    "test:login": "node tests/login.mjs",
     "test:auth": "node tests/auth.mjs",
     "test:db": "node tests/db.mjs",
     "test:sites": "node tests/run-sites.mjs",

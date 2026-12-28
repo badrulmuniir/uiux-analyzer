@@ -34,3 +34,13 @@ Refused accounts (denied at Google, unverified email, or an email that already b
 ## Old jobs
 
 `npm run db:claim-jobs -- <email>` gives every job without an owner to that user (who has signed in once).
+
+## Screens
+
+- `/login`: one card with the wordmark, "Sign in to ArcWise" and "Continue with Google", a full page load to
+  `/auth/google`. `?error=not_allowed` says the account is not approved; any other error says sign-in did not work.
+  Screenshots: `fe18-login-dark.png`, `fe18-login-light.png`.
+- `/app`: asks `/api/me` first. 401 goes to `/login`, and so does a 401 on any later request. With sign-in off (404)
+  the app opens as before, with "Guest session". Opening `/login` while signed in goes to `/app`.
+- Sidebar foot: the user's picture (or first letter) and name. It opens the email and "Sign out"; Esc closes it.
+- The dev server passes `/api` and `/auth` to the backend.
