@@ -11,12 +11,12 @@ import { spawn } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildReportPdf, reportNumber } from "./report.mjs";
+import { TEMPLATES, parseChoice, savedChoice, drawnBy } from "../shared/design.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // JOBS_DIR: a separate jobs folder, so a second (test) server never touches the real one's jobs.
 const JOBS = process.env.JOBS_DIR ? path.resolve(process.env.JOBS_DIR) : path.join(ROOT, "jobs");
-const TEMPLATES = ["minimal", "sidebar", "pill"];
-const pickTemplate = (t) => (TEMPLATES.includes(t) ? t : "minimal"); // unknown or missing: minimal
+const PREVIEW_TEMPLATES = Object.keys(TEMPLATES);
 const PORT = Number(process.env.PORT) || 3001;
 const ORIGIN = "http://localhost:5173";
 const MAX_ZIP = 50 * 1024 * 1024;
@@ -110,7 +110,9 @@ function runJob(id) {
       const meta = readJson(path.join(dir, "meta.json"));
       const args = ["e2e.mjs", "--workdir", dir, "--input", path.join(dir, "upload", ...meta.entry.split("/"))];
       if (!fixEnabled()) args.push("--skip-fix");
-      args.push(`--template=${pickTemplate(meta.template)}`);
+      args.push(`--template=${drawnBy(meta.template)}`);
+      if (meta.colours) args.push(`--colours=${meta.colours}`);
+      if (meta.font) args.push(`--font=${meta.font}`);
       setStatus(id, { state: "running", step: 0, stepName: "starting" });
       const log = fs.createWriteStream(path.join(dir, "server.log"));
       const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
@@ -188,6 +190,8 @@ app.use((req, res, next) => {
 // Validate the zip, write the job folder, return its id. Nothing is left behind on failure.
 function createUpload(req, state = {}) {
   if (!req.file) throw new HttpError(400, 'No file uploaded: send a .zip in the multipart field "file"');
+  const choice = parseChoice(req.body); // template, colours, font
+  if (choice.error) throw new HttpError(400, choice.error);
   const id = newId();
   const dir = path.join(JOBS, id);
   try {
@@ -197,7 +201,7 @@ function createUpload(req, state = {}) {
       fs.mkdirSync(path.dirname(f.target), { recursive: true });
       fs.writeFileSync(f.target, f.entry.getData());
     }
-    writeJson(path.join(dir, "meta.json"), { originalName: req.file.originalname, createdAt: new Date().toISOString(), entry, template: pickTemplate(req.body?.template) });
+    writeJson(path.join(dir, "meta.json"), { originalName: req.file.originalname, createdAt: new Date().toISOString(), entry, ...choice });
     writeJson(path.join(dir, "status.json"), { ...baseStatus(), ...state });
     return { id, entry };
   } catch (e) {
@@ -224,6 +228,8 @@ const previewStatusFile = (id) => path.join(jobDir(id), "preview", "status.json"
 const previewStatus = (id) => {
   const st = readJson(previewStatusFile(id)) || { state: "building", ready: [] };
   if (st.state === "building" && previewRun?.id !== id) return { state: "error", ready: st.ready, error: "The preview build was interrupted" };
+  // a draft from before the old templates were removed: its previews show those templates, so build them again
+  if (st.state === "done" && !PREVIEW_TEMPLATES.every((t) => st.ready.includes(t))) return { state: "error", ready: [], error: "These previews were made by an older version" };
   return st;
 };
 function buildPreviews(id, entry) {
@@ -260,10 +266,10 @@ app.post("/api/jobs/:id/previews", (req, res) => { // retry
   res.status(202).json(previewStatus(req.params.id));
 });
 
-// /api/jobs/:id/preview/minimal/, .../sidebar/ and .../pill/ (before.png and friends fall through to the screenshot route)
+// /api/jobs/:id/preview/floatbar/, .../sidebar/ and .../bigname/ (before.png and friends fall through to the screenshot route)
 app.use("/api/jobs/:id/preview/:template", (req, res, next) => {
   const { id, template } = req.params;
-  if (!TEMPLATES.includes(template)) return next();
+  if (!PREVIEW_TEMPLATES.includes(template)) return next();
   readJob(id);
   res.set({
     "Content-Security-Policy": "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; form-action 'none'",
@@ -280,7 +286,9 @@ app.post("/api/jobs/:id/start", express.json(), (req, res) => {
   const { id } = req.params;
   const { meta, status } = readJob(id);
   if (status?.state !== "draft") throw new HttpError(409, "This job has already been started");
-  writeJson(path.join(jobDir(id), "meta.json"), { ...meta, createdAt: new Date().toISOString(), template: pickTemplate(req.body?.template) });
+  const choice = parseChoice(req.body, savedChoice(meta));
+  if (choice.error) throw new HttpError(400, choice.error);
+  writeJson(path.join(jobDir(id), "meta.json"), { ...meta, createdAt: new Date().toISOString(), ...choice });
   writeJson(path.join(jobDir(id), "status.json"), baseStatus());
   enqueue(id);
   res.json({ id });
@@ -302,18 +310,19 @@ app.post("/api/jobs/:id/rebuild", express.json(), (req, res, next) => {
   const { meta, status, result } = readJob(id);
   if (status?.state !== "done" || !result?.react) throw new HttpError(409, "Only a finished job with a React site can be rebuilt");
   if (current || queue.length) throw new HttpError(409, "Another job is running. Try again when it has finished.");
-  const template = pickTemplate(req.body?.template);
+  const choice = parseChoice(req.body, savedChoice(meta));
+  if (choice.error) throw new HttpError(400, choice.error);
   const dir = jobDir(id);
   current = id; // holds the queue: one build at a time
   let tail = "";
-  const child = spawn(process.execPath, ["rebuild.mjs", dir, template], { cwd: ROOT, stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+  const child = spawn(process.execPath, ["rebuild.mjs", dir, drawnBy(choice.template), choice.colours, choice.font], { cwd: ROOT, stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
   child.stderr.on("data", (b) => { tail = (tail + b).slice(-600); });
   child.on("error", (e) => { tail = e.message; });
   child.on("close", (code) => {
     current = null;
     startNext();
     if (code !== 0) { console.error(`rebuild ${id} failed:`, tail); return next(new HttpError(500, "The rebuild failed. The previous React site is kept.")); }
-    writeJson(path.join(dir, "meta.json"), { ...meta, template });
+    writeJson(path.join(dir, "meta.json"), { ...meta, ...choice });
     setStatus(id, { warnings: [...(status.warnings || []).filter((w) => !w.startsWith("React site:")), ...reactWarnings(readJob(id).result.react)] });
     res.json(readJob(id));
   });

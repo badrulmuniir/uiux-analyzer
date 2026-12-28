@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import AdmZip from "adm-zip";
 import { chromium } from "playwright";
 import { WEIGHTS } from "../evaluate.mjs";
+import { TEMPLATES, savedChoice } from "../shared/design.mjs";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, "..");
@@ -73,7 +74,7 @@ function fileChanges(jobDir) {
 }
 
 // ---- HTML ---------------------------------------------------------------------------------------------------------
-function buildHtml({ id, meta, status, result: r, jobDir }) {
+export function buildHtml({ id, meta, status, result: r, jobDir }) {
   const fixSkipped = !!r.fixSkipped;
   const accepted = r.fixAccepted === true;
   const issues = Array.isArray(r.issues) ? [...r.issues].sort((a, b) => (IMPACT_ORDER[a.impact] ?? 4) - (IMPACT_ORDER[b.impact] ?? 4)) : null;
@@ -137,17 +138,19 @@ function buildHtml({ id, meta, status, result: r, jobDir }) {
     const result = (v) => (v === "pass" ? "Passed" : v === "fail" ? "Failed" : "Not run");
     const list = (title, items) => `<p style="margin:6px 0 2px"><b>${title} (${items.length})</b></p>` + (items.length ? `<ul>${items.map((t) => `<li class="small">${esc(t)}</li>`).join("")}</ul>` : `<p class="small">None.</p>`);
     const dropped = re.dropped || [];
+    const EMBED = ["iframe", "video", "audio", "embed", "object", "map"];
     reactSection = `${re.failReason ? `<p><b>No React site was delivered.</b> ${esc(re.failReason)}</p>` : ""}<table class="grid sans"><thead><tr><th>Check</th><th>Result</th><th>Detail as recorded</th></tr></thead><tbody>
 <tr><td>Build (npm run build)</td><td>${result(re.checks?.build)}</td><td class="small">${esc(re.stopReason || "npm run build")}</td></tr>
 <tr><td>Accessibility score</td><td>${result(re.checks?.accessibility)}</td><td class="small">React site ${val(re.scoreReact)}, ${r.fixedSiteIsOriginal ? "original" : "fixed"} site ${val(re.scoreFixedSite)}</td></tr>
 <tr><td>Content kept</td><td>${result(re.checks?.content)}</td><td class="small">${val(re.contentKeptPct)}% of words, links and labels</td></tr>
 </tbody></table>
-<p class="small" style="margin-top:4px">Template: ${val(re.template)}. The React site was built from ${r.fixedSiteIsOriginal ? "the original site" : "the fixed site"}.</p>
+<p class="small" style="margin-top:4px">Template: ${val(re.template && TEMPLATES[savedChoice(re).template].name)}. The React site was built from ${r.fixedSiteIsOriginal ? "the original site" : "the fixed site"}.</p>
 ${list("Improvements", re.improvements || [])}
 ${list("Table warnings", re.tableWarnings || [])}
-${list("Page links skipped", re.pagesSkipped || [])}
+${re.missingPages ? list("Links to pages not in this upload", re.missingPages.map((m) => `${m.label || "(image)"} -> ${m.href} (${m.where}): ${m.reason}`)) : list("Page links skipped", re.pagesSkipped || [])}
 ${list("Scripts dropped", dropped.filter((d) => d.what === "script").map((d) => d.src || "inline"))}
-${list("Other content dropped", dropped.filter((d) => d.what !== "script").map((d) => [d.what, d.src || d.name || d.label || d.title || d.alt || d.tag].filter(Boolean).join(": ")))}
+${list("Videos, maps and frames dropped (they are not in the React site)", dropped.filter((d) => EMBED.includes(d.what)).map((d) => [d.what === "iframe" ? "frame" : d.what, d.title, d.src].filter(Boolean).join(": ")))}
+${list("Other content dropped", dropped.filter((d) => d.what !== "script" && !EMBED.includes(d.what)).map((d) => [d.what, d.src || d.name || d.label || d.title || d.alt || d.tag].filter(Boolean).join(": ")))}
 ${list("Content check failures", (re.contentFailures || []).map((f) => `${f.kind} "${f.text}": ${f.why}`))}
 ${list("Links shown as plain text", (re.deadLinks || []).map((d) => `${d.label || "(image)"} -> ${d.href || "(empty)"} (${d.where}): ${d.reason}`))}
 ${list("Forms that need a server", (re.formsNeedServer || []).map((f) => `${f.method.toUpperCase()} ${f.action || "(no action)"}`))}`;
@@ -200,7 +203,8 @@ ${list("Forms that need a server", (re.formsNeedServer || []).map((f) => `${f.me
 <tr><td>Accessibility score (0 to 100)</td><td class="r">${val(r.scoreBefore)}</td><td class="r">${afterScore}</td></tr>
 <tr><td>Failing rules</td><td class="r">${val(found)}</td><td class="r">${afterRules}</td></tr>
 <tr><td>Affected elements</td><td class="r">${sumBefore ?? NR}</td><td class="r">${afterEls}</td></tr>
-</tbody></table>
+${r.reactScore === undefined ? "" : `<tr><td>React site: accessibility score (0 to 100)</td><td class="r">n/a</td><td class="r">${r.reactScore === null ? "Not available" : esc(r.reactScore)}</td></tr>
+`}</tbody></table>
 
 <h2>2. Scope</h2>
 <table class="info">

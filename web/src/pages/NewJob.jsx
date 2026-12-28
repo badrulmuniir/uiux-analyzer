@@ -3,6 +3,7 @@ import { useNavigate, useOutletContext } from "react-router-dom";
 import { createDraft, deleteDraft, startJob } from "../api.js";
 import PickTheme from "./PickTheme.jsx";
 import { MAX_BYTES, listHtmlInZip } from "../util.js";
+import { TEMPLATES } from "../../../shared/design.mjs";
 
 export default function NewJob() {
   const navigate = useNavigate();
@@ -15,11 +16,20 @@ export default function NewJob() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [over, setOver] = useState(false);
-  const [step, setStep] = useState("upload"); // "upload" then "theme"
-  const [template, setTemplate] = useState("minimal");
+  const [step, setStep] = useState("upload"); // "upload" then "theme" (the Pick template screen)
+  const [template, setTemplate] = useState("floatbar");
+  const [picked, setPicked] = useState({}); // colours and font the user chose; missing = the template's suggested one
+  // the card previews scroll by themselves; with reduced motion they wait for "Play previews"
+  const [playing, setPlaying] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [draft, setDraft] = useState(null); // { id, file, entry }: the uploaded copy that has the previews
 
   useEffect(() => { document.title = "New job · ArcWise"; }, []);
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const on = () => { if (mq.matches) setPlaying(false); };
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   // checks run before anything is uploaded
   async function pick(f) {
@@ -33,7 +43,7 @@ export default function NewJob() {
     setHtmlFiles(await listHtmlInZip(f));
   }
 
-  // "Next": upload once per file and entry page; the server then builds the two previews
+  // "Next": upload once per file and entry page; the server then builds the three previews
   async function toTheme() {
     if (busy) return;
     if (!file) return setError("Choose a .zip file first.");
@@ -58,7 +68,8 @@ export default function NewJob() {
     setBusy(true);
     setError("");
     try {
-      await startJob(draft.id, template);
+      const { colours, font } = TEMPLATES[template];
+      await startJob(draft.id, { template, colours, font, ...picked });
       refresh();
       navigate(`/app/${draft.id}`);
     } catch (e) {
@@ -70,7 +81,9 @@ export default function NewJob() {
 
   if (step === "theme") {
     return (
-      <PickTheme file={file} jobId={draft.id} pages={htmlFiles.length} template={template} onTemplate={setTemplate}
+      <PickTheme file={file} jobId={draft.id} pages={htmlFiles.length} template={template} picked={picked} playing={playing} onPlaying={setPlaying}
+        onTemplate={(key) => { if (key !== template) { setTemplate(key); setPicked({}); } }}
+        onPick={(field, value) => setPicked((p) => ({ ...p, [field]: value }))}
         onBack={() => { setError(""); setStep("upload"); }} onStart={start} busy={busy} error={error} />
     );
   }
@@ -102,7 +115,7 @@ export default function NewJob() {
               {htmlFiles.map((n) => <option key={n} value={n}>{n}</option>)}
             </select>
           </div>
-          <button type="submit" className="pinkb" aria-busy={busy}>{busy ? "Uploading…" : "Next: pick theme"}</button>
+          <button type="submit" className="pinkb" aria-busy={busy}>{busy ? "Uploading…" : "Next: pick template"}</button>
         </div>
       </form>
     </main>

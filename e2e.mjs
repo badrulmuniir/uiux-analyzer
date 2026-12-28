@@ -18,6 +18,7 @@ import { evaluate, runAnalyzer } from "./evaluate.mjs";
 import { screenshot } from "./preview.mjs";
 import { extractBrandColors } from "./colors.mjs";
 import { generateTheme, zipTheme } from "./themegen.mjs";
+import { savedChoice } from "./shared/design.mjs";
 import { formatReport } from "./structure.mjs";
 import { generateAdaptiveTheme } from "./templategen.mjs";
 import { validateAll, validateStatic, validateWordPress } from "./validate-theme.mjs";
@@ -26,6 +27,7 @@ import { serveAll, printRows } from "./serve-all.mjs";
 import { buildStaticPreview } from "./staticpreview.mjs";
 import { parseJobArgs, StatusWriter, writeJsonAtomic, zipFolder } from "./jobkit.mjs";
 import { reactStep, reactWarnings } from "./lib/agent5/outcome.mjs";
+import { scoreSite } from "./lib/agent5/site-score.mjs";
 
 // Arguments: [folder] [entry]  or a single path to the html file; flag --preset = legacy Agent 5 v1.
 let job;
@@ -40,7 +42,10 @@ const JOB = !!job.workdir; // job mode: everything inside the workdir + status.j
 const LEGACY_THEME = argv.includes("--legacy-theme"); // the old WordPress theme steps (5-8) are kept in the repo but off by default
 const PRESET = argv.includes("--preset"); // default (no flag) = Agent 5 v2, adaptive
 const SKIP_FIX = argv.includes("--skip-fix");
-const TEMPLATE = ["sidebar", "pill"].find((t) => argv.includes(`--template=${t}`)) || "minimal"; // React site template; anything else: minimal
+const TEMPLATE = savedChoice({ template: argv.find((a) => a.startsWith("--template="))?.slice("--template=".length) }).template; // React site template; default floatbar
+// colour and font set of the new templates (shared/design.mjs); none given: the template's suggested ones
+const option = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+const LOOK = { colours: option("colours"), font: option("font") };
 const NO_PLAYGROUND = argv.includes("--no-playground") || (JOB && !argv.includes("--playground")); // web jobs do not wait for Playground
 const positional = argv.filter((a) => !a.startsWith("--"));
 let folder = positional[0] || "testing1/";
@@ -360,7 +365,7 @@ let reactZipPath = null;
   await step("R", "React site (extract, build, check)", async () => {
     const stepNames = { extract: [5, "Extract content"], build: [6, "Build React site"], check: [7, "Check the React site"] };
     reactBlock = await reactStep(
-      { fixedDir: source.dir, entry: source.entry, jobDir: reactJobDir, skipAi: SKIP_FIX, template: TEMPLATE, previewPath: path.join(PREVIEWS, "react.png") },
+      { fixedDir: source.dir, entry: source.entry, jobDir: reactJobDir, skipAi: SKIP_FIX, template: TEMPLATE, look: LOOK, previewPath: path.join(PREVIEWS, "react.png") },
       (n) => { const [i, name] = stepNames[n]; status.set({ step: i, stepName: name }); console.log(`  ${name}`); },
     );
     if (JOB) reactWarnings(reactBlock).forEach((w) => status.warn(w));
@@ -378,6 +383,21 @@ let reactZipPath = null;
     reactZipPath = zipFolder(path.join(reactJobDir, "react-site"), path.join(reactJobDir, "react-site.zip"));
     results.react = `built, accessibility ${c.accessibility}, content ${c.content}`;
   });
+}
+
+// S: the "React site" score = Agent 1 + Agent 2 on the built site. Never fails the job; no site, no number.
+let siteScore = { reactScore: null, reactProblems: null, reactIssues: [], reactPages: [] };
+if (reactBlock && !reactBlock.failReason) {
+  console.log("\n=== Step S: check the new site ===");
+  status.set({ step: 8, stepName: "Check the new site" });
+  const started = Date.now();
+  try {
+    siteScore = await scoreSite(path.join(JOB ? job.workdir : path.resolve("generated", "react"), "react-site", "dist"));
+  } catch (e) {
+    siteScore = { ...siteScore, reactScoreError: e.message };
+  }
+  const took = ((Date.now() - started) / 1000).toFixed(1);
+  console.log(siteScore.reactScore === null ? `  not available (${siteScore.reactScoreError}), ${took} s` : `  React site score: ${siteScore.reactScore}, ${siteScore.reactProblems} problem(s), ${siteScore.reactPages.length} page(s), ${took} s`);
 }
 
 // 6b: self-contained static preview (no WordPress needed) ----------------------------
@@ -503,13 +523,14 @@ if (JOB) {
     sectionsDetected: { count: sections.length, sections },
     themeChecks,
     react: reactBlock,
+    ...siteScore,
     reactZip: reactZipPath ? rel(reactZipPath) : null,
     staticPreview: staticPreviewPath ? rel(staticPreviewPath) : null,
     warnings: status.s.warnings,
     finishedAt: new Date().toISOString(),
   });
   finished = true;
-  status.set({ step: 7, stepName: "Check the React site" });
+  status.set({ step: 8, stepName: "Check the new site" });
   status.done();
   console.log(`\nJob done. status.json and result.json are in ${job.workdir}`);
   process.exit(0); // job mode never starts the preview servers

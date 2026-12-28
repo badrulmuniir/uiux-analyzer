@@ -4,6 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Site</title>
+    <style>
+      @media (scripting: enabled) {
+        #root:not(:empty):not([data-ready]) { opacity: 0; animation: arcwise-show 0s 3s forwards; }
+        html[data-plain] #root:not([data-ready]) { opacity: 1; animation: none; }
+      }
+      @keyframes arcwise-show { to { opacity: 1; } }
+    </style>
+    <script src="./arcwise-show.js"></script>
   </head>
   <body>
     <div id="root"></div>

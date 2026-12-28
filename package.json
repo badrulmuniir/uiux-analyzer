@@ -9,8 +9,12 @@
     "web": "npm --prefix web run dev",
     "test:sites": "node tests/run-sites.mjs",
     "test:pick": "node tests/pick-theme.mjs",
+    "test:picker": "node tests/picker-screen.mjs",
+    "test:react-score": "node tests/react-score.mjs",
     "test:table": "node tests/table-rule.mjs",
-    "test:react-fail": "node tests/react-fail.mjs"
+    "test:react-fail": "node tests/react-fail.mjs",
+    "test:design": "node tests/design.mjs",
+    "test:v3": "node tests/templates-v3.mjs"
   },
   "keywords": [],
   "author": "",

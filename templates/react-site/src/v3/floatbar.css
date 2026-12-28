@@ -1,0 +1,98 @@
+/* Floatbar: reference/templates-v3/styles.css, #A, without the motion (stacking, sliding marker). Shared rules: base.css. */
+html{scroll-padding-top:84px}
+
+
+/* floating bar */
+.fb{position:fixed;z-index:40;top:14px;left:0;right:0;display:flex;justify-content:center;gap:6px;pointer-events:none;padding:0 14px}
+.fb>*{pointer-events:auto;background:#fff;color:var(--ink);height:54px;border-radius:8px;box-shadow:0 0 0 2px #fff,0 6px 24px #0003}
+.fbt .fb .logo{display:flex;align-items:center;gap:8px;padding:0 18px;background:var(--t);color:var(--tt);font-size:18px;white-space:nowrap;flex:none}
+/* the name stays on one line at full size; it wraps, small, only when it cannot (see Nav.jsx) */
+.fbt .fb .logo.small,.fbt .fb.alone .logo{white-space:normal;font-size:14px;line-height:1.1;font-stretch:90%;letter-spacing:0;max-width:min(320px,40vw)}
+.fbt .fb.alone .logo{max-width:calc(100vw - 28px)}
+.fb .logo img{height:28px;width:auto}
+/* 5px, not the reference's 6px: the links are then 44px high */
+/* the menu never shrinks below its links: too wide is then measured, and nothing is squeezed */
+.fb nav{position:relative;display:flex;padding:5px;flex-shrink:0}
+.fb .nl,.fb .mo-w{flex:none}
+.fb .nl{display:flex;align-items:center;padding:0 16px;font-weight:600;font-size:16px;text-decoration:none;white-space:nowrap;transition:color .25s}
+.fb .nl img{height:24px;width:auto}
+.fb .nl[aria-current]{background:var(--p);color:#fff;border-radius:4px}
+.fb .mo-l .nl{display:block;padding:12px 18px;white-space:normal;background:none;color:var(--ink)}
+.fb .mo-l .nl[aria-current]{background:var(--t);color:var(--tt);border-radius:0}.mo-l a:hover{text-decoration:underline}
+
+/* sections */
+.p1,.p2,.p3{min-height:100vh}
+
+/* hero */
+.p1{display:flex;flex-direction:column;padding:clamp(100px,14vh,140px) 0 0 4vw}
+.fbt .p1>.st{font-size:calc(clamp(42px,9.6vw,168px)*var(--z)*var(--q,1));padding-right:4vw;line-height:.9}
+.lo{flex:1;position:relative;display:grid;grid-template-columns:minmax(230px,1fr) 2.3fr;gap:4vw;margin-top:4vh;min-height:340px}
+.lo>div:first-child{align-self:end;padding-bottom:5vh}.lo p{margin-bottom:22px;font-size:18px}
+.lo .shot{position:absolute;right:0;top:0;width:66%;height:100%}
+.p1 .shot img{object-position:50% 22%}
+.p1.np{padding-right:4vw;padding-bottom:7vh;gap:6vh;justify-content:flex-end}
+.nx{border-top:6px solid var(--t);padding-top:26px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:22px 40px}.nx p{font-size:20px;max-width:52ch}
+.p1 .rest{padding:4vh 4vw 6vh 0}.p1.np .rest{padding:0}
+
+.p1 input,.p1 textarea,.p1 select{border-color:#fff}.p1 .wd th,.p1 .wd td,.p1 .li article{border-color:currentColor}
+
+/* one big photo and rows */
+.p2{display:grid;grid-template-columns:1.15fr 1fr;align-content:stretch}
+.sh,.p2>.rest{grid-column:1/-1;padding:clamp(100px,14vh,140px) 4vw 4vh;display:grid;gap:18px}.p2>.rest{padding-top:4vh}
+.big{display:grid;grid-template-rows:1fr auto;background:var(--p);color:#fff}.big .shot{min-height:300px}.big .cap{padding:26px 4vw 30px}
+.t-secondary .big .ih,.t-white .big .ih{color:#fff;font-size:calc(clamp(32px,4.4vw,72px)*var(--q,1));margin-bottom:10px}
+.big a:not(.bt){color:#fff}
+/* the title comes first: on the left, above the big photo */
+.sh>.st,.p2>.st{font-size:calc(clamp(30px,3.4vw,56px)*var(--q,1))}
+.p2>.st{grid-column:1;grid-row:1;padding:96px 4vw 18px}
+.p2>.st~.big{grid-column:1;grid-row:2}.p2>.st~.rows{grid-column:2;grid-row:1/span 2}
+.p2:has(>.st){grid-template-rows:auto 1fr}
+.rows{display:flex;flex-direction:column;padding-top:84px}
+.rows article{flex:1;display:grid;grid-template-columns:42% 1fr;border-top:2px solid var(--p)}.rows article>div:last-child{padding:20px 3vw 20px 22px;align-self:center}
+.rows .ih{font-size:calc(clamp(21px,2.2vw,34px)*var(--q,1));margin-bottom:8px}.rows .shot{min-height:150px}
+.p2 p+p{margin-top:8px}
+
+/* short table on the Third colour */
+.p3{padding:clamp(110px,16vh,160px) 4vw 6vh;display:flex;flex-direction:column;justify-content:space-between;gap:5vh}
+.fbt .p3>.st{font-size:calc(clamp(48px,11vw,190px)*var(--q,1))}
+.p3 th,.p3 td{font-size:calc(clamp(18px,2.8vw,42px)*var(--q,1));font-weight:600;padding:.42em 12px .42em 0;border-top:2px solid currentColor;letter-spacing:-.02em}
+.p3 thead th{font-size:15px;letter-spacing:0}.p3 address{font-size:18px}
+
+/* form */
+.p4{display:grid;grid-template-columns:1fr 1fr}.fm{padding:clamp(100px,14vh,140px) 4vw 6vh}
+.fbt .p4 .st{font-size:calc(clamp(34px,4.8vw,78px)*var(--q,1));margin-bottom:14px}.p4>.shot{min-height:100%}
+
+/* list, text, wide table, form without a photo */
+.pl,.pt,.pw,.nf{padding:clamp(110px,15vh,150px) 4vw 8vh}
+.fbt .pl>.st,.fbt .pt>.st,.fbt .pw>.st,.fbt .nf>.st{font-size:calc(clamp(38px,6vw,100px)*var(--q,1));margin-bottom:5vh}
+.pt{display:grid;grid-template-columns:1fr 1.3fr;gap:4vw;align-content:start}
+.p4.nf{grid-template-columns:1fr 1.2fr;gap:4vw;align-content:start}
+.pt.one,.p4.nf.one{grid-template-columns:1fr}
+.pl>.pg{margin-bottom:24px}
+
+@media(max-width:640px){
+  .fb{gap:4px;padding:0 8px}
+  /* the reference fixes 54px; a word such as "Solutions" would break there, so the box may grow to 84px */
+  .fbt .fb .logo{padding:0 8px;font-size:15px}
+  .fbt .fb .logo.small{min-width:54px;max-width:128px;font-size:12px;padding:0 6px;line-height:1.05;letter-spacing:-.02em;font-stretch:80%;overflow-wrap:anywhere}
+  .fb nav{flex:1 0 auto;justify-content:space-between}.fb .nl{padding:0 11px;font-size:15px}.mo-b{padding:0 11px}.fb .mo-w{margin-left:auto}
+  .p1{padding:92px 0 0 20px}.fbt .p1>.st{font-size:calc(14.4vw*var(--z)*var(--q,1));padding-right:20px}
+  .fbt .p1>.st{line-height:1.1}
+  .lo{display:block}.lo>div:first-child{padding:0 20px 26px 0}.lo .shot{position:relative;width:100%;height:54vw}
+  .p1.np{padding:110px 20px 40px}.p1 .rest{padding-right:20px}
+  .p2,.p4{display:block}.sh{padding:100px 20px 20px}.p2>.rest{padding:20px}
+  .big .shot{height:88vw}.big .cap{padding:20px}
+  .rows{padding:0}.rows article>div:last-child{padding:16px}.p2>.st{padding:96px 20px 16px}.p2:has(>.st){display:block}
+  .p3,.fm{padding:100px 20px 40px}.p4>.shot{height:70vw;min-height:0}
+  .pt,.p4.nf{display:block}.pl,.pt,.pw,.nf{padding:100px 20px 40px}
+  .fbt .pt>.st,.fbt .nf>.st{margin-bottom:20px}
+}
+/* without JavaScript a menu of several rows must not float over the page */
+@media(scripting:none){.fbt .fb{position:relative;top:0;flex-wrap:wrap;padding-top:14px}.fbt .fb>*{height:auto;min-height:54px}.v3 .fb nav{flex:0 1 auto;justify-content:center}}
+/* ... and a long name, which the script would set small, wraps */
+@media(scripting:none){.v3.fbt .fb .logo{white-space:normal;max-width:calc(100vw - 16px);overflow-wrap:anywhere}}
+/* the same where the script failed (data-plain, see public/arcwise-show.js) */
+html[data-plain] .fbt .fb{position:relative;top:0;flex-wrap:wrap;padding-top:14px}html[data-plain] .fbt .fb>*{height:auto;min-height:54px}html[data-plain] .v3 .fb nav{flex:0 1 auto;justify-content:center}
+html[data-plain] .v3.fbt .fb .logo{white-space:normal;max-width:calc(100vw - 16px);overflow-wrap:anywhere}
+/* motion: a bar slides under the letters to the current link */
+@media(prefers-reduced-motion:no-preference){.v3.fbt .fb nav>.nl[data-slide]::before{left:0;right:0;bottom:0;height:4px;background:var(--p);border-radius:2px}}
