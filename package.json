@@ -9,6 +9,8 @@
     "web": "npm --prefix web run dev",
     "db:migrate": "node db/migrate.mjs",
     "db:import-jobs": "node db/import-jobs.mjs",
+    "db:claim-jobs": "node db/claim-jobs.mjs",
+    "test:auth": "node tests/auth.mjs",
     "test:db": "node tests/db.mjs",
     "test:sites": "node tests/run-sites.mjs",
     "test:pick": "node tests/pick-theme.mjs",
@@ -33,6 +35,7 @@
     "cheerio": "^1.2.0",
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
+    "google-auth-library": "^11.4.1",
     "multer": "^2.5.0",
     "pg": "^8.23.1",
     "playwright": "^1.65.0"

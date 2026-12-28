@@ -5,6 +5,7 @@ import { scoreColor, themeName, THEMES } from "../util.js";
 import { ArrowIcon, BoxIcon, CheckIcon, DownloadIcon, FileIcon, ImageIcon, ListIcon } from "../icons.jsx";
 
 const GONE_JOB = "This job does not exist (it may have been deleted after 24 hours).";
+const GONE_FILES = "The files for this job are no longer available (deleted after 24 hours).";
 
 const STEPS = [
   ["Upload received", (j) => `Zip extracted, entry page found: ${j.meta.entry}`],
@@ -75,7 +76,7 @@ export default function JobView() {
           <span className={`tag ${tagCls}`}>{tagText}</span>
         </div>
         {problem && <p className="err" role="alert">{problem.message} Retrying…</p>}
-        {job.filesRemovedAt && <aside className="notice"><p>{GONE_JOB}</p></aside>}
+        {job.filesRemovedAt && <aside className="notice"><p>{GONE_FILES}</p></aside>}
         {st.state === "queued" && <Queued />}
         {st.state === "running" && <Running job={job} />}
         {st.state === "error" && <Failed st={st} />}
@@ -380,7 +381,7 @@ function Done({ id, job, problem, onJob }) {
           </div>
         </section>
 
-        {gone && <aside className="notice" aria-label="Files"><p>{GONE_JOB}</p></aside>}
+        {gone && <aside className="notice" aria-label="Files"><p>{GONE_FILES}</p></aside>}
 
         {warnings.length > 0 && (
           <aside className="notice" aria-label="Notices"><strong>Notice</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></aside>
@@ -450,7 +451,7 @@ function Done({ id, job, problem, onJob }) {
 
       <aside id="outputs-panel" className="outs" aria-label="Outputs" hidden={!outs}>
         <h2>Outputs</h2>
-        {gone ? <p className="frame-note">{GONE_JOB}</p> : (<>
+        {gone ? <p className="frame-note">{GONE_FILES}</p> : (<>
         <a className="out" href={downloadUrl(id, "report")} download>
           <span className="ico ico-pdf"><FileIcon /></span>
           <span className="tx"><b>Accessibility report</b><span>PDF</span></span><DownloadIcon />

@@ -1,5 +1,6 @@
 // Web API: upload a site zip, run the pipeline (e2e.mjs --workdir) per job, one job at a time.
 // Start: npm run server   (port 3001).  SKIP_FIX=1 npm run server  -> free testing, no API calls.
+import { shellAuth } from "../lib/shell-env.mjs"; // before dotenv
 import "dotenv/config"; // .env: ANTHROPIC_API_KEY (never logged, never sent to the browser)
 import express from "express";
 import { reactWarnings } from "../lib/agent5/outcome.mjs";
@@ -14,13 +15,13 @@ import { buildReportPdf, reportNumber } from "./report.mjs";
 import { TEMPLATES, parseChoice, savedChoice, drawnBy } from "../shared/design.mjs";
 import { openPool } from "../lib/db/connect.mjs";
 import { jobStore } from "../lib/db/jobs.mjs";
+import { createAuth } from "../lib/auth/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // JOBS_DIR: a separate jobs folder, so a second (test) server never touches the real one's jobs.
 const JOBS = process.env.JOBS_DIR ? path.resolve(process.env.JOBS_DIR) : path.join(ROOT, "jobs");
 const PREVIEW_TEMPLATES = Object.keys(TEMPLATES);
 const PORT = Number(process.env.PORT) || 3001;
-const ORIGIN = "http://localhost:5173";
 const MAX_ZIP = 50 * 1024 * 1024;
 const MAX_FILES = 500;
 const MAX_UNPACKED = 300 * 1024 * 1024; // zip-bomb guard
@@ -36,8 +37,9 @@ fs.mkdirSync(JOBS, { recursive: true });
 // JOBS_DIR (a test server) must also set ARCWISE_DB=1, so the DATABASE_URL in .env is never touched by a test.
 const useDb = Boolean(process.env.DATABASE_URL?.trim()) && (!process.env.JOBS_DIR || process.env.ARCWISE_DB === "1");
 let db = null;
+let pool = null;
 if (useDb) {
-  const pool = openPool(process.env.DATABASE_URL);
+  pool = openPool(process.env.DATABASE_URL);
   try { await pool.query("SELECT 1 FROM jobs LIMIT 1"); }
   catch (e) {
     console.error(`Cannot use the database: ${e.message}. Check DATABASE_URL, then run: npm run db:migrate`);
@@ -45,6 +47,21 @@ if (useDb) {
   }
   db = jobStore(pool);
 }
+// Sign-in: on only with ARCWISE_AUTH=1. A server with its own JOBS_DIR takes it from the shell, never from .env.
+const authOn = (process.env.JOBS_DIR ? shellAuth : process.env.ARCWISE_AUTH) === "1";
+let auth = null;
+if (authOn) {
+  try {
+    if (!db) throw new Error("it needs the database (DATABASE_URL)");
+    await pool.query("SELECT 1 FROM sessions LIMIT 1");
+    auth = createAuth({ pool });
+  } catch (e) {
+    console.error(`Cannot turn on sign-in: ${e.message}. Check .env, then run: npm run db:migrate`);
+    process.exit(1);
+  }
+  if (!auth.googleReady) console.error("WARNING: GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set, so nobody can sign in with Google.");
+}
+const ORIGIN = auth?.frontendOrigin ?? "http://localhost:5173";
 // copies a job's folder into its record; a database problem never stops a job
 const saveRecord = async (id) => {
   try { await db?.save(id, path.join(JOBS, id)); }
@@ -104,7 +121,7 @@ const readJob = async (id) => {
   return job;
 };
 const filesGone = (job) => {
-  if (job.filesRemovedAt) throw new HttpError(404, "The files of this job are no longer available");
+  if (job.filesRemovedAt) throw new HttpError(404, "The files for this job are no longer available (deleted after 24 hours).");
 };
 
 // ---- queue: one job at a time -------------------------------------------------------------------------------------
@@ -216,10 +233,39 @@ app.disable("x-powered-by");
 app.use((req, res, next) => {
   if (req.headers.origin === ORIGIN) {
     res.set({ "Access-Control-Allow-Origin": ORIGIN, Vary: "Origin", "Access-Control-Allow-Methods": "GET,POST,DELETE,OPTIONS", "Access-Control-Allow-Headers": "Content-Type" });
+    if (auth) res.set("Access-Control-Allow-Credentials", "true");
   }
   if (req.method === "OPTIONS") return res.sendStatus(204);
   next();
 });
+
+// ---- sign-in and private jobs -----------------------------------------------------------------------------------
+// Everything under /api/jobs and /api/drafts needs a session, and a job answers only its owner.
+if (auth) {
+  // another page on this computer is "same site" to the cookie: changes are taken only from the app itself
+  app.use((req, res, next) => {
+    if (!["GET", "HEAD"].includes(req.method) && req.headers.origin && req.headers.origin !== ORIGIN) return res.status(403).json({ error: "Not allowed from this page" });
+    next();
+  });
+  app.use(auth.router);
+  // a preview with its signed address (see below); everything else needs the cookie
+  app.use("/api/jobs/:id/preview/:template/k/:key", (req, res, next) => {
+    const { id, template, key } = req.params;
+    if (!PREVIEW_TEMPLATES.includes(template) || !auth.previewKeyValid(id, key)) return next(new HttpError(404, "Job not found"));
+    servePreview(req, res, id, template);
+  });
+  app.use(["/api/jobs", "/api/drafts"], auth.requireUser);
+  app.use("/api/jobs/:id", async (req, res, next) => {
+    if (await ownerOf(req.params.id) !== req.user.id) throw new HttpError(404, "Job not found");
+    next();
+  });
+}
+// the record's owner; a draft has no record yet, so its folder says
+async function ownerOf(id) {
+  const dir = jobDir(id);
+  const owner = await db.owner(id);
+  return owner !== undefined ? owner : readJson(path.join(dir, "meta.json"))?.userId ?? null;
+}
 
 // Validate the zip, write the job folder, return its id. Nothing is left behind on failure.
 function createUpload(req, state = {}) {
@@ -235,7 +281,7 @@ function createUpload(req, state = {}) {
       fs.mkdirSync(path.dirname(f.target), { recursive: true });
       fs.writeFileSync(f.target, f.entry.getData());
     }
-    writeJson(path.join(dir, "meta.json"), { originalName: req.file.originalname, createdAt: new Date().toISOString(), entry, ...choice });
+    writeJson(path.join(dir, "meta.json"), { originalName: req.file.originalname, createdAt: new Date().toISOString(), entry, ...choice, ...(req.user && { userId: req.user.id }) });
     writeJson(path.join(dir, "status.json"), { ...baseStatus(), ...state });
     return { id, entry };
   } catch (e) {
@@ -308,6 +354,10 @@ app.use("/api/jobs/:id/preview/:template", async (req, res, next) => {
   const { id, template } = req.params;
   if (!PREVIEW_TEMPLATES.includes(template)) return next();
   await readJob(id);
+  if (auth) return res.redirect(`/api/jobs/${id}/preview/${template}/k/${auth.previewKey(id)}${req.url}`);
+  servePreview(req, res, id, template);
+});
+function servePreview(req, res, id, template) {
   res.set({
     "Content-Security-Policy": "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; form-action 'none'",
     "Access-Control-Allow-Origin": "*", // a sandboxed page loads its own scripts and fonts as a cross-origin request
@@ -317,7 +367,7 @@ app.use("/api/jobs/:id/preview/:template", async (req, res, next) => {
     const failed = previewStatus(id).state === "error";
     res.status(failed ? 500 : 503).type("html").send(`<!doctype html><html lang="en"><title>Preview</title><p>${failed ? "The preview could not be built." : "The preview is still being built."}</p>`);
   });
-});
+}
 
 app.post("/api/jobs/:id/start", express.json(), async (req, res) => {
   const { id } = req.params;
@@ -374,7 +424,7 @@ app.post("/api/jobs/:id/rebuild", express.json(), async (req, res, next) => {
 app.get("/api/jobs", async (req, res) => {
   if (db) {
     for (const id of [current, ...queue]) if (id) await saveRecord(id);
-    return res.json(await db.list());
+    return res.json(await db.list(req.user?.id));
   }
   const out = [];
   for (const d of fs.readdirSync(JOBS, { withFileTypes: true })) {
@@ -408,14 +458,23 @@ function requireLocal(req) {
   if (!LOOPBACK.has(req.socket.remoteAddress) || (origin && origin !== ORIGIN)) throw new HttpError(403, "Deleting jobs is only allowed from localhost");
 }
 app.delete("/api/jobs", async (req, res) => {
-  requireLocal(req);
-  previewRun?.child.kill();
+  if (!auth) requireLocal(req); // signed in: the session and the origin check above decide
+  // signed in: only this user's jobs, both the records and the drafts that have only a folder
+  let mine = null;
+  if (auth) {
+    mine = new Set(await db.idsOf(req.user.id));
+    for (const d of fs.readdirSync(JOBS, { withFileTypes: true })) {
+      if (d.isDirectory() && ID_RE.test(d.name) && await ownerOf(d.name) === req.user.id) mine.add(d.name);
+    }
+  }
+  if (previewRun && (!mine || mine.has(previewRun.id))) previewRun.child.kill();
   let deleted = 0, kept = 0;
   const removed = new Set(), active = [];
   for (const d of fs.readdirSync(JOBS, { withFileTypes: true })) {
     if (!d.isDirectory() || !ID_RE.test(d.name)) continue;
     const dir = path.join(JOBS, d.name);
     if (!fs.existsSync(path.join(dir, "meta.json"))) continue; // not a server job (e.g. a manual test run)
+    if (mine && !mine.has(d.name)) continue;
     const st = readJson(path.join(dir, "status.json"));
     if (d.name === current || queue.includes(d.name) || (st && ACTIVE.has(st.state))) { kept++; active.push(d.name); continue; }
     fs.rmSync(dir, { recursive: true, force: true });
@@ -423,7 +482,11 @@ app.delete("/api/jobs", async (req, res) => {
     deleted++;
   }
   if (db) {
-    for (const id of await db.removeAll(active)) removed.add(id); // records whose files were already gone, too
+    if (mine) {
+      const gone = [...mine].filter((id) => !active.includes(id));
+      await db.remove(gone);
+      for (const id of gone) removed.add(id);
+    } else for (const id of await db.removeAll(active)) removed.add(id); // records whose files were already gone, too
     deleted = removed.size;
   }
   console.log(`delete all jobs: removed ${deleted}, kept ${kept} active`);
@@ -530,6 +593,8 @@ async function cleanup() {
   }
   try { await recordRemovedFiles(); }
   catch (e) { console.error("cleanup: could not update the records:", e.message); }
+  try { await auth?.removeExpired(); }
+  catch (e) { console.error("cleanup: could not remove expired sessions:", e.message); }
 }
 await recoverJobs();
 await cleanup();
@@ -539,4 +604,4 @@ setInterval(() => cleanup().catch((e) => console.error("cleanup failed:", e.mess
 if (fixEnabled() && !keyConfigured()) {
   console.error("WARNING: fix agents are ON but ANTHROPIC_API_KEY is not set. Jobs will fail until you add it to .env or start with SKIP_FIX=1.");
 }
-app.listen(PORT, () => console.log(`Accessibility API on http://localhost:${PORT}  (jobs in ${JOBS}${process.env.SKIP_FIX === "1" ? ", SKIP_FIX=1: no fix agents" : ""}${db ? ", job records in the database" : ""})`));
+app.listen(PORT, () => console.log(`Accessibility API on http://localhost:${PORT}  (jobs in ${JOBS}${process.env.SKIP_FIX === "1" ? ", SKIP_FIX=1: no fix agents" : ""}${db ? ", job records in the database" : ""}${auth ? ", sign-in on" : ""})`));
