@@ -7,6 +7,9 @@
     "test": "echo \"Error: no test specified\" && exit 1",
     "server": "node server/index.mjs",
     "web": "npm --prefix web run dev",
+    "db:migrate": "node db/migrate.mjs",
+    "db:import-jobs": "node db/import-jobs.mjs",
+    "test:db": "node tests/db.mjs",
     "test:sites": "node tests/run-sites.mjs",
     "test:pick": "node tests/pick-theme.mjs",
     "test:picker": "node tests/picker-screen.mjs",
@@ -31,6 +34,7 @@
     "dotenv": "^18.0.10",
     "express": "^5.3.0",
     "multer": "^2.5.0",
+    "pg": "^8.23.1",
     "playwright": "^1.65.0"
   }
 }

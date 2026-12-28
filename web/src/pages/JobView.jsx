@@ -4,6 +4,8 @@ import { downloadUrl, getJob, previewUrl, rebuildJob } from "../api.js";
 import { scoreColor, themeName, THEMES } from "../util.js";
 import { ArrowIcon, BoxIcon, CheckIcon, DownloadIcon, FileIcon, ImageIcon, ListIcon } from "../icons.jsx";
 
+const GONE_JOB = "This job does not exist (it may have been deleted after 24 hours).";
+
 const STEPS = [
   ["Upload received", (j) => `Zip extracted, entry page found: ${j.meta.entry}`],
   ["Analyze accessibility", (j) => `17 checks with Playwright and axe-core${j.status.issuesFound != null ? `: ${j.status.issuesFound} issue${j.status.issuesFound === 1 ? "" : "s"} found` : ""}`],
@@ -39,7 +41,7 @@ export default function JobView() {
         if (j.status?.state === "done" || j.status?.state === "error") { refresh(); return; }
       } catch (e) {
         if (stop || e.name === "AbortError") return;
-        if (e.status === 404) return setProblem({ message: "This job does not exist (it may have been deleted after 24 hours).", fatal: true });
+        if (e.status === 404) return setProblem({ message: GONE_JOB, fatal: true });
         setProblem({ message: e.message, fatal: false }); // transient: keep polling
       }
       timer = setTimeout(tick, 2000);
@@ -73,6 +75,7 @@ export default function JobView() {
           <span className={`tag ${tagCls}`}>{tagText}</span>
         </div>
         {problem && <p className="err" role="alert">{problem.message} Retrying…</p>}
+        {job.filesRemovedAt && <aside className="notice"><p>{GONE_JOB}</p></aside>}
         {st.state === "queued" && <Queued />}
         {st.state === "running" && <Running job={job} />}
         {st.state === "error" && <Failed st={st} />}
@@ -190,7 +193,7 @@ function ReactFailed({ react, onRetry, retrying, error }) {
   );
 }
 
-function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildError }) {
+function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildError, gone }) {
   const c = react.checks || {};
   const boxes = [
     ["Build", c.build, c.build === "fail" && react.stopReason ? react.stopReason : "npm run build"],
@@ -204,7 +207,7 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
   return (
     <section className="card sec" aria-labelledby="rc-h">
       <h2 className="h" id="rc-h">React site checks</h2>
-      {react.checks?.build !== "pass" && <ReactFailed react={react} onRetry={() => onRebuild()} retrying={rebuilding} error={rebuildError} />}
+      {react.checks?.build !== "pass" && !gone && <ReactFailed react={react} onRetry={() => onRebuild()} retrying={rebuilding} error={rebuildError} />}
       <div className="checks">
         {boxes.map(([name, value, detail]) => {
           const [text, cls] = CHECK_TAG[value] || ["Not run", "tag-muted"];
@@ -222,6 +225,7 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
         <strong>Template: {themeName(react.template)}</strong>, with its font bundled in the site.{" "}
         1 page converted ({entry}). {count(skipped, "page link")} not converted. {count(scripts, "script")} dropped and {count(forms, "form")} need{forms === 1 ? "s" : ""} a server, listed in the report.
       </p>
+      {!gone && (<>
       <a className="tpl-link" href={downloadUrl(id, "report")} download>Full lists in the report</a>
       <div className="rebuild">
         {Object.keys(THEMES).filter((t) => t !== react.template).map((t) => (
@@ -231,6 +235,7 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
       </div>
       {rebuilding && <p className="sr" role="status">Rebuilding the React site</p>}
       {rebuildError && <p className="err" role="alert">{rebuildError}</p>}
+      </>)}
       </>)}
     </section>
   );
@@ -269,6 +274,7 @@ function SiteProblems({ issues, pages }) {
 
 function Done({ id, job, problem, onJob }) {
   const { status: st, result: r } = job;
+  const gone = !!job.filesRemovedAt; // the record is kept, the files are not
   const [tab, setTab] = useState("before");
   const [outs, setOuts] = useState(true);
   const [all, setAll] = useState(false);
@@ -374,11 +380,13 @@ function Done({ id, job, problem, onJob }) {
           </div>
         </section>
 
+        {gone && <aside className="notice" aria-label="Files"><p>{GONE_JOB}</p></aside>}
+
         {warnings.length > 0 && (
           <aside className="notice" aria-label="Notices"><strong>Notice</strong><ul>{warnings.map((w) => <li key={w}>{w}</li>)}</ul></aside>
         )}
 
-        <section className="card sec" aria-labelledby="pv-h">
+        {!gone && <section className="card sec" aria-labelledby="pv-h">
           <div className="sec-head">
             <h2 className="h" id="pv-h">Live preview</h2>
             <div className="tabs" role="tablist" aria-label="Preview version">
@@ -402,9 +410,9 @@ function Done({ id, job, problem, onJob }) {
             </div>
           </div>
           <p className="frame-note">{note}</p>
-        </section>
+        </section>}
 
-        {react && <ReactChecks id={id} entry={job.meta.entry} react={react} source={r.fixedSiteIsOriginal ? "original" : "fixed"} onRebuild={rebuild} rebuilding={rebuilding} rebuildError={rebuildError} />}
+        {react && <ReactChecks id={id} entry={job.meta.entry} react={react} source={r.fixedSiteIsOriginal ? "original" : "fixed"} onRebuild={rebuild} rebuilding={rebuilding} rebuildError={rebuildError} gone={gone} />}
 
         {r.reactIssues?.length > 0 && <SiteProblems issues={r.reactIssues} pages={r.reactPages} />}
 
@@ -442,6 +450,7 @@ function Done({ id, job, problem, onJob }) {
 
       <aside id="outputs-panel" className="outs" aria-label="Outputs" hidden={!outs}>
         <h2>Outputs</h2>
+        {gone ? <p className="frame-note">{GONE_JOB}</p> : (<>
         <a className="out" href={downloadUrl(id, "report")} download>
           <span className="ico ico-pdf"><FileIcon /></span>
           <span className="tx"><b>Accessibility report</b><span>PDF</span></span><DownloadIcon />
@@ -466,6 +475,7 @@ function Done({ id, job, problem, onJob }) {
             <span className="tx"><b>After screenshot</b><span>PNG</span></span><DownloadIcon />
           </a>
         )}
+        </>)}
       </aside>
     </div>
   );

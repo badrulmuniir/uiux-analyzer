@@ -12,6 +12,8 @@ import { randomInt } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildReportPdf, reportNumber } from "./report.mjs";
 import { TEMPLATES, parseChoice, savedChoice, drawnBy } from "../shared/design.mjs";
+import { openPool } from "../lib/db/connect.mjs";
+import { jobStore } from "../lib/db/jobs.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // JOBS_DIR: a separate jobs folder, so a second (test) server never touches the real one's jobs.
@@ -29,6 +31,25 @@ const fixEnabled = () => process.env.SKIP_FIX !== "1";
 const keyConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
 
 fs.mkdirSync(JOBS, { recursive: true });
+
+// Job records: in the database when DATABASE_URL is set, otherwise in the job folders only. A server with its own
+// JOBS_DIR (a test server) must also set ARCWISE_DB=1, so the DATABASE_URL in .env is never touched by a test.
+const useDb = Boolean(process.env.DATABASE_URL?.trim()) && (!process.env.JOBS_DIR || process.env.ARCWISE_DB === "1");
+let db = null;
+if (useDb) {
+  const pool = openPool(process.env.DATABASE_URL);
+  try { await pool.query("SELECT 1 FROM jobs LIMIT 1"); }
+  catch (e) {
+    console.error(`Cannot use the database: ${e.message}. Check DATABASE_URL, then run: npm run db:migrate`);
+    process.exit(1);
+  }
+  db = jobStore(pool);
+}
+// copies a job's folder into its record; a database problem never stops a job
+const saveRecord = async (id) => {
+  try { await db?.save(id, path.join(JOBS, id)); }
+  catch (e) { console.error(`job ${id}: could not save the record:`, e.message); }
+};
 
 class HttpError extends Error {
   constructor(status, message) { super(message); this.status = status; }
@@ -66,11 +87,24 @@ const setStatus = (id, patch) => {
   const file = path.join(JOBS, id, "status.json");
   writeJson(file, { ...(readJson(file) || baseStatus()), ...patch, updatedAt: new Date().toISOString() });
 };
-const readJob = (id) => {
+const readJobFiles = (id) => {
   const dir = jobDir(id);
   const meta = readJson(path.join(dir, "meta.json"));
   if (!meta) throw new HttpError(404, "Job not found");
   return { meta, status: readJson(path.join(dir, "status.json")), result: readJson(path.join(dir, "result.json")) };
+};
+
+// With a database, the record is the source. A draft has no record yet, and a running job is copied first.
+const readJob = async (id) => {
+  const dir = jobDir(id);
+  if (!db || readJson(path.join(dir, "status.json"))?.state === "draft") return readJobFiles(id);
+  if (id === current || queue.includes(id)) await saveRecord(id);
+  const job = await db.get(id);
+  if (!job) throw new HttpError(404, "Job not found");
+  return job;
+};
+const filesGone = (job) => {
+  if (job.filesRemovedAt) throw new HttpError(404, "The files of this job are no longer available");
 };
 
 // ---- queue: one job at a time -------------------------------------------------------------------------------------
@@ -101,7 +135,7 @@ function runJob(id) {
         const st = readJson(path.join(dir, "status.json"));
         if (!st || st.state !== "done") setStatus(id, { state: "error", error: (why || tail || "The job failed").slice(0, 300) });
       } catch (e) { console.error(`job ${id}: could not write status:`, e.message); }
-      resolve();
+      saveRecord(id).finally(resolve);
     };
     try {
       if (fixEnabled() && !keyConfigured()) {
@@ -211,10 +245,11 @@ function createUpload(req, state = {}) {
 }
 
 app.post("/api/jobs", (req, res, next) => {
-  upload.single("file")(req, res, (err) => {
+  upload.single("file")(req, res, async (err) => {
     if (err) return next(err);
     try {
       const { id } = createUpload(req);
+      await saveRecord(id);
       enqueue(id);
       res.status(201).json({ id });
     } catch (e) { next(e); }
@@ -259,18 +294,20 @@ app.post("/api/drafts", (req, res, next) => {
   });
 });
 
-app.get("/api/jobs/:id/previews", (req, res) => { readJob(req.params.id); res.json(previewStatus(req.params.id)); });
-app.post("/api/jobs/:id/previews", (req, res) => { // retry
-  const { meta } = readJob(req.params.id);
+app.get("/api/jobs/:id/previews", async (req, res) => { await readJob(req.params.id); res.json(previewStatus(req.params.id)); });
+app.post("/api/jobs/:id/previews", async (req, res) => { // retry
+  const job = await readJob(req.params.id);
+  filesGone(job);
+  const { meta } = job;
   buildPreviews(req.params.id, meta.entry);
   res.status(202).json(previewStatus(req.params.id));
 });
 
 // /api/jobs/:id/preview/floatbar/, .../sidebar/ and .../bigname/ (before.png and friends fall through to the screenshot route)
-app.use("/api/jobs/:id/preview/:template", (req, res, next) => {
+app.use("/api/jobs/:id/preview/:template", async (req, res, next) => {
   const { id, template } = req.params;
   if (!PREVIEW_TEMPLATES.includes(template)) return next();
-  readJob(id);
+  await readJob(id);
   res.set({
     "Content-Security-Policy": "sandbox allow-scripts; default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; form-action 'none'",
     "Access-Control-Allow-Origin": "*", // a sandboxed page loads its own scripts and fonts as a cross-origin request
@@ -282,22 +319,23 @@ app.use("/api/jobs/:id/preview/:template", (req, res, next) => {
   });
 });
 
-app.post("/api/jobs/:id/start", express.json(), (req, res) => {
+app.post("/api/jobs/:id/start", express.json(), async (req, res) => {
   const { id } = req.params;
-  const { meta, status } = readJob(id);
+  const { meta, status } = await readJob(id);
   if (status?.state !== "draft") throw new HttpError(409, "This job has already been started");
   const choice = parseChoice(req.body, savedChoice(meta));
   if (choice.error) throw new HttpError(400, choice.error);
   writeJson(path.join(jobDir(id), "meta.json"), { ...meta, createdAt: new Date().toISOString(), ...choice });
   writeJson(path.join(jobDir(id), "status.json"), baseStatus());
+  await saveRecord(id);
   enqueue(id);
   res.json({ id });
 });
 
 // Only a draft (never analysed) can be deleted one at a time; used when another file is chosen.
-app.delete("/api/jobs/:id", (req, res) => {
+app.delete("/api/jobs/:id", async (req, res) => {
   requireLocal(req);
-  const { status } = readJob(req.params.id);
+  const { status } = await readJob(req.params.id);
   if (status?.state !== "draft") throw new HttpError(409, "Only an upload that has not been analysed can be deleted");
   if (previewRun?.id === req.params.id) previewRun.child.kill();
   fs.rmSync(jobDir(req.params.id), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
@@ -305,9 +343,11 @@ app.delete("/api/jobs/:id", (req, res) => {
 });
 
 // ---- rebuild a finished job with the other template -----------------------------------------------------------
-app.post("/api/jobs/:id/rebuild", express.json(), (req, res, next) => {
+app.post("/api/jobs/:id/rebuild", express.json(), async (req, res, next) => {
   const { id } = req.params;
-  const { meta, status, result } = readJob(id);
+  const job = await readJob(id);
+  filesGone(job);
+  const { meta, status, result } = job;
   if (status?.state !== "done" || !result?.react) throw new HttpError(409, "Only a finished job with a React site can be rebuilt");
   if (current || queue.length) throw new HttpError(409, "Another job is running. Try again when it has finished.");
   const choice = parseChoice(req.body, savedChoice(meta));
@@ -318,17 +358,24 @@ app.post("/api/jobs/:id/rebuild", express.json(), (req, res, next) => {
   const child = spawn(process.execPath, ["rebuild.mjs", dir, drawnBy(choice.template), choice.colours, choice.font], { cwd: ROOT, stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
   child.stderr.on("data", (b) => { tail = (tail + b).slice(-600); });
   child.on("error", (e) => { tail = e.message; });
-  child.on("close", (code) => {
+  child.on("close", async (code) => {
     current = null;
     startNext();
     if (code !== 0) { console.error(`rebuild ${id} failed:`, tail); return next(new HttpError(500, "The rebuild failed. The previous React site is kept.")); }
     writeJson(path.join(dir, "meta.json"), { ...meta, ...choice });
-    setStatus(id, { warnings: [...(status.warnings || []).filter((w) => !w.startsWith("React site:")), ...reactWarnings(readJob(id).result.react)] });
-    res.json(readJob(id));
+    try {
+      setStatus(id, { warnings: [...(status.warnings || []).filter((w) => !w.startsWith("React site:")), ...reactWarnings(readJobFiles(id).result.react)] });
+      await saveRecord(id);
+      res.json(await readJob(id));
+    } catch (e) { next(e); }
   });
 });
 
-app.get("/api/jobs", (req, res) => {
+app.get("/api/jobs", async (req, res) => {
+  if (db) {
+    for (const id of [current, ...queue]) if (id) await saveRecord(id);
+    return res.json(await db.list());
+  }
   const out = [];
   for (const d of fs.readdirSync(JOBS, { withFileTypes: true })) {
     if (!d.isDirectory() || !ID_RE.test(d.name)) continue;
@@ -360,30 +407,38 @@ function requireLocal(req) {
   const origin = req.headers.origin;
   if (!LOOPBACK.has(req.socket.remoteAddress) || (origin && origin !== ORIGIN)) throw new HttpError(403, "Deleting jobs is only allowed from localhost");
 }
-app.delete("/api/jobs", (req, res) => {
+app.delete("/api/jobs", async (req, res) => {
   requireLocal(req);
   previewRun?.child.kill();
   let deleted = 0, kept = 0;
+  const removed = new Set(), active = [];
   for (const d of fs.readdirSync(JOBS, { withFileTypes: true })) {
     if (!d.isDirectory() || !ID_RE.test(d.name)) continue;
     const dir = path.join(JOBS, d.name);
     if (!fs.existsSync(path.join(dir, "meta.json"))) continue; // not a server job (e.g. a manual test run)
     const st = readJson(path.join(dir, "status.json"));
-    if (d.name === current || queue.includes(d.name) || (st && ACTIVE.has(st.state))) { kept++; continue; }
+    if (d.name === current || queue.includes(d.name) || (st && ACTIVE.has(st.state))) { kept++; active.push(d.name); continue; }
     fs.rmSync(dir, { recursive: true, force: true });
+    removed.add(d.name);
     deleted++;
+  }
+  if (db) {
+    for (const id of await db.removeAll(active)) removed.add(id); // records whose files were already gone, too
+    deleted = removed.size;
   }
   console.log(`delete all jobs: removed ${deleted}, kept ${kept} active`);
   res.json({ deleted, kept });
 });
 
-app.get("/api/jobs/:id", (req, res) => res.json(readJob(req.params.id)));
+app.get("/api/jobs/:id", async (req, res) => res.json(await readJob(req.params.id)));
 
 // Accessibility report (PDF), built from the job's own result.json. Cached in the job folder once built.
 const reportBuilds = new Map();
 app.get("/api/jobs/:id/download/report", async (req, res) => {
   const { id } = req.params;
-  const { meta, status, result } = readJob(id);
+  const job = await readJob(id);
+  filesGone(job);
+  const { meta, status, result } = job;
   if (status?.state !== "done" || !result) throw new HttpError(409, `The job is not done yet (state: ${status?.state ?? "unknown"})`);
   const dir = jobDir(id);
   const file = path.join(dir, "report.pdf");
@@ -402,8 +457,10 @@ app.get("/api/jobs/:id/download/report", async (req, res) => {
 
 const DOWNLOADS = { "react-site": ["react-site.zip", "react-site.zip"], "fixed-site": ["fixed-site.zip", "fixed-site.zip"] };
 const GONE = "The WordPress theme is no longer built. Agent 5 now produces a React site";
-app.get("/api/jobs/:id/download/:what", (req, res) => {
-  const { meta, status } = readJob(req.params.id);
+app.get("/api/jobs/:id/download/:what", async (req, res) => {
+  const job = await readJob(req.params.id);
+  filesGone(job);
+  const { status } = job;
   if (req.params.what === "theme") throw new HttpError(404, `${GONE}: use /download/react-site`);
   const d = Object.hasOwn(DOWNLOADS, req.params.what) ? DOWNLOADS[req.params.what] : null;
   if (!d) throw new HttpError(404, "Unknown download (use react-site or fixed-site)");
@@ -414,8 +471,8 @@ app.get("/api/jobs/:id/download/:what", (req, res) => {
 });
 
 const PREVIEWS = { "before.png": "before.png", "after.png": "after.png", "react.png": "react.png" };
-app.get("/api/jobs/:id/preview/:name", (req, res) => {
-  readJob(req.params.id);
+app.get("/api/jobs/:id/preview/:name", async (req, res) => {
+  filesGone(await readJob(req.params.id));
   if (req.params.name === "theme.html") throw new HttpError(404, `${GONE}: use /preview/react.png`);
   const f = Object.hasOwn(PREVIEWS, req.params.name) ? PREVIEWS[req.params.name] : null;
   if (!f) throw new HttpError(404, "Unknown preview (use before.png, after.png or react.png)");
@@ -439,14 +496,26 @@ app.use((err, req, res, next) => {
 });
 
 // ---- start-up: fix interrupted jobs, clean old ones ---------------------------------------------------------------------------
-function recoverJobs() {
+async function recoverJobs() {
   for (const d of fs.readdirSync(JOBS, { withFileTypes: true })) {
     if (!d.isDirectory() || !ID_RE.test(d.name) || !fs.existsSync(path.join(JOBS, d.name, "meta.json"))) continue;
     const st = readJson(path.join(JOBS, d.name, "status.json"));
-    if (!st || ACTIVE.has(st.state)) setStatus(d.name, { state: "error", error: "Server restarted" });
+    if (!st || ACTIVE.has(st.state)) {
+      setStatus(d.name, { state: "error", error: "Server restarted" });
+      await saveRecord(d.name);
+    }
   }
 }
-function cleanup() {
+// records whose folder is gone, however it went: keep them, and say when the files went
+async function recordRemovedFiles() {
+  if (!db) return;
+  for (const row of await db.withFiles()) {
+    if (row.id === current || queue.includes(row.id) || fs.existsSync(path.join(JOBS, row.id))) continue;
+    if (ACTIVE.has(row.status)) await db.interrupted(row.id, row.progress);
+    await db.markFilesRemoved(row.id);
+  }
+}
+async function cleanup() {
   for (const d of fs.readdirSync(JOBS, { withFileTypes: true })) {
     if (!d.isDirectory() || !ID_RE.test(d.name) || d.name === current || queue.includes(d.name)) continue;
     const dir = path.join(JOBS, d.name);
@@ -454,17 +523,20 @@ function cleanup() {
     if (st && ACTIVE.has(st.state)) continue;
     const created = Date.parse(readJson(path.join(dir, "meta.json"))?.createdAt) || fs.statSync(dir).mtimeMs;
     if (Date.now() - created > MAX_AGE_MS) {
+      await saveRecord(d.name); // the record stays after the files
       fs.rmSync(dir, { recursive: true, force: true });
       console.log(`cleanup: removed job ${d.name} (older than 24 h)`);
     }
   }
+  try { await recordRemovedFiles(); }
+  catch (e) { console.error("cleanup: could not update the records:", e.message); }
 }
-recoverJobs();
-cleanup();
+await recoverJobs();
+await cleanup();
 fs.rmSync(path.join(JOBS, "_previews"), { recursive: true, force: true }); // left by an earlier version
-setInterval(cleanup, 60 * 60 * 1000).unref();
+setInterval(() => cleanup().catch((e) => console.error("cleanup failed:", e.message)), 60 * 60 * 1000).unref();
 
 if (fixEnabled() && !keyConfigured()) {
   console.error("WARNING: fix agents are ON but ANTHROPIC_API_KEY is not set. Jobs will fail until you add it to .env or start with SKIP_FIX=1.");
 }
-app.listen(PORT, () => console.log(`Accessibility API on http://localhost:${PORT}  (jobs in ${JOBS}${process.env.SKIP_FIX === "1" ? ", SKIP_FIX=1: no fix agents" : ""})`));
+app.listen(PORT, () => console.log(`Accessibility API on http://localhost:${PORT}  (jobs in ${JOBS}${process.env.SKIP_FIX === "1" ? ", SKIP_FIX=1: no fix agents" : ""}${db ? ", job records in the database" : ""})`));
