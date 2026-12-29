@@ -11,6 +11,8 @@
 //                    fixed-site zip. Playground is OFF by default here (--playground turns it on) and a Playground
 //                    failure is a warning, never a job error.
 //   --input <file>:  the uploaded site's entry html (instead of [folder] [entry]).
+//   --from-agents:   Agents 1 to 4 already ran one at a time (agent.mjs): start from their files (job mode only).
+//   --no-design:     "Finish without new design": no React site (with --from-agents).
 import fs from "node:fs";
 import path from "node:path";
 import { pipeline } from "./pipeline.mjs";
@@ -28,6 +30,7 @@ import { buildStaticPreview } from "./staticpreview.mjs";
 import { parseJobArgs, StatusWriter, writeJsonAtomic, zipFolder } from "./jobkit.mjs";
 import { reactStep, reactWarnings } from "./lib/agent5/outcome.mjs";
 import { scoreSite } from "./lib/agent5/site-score.mjs";
+import { issueDetail, loadState } from "./lib/agent-state.mjs";
 
 // Arguments: [folder] [entry]  or a single path to the html file; flag --preset = legacy Agent 5 v1.
 let job;
@@ -42,6 +45,8 @@ const JOB = !!job.workdir; // job mode: everything inside the workdir + status.j
 const LEGACY_THEME = argv.includes("--legacy-theme"); // the old WordPress theme steps (5-8) are kept in the repo but off by default
 const PRESET = argv.includes("--preset"); // default (no flag) = Agent 5 v2, adaptive
 const SKIP_FIX = argv.includes("--skip-fix");
+const FROM_AGENTS = JOB && argv.includes("--from-agents");
+const NO_DESIGN = FROM_AGENTS && argv.includes("--no-design");
 const TEMPLATE = savedChoice({ template: argv.find((a) => a.startsWith("--template="))?.slice("--template=".length) }).template; // React site template; default floatbar
 // colour and font set of the new templates (shared/design.mjs); none given: the template's suggested ones
 const option = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
@@ -81,6 +86,7 @@ if (JOB) {
     };
   }
   status.set({ state: "running", step: 0, stepName: "starting" });
+  if (FROM_AGENTS) status.set({ agent: NO_DESIGN ? 4 : 5 });
   // Never leave status.json stale: any crash or kill ends in state "error".
   const crash = (why) => {
     if (finished) return;
@@ -172,7 +178,11 @@ await step(1, "input", async () => {
 await step(2, SKIP_FIX ? "analyze (--skip-fix: no fix agents)" : "accessibility pipeline (Agents 1-4)", async () => {
   status.set({ step: 2 });
   const s = { issues: [], scoreBefore: 0, scoreAfter: null, accepted: false, attempts: 0 };
-  if (SKIP_FIX) {
+  if (FROM_AGENTS) {
+    Object.assign(s, loadState(job.workdir, SKIP_FIX));
+    status.set({ step: SKIP_FIX ? 2 : 4, scoreBefore: s.scoreBefore, issuesFound: ids(s.issues).length });
+    if (SKIP_FIX) status.warn("Fix skipped (--skip-fix): the React site is built from the original site");
+  } else if (SKIP_FIX) {
     const ev = evaluate(runAnalyzer(path.join(folder, entry)));
     s.issues = ev.issues;
     s.scoreBefore = ev.score;
@@ -209,17 +219,7 @@ await step(2, SKIP_FIX ? "analyze (--skip-fix: no fix agents)" : "accessibility 
   }
   const fixed = before.filter((id) => !remaining.includes(id));
   fixedIds = fixed;
-  const trim = (n) => ({ target: String(n.target ?? "").slice(0, 200), html: String(n.html ?? "").slice(0, 300), detail: String(n.detail ?? "").split("\n").slice(0, 3).join(" ").slice(0, 300) });
-  issuesDetail = [...new Map(s.issues.map((i) => [i.id, i])).values()].map((i) => {
-    const same = s.issues.filter((x) => x.id === i.id);
-    const nodesBefore = same.flatMap((x) => x.nodes ?? []);
-    const after = afterIssues ? afterIssues.filter((x) => x.id === i.id).flatMap((x) => x.nodes ?? []) : null;
-    return {
-      id: i.id, impact: i.impact ?? null, wcag: i.wcag ?? null, help: i.help ?? null, source: i.source ?? null,
-      nodesBefore: nodesBefore.length, nodesAfter: after ? after.length : null, // null = no fixed copy was analysed
-      samplesBefore: nodesBefore.slice(0, 3).map(trim), samplesAfter: after ? after.slice(0, 3).map(trim) : null,
-    };
-  });
+  issuesDetail = issueDetail(s.issues, afterIssues);
   remainingIds = remaining;
 
   console.log(`  scoreBefore: ${s.scoreBefore}`);
@@ -358,7 +358,7 @@ if (JOB) {
 // R: Agent 5 = React site (extract -> build -> check). Replaces the WordPress theme steps. ----------------------
 let reactBlock = null;
 let reactZipPath = null;
-{
+if (!NO_DESIGN) {
   const reactJobDir = JOB ? job.workdir : path.resolve("generated", "react");
   fs.mkdirSync(PREVIEWS, { recursive: true });
   // Never fatal: a failed React step leaves the job "done" with a warning (the report and fixed site are delivered).
@@ -523,7 +523,8 @@ if (JOB) {
     sectionsDetected: { count: sections.length, sections },
     themeChecks,
     react: reactBlock,
-    ...siteScore,
+    // "Finish without new design": there is no React site, so there is no score for one either
+    ...(NO_DESIGN ? { noDesign: true } : siteScore),
     reactZip: reactZipPath ? rel(reactZipPath) : null,
     staticPreview: staticPreviewPath ? rel(staticPreviewPath) : null,
     warnings: status.s.warnings,

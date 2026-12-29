@@ -133,7 +133,7 @@ export function buildHtml({ id, meta, status, result: r, jobDir }) {
 
   // 7 React site checks, with the full lists the web app links to
   const re = r.react;
-  let reactSection = `<p>${NR}.</p>`;
+  let reactSection = r.noDesign ? "<p>No React site was built: the job was finished without a new design.</p>" : `<p>${NR}.</p>`;
   if (re) {
     const result = (v) => (v === "pass" ? "Passed" : v === "fail" ? "Failed" : "Not run");
     const list = (title, items) => `<p style="margin:6px 0 2px"><b>${title} (${items.length})</b></p>` + (items.length ? `<ul>${items.map((t) => `<li class="small">${esc(t)}</li>`).join("")}</ul>` : `<p class="small">None.</p>`);
@@ -230,7 +230,7 @@ ${r.reactScore === undefined ? "" : `<tr><td>React site: accessibility score (0 
 <li>A weighted score was calculated from the failures.</li>
 <li>${fixSkipped ? "The fix step was skipped for this job." : "Fixes were applied to a copy of the HTML and CSS. The original files were not changed."}</li>
 <li>${fixSkipped ? "No re-test was run." : `The page was tested again. A fix is accepted only if the score increases and no new critical failure appears. Up to ${MAX_ATTEMPTS} attempts are allowed; ${r.attempts ?? NR} ${r.attempts === 1 ? "was" : "were"} used.`}</li>
-<li>A static React site was built from the ${r.fixedSiteIsOriginal ? "original" : "fixed"} site and checked (Section 7).</li>
+${r.noDesign ? "" : `<li>A static React site was built from the ${r.fixedSiteIsOriginal ? "original" : "fixed"} site and checked (Section 7).</li>`}
 </ol>
 
 <div class="pb"></div>
