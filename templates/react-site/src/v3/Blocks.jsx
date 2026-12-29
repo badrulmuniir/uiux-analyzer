@@ -151,7 +151,10 @@ export function Block({ b, label }) {
         return <article key={i}>{it.title && <Tag className="sub"><Rich html={it.title} /></Tag>}<Blocks blocks={it.blocks} label={label} /></article>;
       })}</div>
     );
-    case 'items': return <ul className="items">{b.items.map((it, i) => <li key={i}><Blocks blocks={it.blocks} label={label} /></li>)}</ul>;
+    case 'items': { // list: the source's own list (it keeps its bullets or numbers); else repeated boxes
+      const L = b.ordered ? 'ol' : 'ul';
+      return <L className={b.list ? undefined : 'items'}>{b.items.map((it, i) => <li key={i}><Blocks blocks={it.blocks} label={label} /></li>)}</L>;
+    }
     case 'gallery': return <div className="gal">{b.images.map((im, i) => <Figure key={i} im={im} />)}</div>;
     case 'media': return (
       <div className="media">
