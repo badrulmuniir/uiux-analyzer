@@ -109,6 +109,32 @@ try {
   ok('finished: fixed site and report to download', await page.locator('a[href*="/download/fixed-site"]').count() > 0 && await page.locator('a[href*="/download/report"]').count() > 0 && await page.locator('a[href*="/download/react-site"]').count() === 0);
   await axe('finished without design');
 
+  // ---- the template page after Agent 4, then Agent 5
+  const built = await newJob();
+  await page.goto(`${APP}/app/${built}/template`);
+  await heading('Analysis result');
+  ok('the template page only opens after Agent 4', page.url() === `${APP}/app/${built}`, page.url());
+  for (const [n, title] of [[2, 'Your score'], [3, 'What was fixed'], [4, 'Validation result']]) { await button(`Start Agent ${n}`).click(); await heading(title); }
+  await page.getByRole('link', { name: 'Pick a template', exact: true }).click();
+  await heading('Pick a template for your new site');
+  await waitFor('previews', async () => (await page.locator('.gallery iframe').count()) === 3 && (await page.locator('.gallery .pv-wait').count()) === 0);
+  ok('template page: no step bar, no Back, "Build React site"', await page.locator('.stepbar').count() === 0 && await button('Back').count() === 0 && await button('Build React site').count() === 1);
+  ok('the file row names the zip and its pages', /shop\.zip\s*·\s*1 page(?! found)/.test(await page.locator('.filerow').innerText()));
+  await page.getByRole('button', { name: /^Sidebar: / }).click();
+  await button('Close preview').click();
+  await page.getByRole('radio', { name: /^Garden/ }).check({ force: true });
+  await shot('template');
+  await axe('template page');
+  await button('Build React site').click();
+  await heading('Building the React site');
+  ok('Agent 5 runs, with its three lines', await page.locator('.run-lines li').count() === 3 || await page.getByRole('heading', { level: 1, name: 'Your site is ready' }).count() === 1);
+  await heading('Your site is ready');
+  const meta = JSON.parse(fs.readFileSync(path.join(JOBS, built, 'meta.json'), 'utf8'));
+  ok('the server holds the choice', meta.template === 'sidebar' && meta.colours === 'garden', `${meta.template} ${meta.colours}`);
+  await waitFor('tabs', async () => (await page.getByRole('tab').count()) === 3, 20000).catch(() => {});
+  ok('done: Original, After fix and React site', await tabs() === 'Original,After fix,React site' && await page.locator('a[href*="/download/react-site"]').count() === 1, await tabs());
+  await shot('finished-design');
+
   // ---- an agent fails, then is retried
   const fragile = await newJob();
   await page.goto(`${APP}/app/${fragile}`);

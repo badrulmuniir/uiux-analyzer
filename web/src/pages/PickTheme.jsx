@@ -182,7 +182,7 @@ function FullPreview({ shown, chosen, playing, font, src, fullSrc, previews, onS
   );
 }
 
-export default function PickTheme({ file, jobId, pages, template, picked, playing, onPlaying, onTemplate, onPick, onBack, onStart, busy, error }) {
+export default function PickTheme({ file, jobId, pages, template, picked, playing, onPlaying, onTemplate, onPick, onBack, onStart, startLabel = "Start analysis", busy, error }) {
   const previews = usePreviews(jobId);
   const [open, setOpen] = useState(null); // theme shown full screen
   const [returnTo, setReturnTo] = useState(null); // card that gets the focus back
@@ -207,19 +207,19 @@ export default function PickTheme({ file, jobId, pages, template, picked, playin
       <Link to="/app" className="pick-home" aria-label="ArcWise home" onClick={onBack}>
         <Logo small size={42} style={{ margin: -6 }} /><Wordmark />
       </Link>
-      <ol className="stepbar" aria-label="Steps">
+      {onBack && <ol className="stepbar" aria-label="Steps">
         <li className="done-s">1 Upload, done</li>
         <li aria-current="step">2 Pick template</li>
         <li>3 Analyze</li>
         <li>4 Fix and validate</li>
         <li>5 Done</li>
-      </ol>
+      </ol>}
       <div className="pick-head">
         <h1 className="h" ref={heading} tabIndex={-1}>Pick a template for your new site</h1>
         <p>Your words, links and images are kept. Nothing is added that was not on your page. Each template comes with a colour set and font that suit it. Change them if you like. You can rebuild with another template later.</p>
       </div>
       <div className="pick-body">
-        <div className="filerow"><span>File</span><strong>{file.name}{pages > 0 && ` · ${pages} page${pages === 1 ? "" : "s"} found`}</strong></div>
+        <div className="filerow"><span>File</span><strong>{file.name}{pages > 0 && ` · ${pages} page${pages === 1 ? "" : "s"}${onBack ? " found" : ""}`}</strong></div>
         {!(previews.error && previews.ready.length === 0) && (
           <button type="button" className="btn pv-play" onClick={() => onPlaying(!playing)}>{playing ? "Pause previews" : "Play previews"}</button>
         )}
@@ -240,8 +240,8 @@ export default function PickTheme({ file, jobId, pages, template, picked, playin
         {error && <p className="err" role="alert">{error}</p>}
       </div>
       <div className="pick-foot">
-        <button type="button" className="btn" onClick={onBack}>Back</button>
-        <button type="button" className="pinkb" onClick={onStart} aria-busy={busy}>{busy ? "Starting…" : "Start analysis"}</button>
+        {onBack ? <button type="button" className="btn" onClick={onBack}>Back</button> : <span />}
+        <button type="button" className="pinkb" onClick={onStart} aria-busy={busy}>{busy ? "Starting…" : startLabel}</button>
       </div>
       {open && <FullPreview shown={open} chosen={template} playing={playing} font={picked.font} src={src} fullSrc={fullSrc} previews={previews} onSwitch={setOpen} onChoose={choose} onClose={close} />}
     </main>

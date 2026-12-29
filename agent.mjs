@@ -59,6 +59,7 @@ function partial() {
   const left = afterIssues ? ids(afterIssues) : found;
   writeJsonAtomic(path.join(workdir, 'result.json'), {
     partial: true,
+    pageCount: one.pages.length + one.pagesNotChecked,
     scoreBefore: two.score,
     scoreAfter: four && !four.skipped ? four.scoreAfter : null,
     fixSkipped: skipFix,

@@ -3,6 +3,7 @@ import Landing from "./pages/Landing.jsx";
 import AppLayout from "./pages/AppLayout.jsx";
 import NewJob from "./pages/NewJob.jsx";
 import JobView from "./pages/JobView.jsx";
+import TemplatePage from "./pages/TemplatePage.jsx";
 import Settings from "./pages/Settings.jsx";
 import Login from "./pages/Login.jsx";
 import RequireSignIn from "./RequireSignIn.jsx";
@@ -18,6 +19,7 @@ export default function App() {
         <Route path="settings" element={<Settings />} />
       </Route>
       <Route path="/app/:id" element={<RequireSignIn><JobView /></RequireSignIn>} />
+      <Route path="/app/:id/template" element={<RequireSignIn><TemplatePage /></RequireSignIn>} />
       {import.meta.env.DEV && <Route path="/dev-kit" element={<DevKit />} />}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

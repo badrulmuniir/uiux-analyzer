@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { finishJob, nextAgent, previewUrl, rerunJob, retryAgent } from "../api.js";
 import Logo from "../components/Logo.jsx";
 import { AGENTS, Bar, buildRows, cap, count, dots, Head, Info, NAMES, NR, pillRow, Row, Section, SEV, Shell } from "../components/flow.jsx";
@@ -218,6 +218,7 @@ export default function StepJob({ id, job, problem, onChange }) {
       {waiting && n < 4 && button(`Start Agent ${n + 1}`, n + 1, "next", () => nextAgent(id, n + 1))}
       {waiting && n === 4 && (
         <>
+          <Link className="pinkb" to={`/app/${id}/template`} data-mini="→" aria-label="Pick a template">Pick a template</Link>
           {rerunsLeft > 0
             ? <button type="button" className="skipb" disabled={!!busy} onClick={() => act("rerun", () => rerunJob(id))}>Run again from Agent 2</button>
             : <p className="muted">Agent 2 has been run again {MAX_RERUNS} times, the most for one job.</p>}
@@ -232,7 +233,7 @@ export default function StepJob({ id, job, problem, onChange }) {
   );
 
   return (
-    <Shell file={meta.originalName} pills={pillRow(states, queued ? 0 : n, (k) => k <= sections && setOpen(k))}
+    <Shell file={r?.pageCount > 1 ? `${meta.originalName}, ${r.pageCount} pages` : meta.originalName} pills={pillRow(states, queued ? 0 : n, (k) => k <= sections && setOpen(k))}
       rail={queued ? null : dots(n, n, running, look, (k) => setLook(k === n ? null : k))} right={results} left={left} foot={foot}>
       <main id="main" className="fe-main">
         <div className={`card fe-card${full ? " full" : ""}`}>
