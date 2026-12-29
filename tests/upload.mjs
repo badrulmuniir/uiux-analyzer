@@ -11,6 +11,8 @@ import { chromium } from 'playwright';
 const TMP = fs.mkdtempSync(path.join(os.tmpdir(), 'arcwise-upload-test-'));
 const API = 'http://localhost:3107';
 const APP = 'http://localhost:5279';
+// the other two limits start as not set too
+Object.assign(process.env, { MAX_ZIP_FILES: '', MAX_UNPACKED_MB: '' });
 // an empty value counts as not set, and keeps .env from filling it in
 const env = (extra) => ({ ...process.env, PORT: '3107', API_PORT: '3107', SKIP_FIX: '1', ANTHROPIC_API_KEY: '', DATABASE_URL: '', ARCWISE_DB: '', ARCWISE_AUTH: '', MAX_UPLOAD_MB: '', ...extra });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -36,6 +38,15 @@ const zipOf = (mb, name) => {
   fs.writeFileSync(file, zip.toBuffer());
   return file;
 };
+// a zip with this many files, the first of them the page
+const zipWith = (count) => {
+  const zip = new AdmZip();
+  zip.addFile('index.html', Buffer.from('<!doctype html><html lang="en"><title>Small site</title><main><h1>Small site</h1></main></html>'));
+  for (let i = 1; i < count; i++) zip.addFile(`f${i}.txt`, Buffer.from('x'));
+  const file = path.join(TMP, `${count}-files.zip`);
+  fs.writeFileSync(file, zip.toBuffer());
+  return file;
+};
 const send = async (route, file) => {
   const body = new FormData();
   body.append('file', new Blob([fs.readFileSync(file)]), path.basename(file));
@@ -56,6 +67,20 @@ try {
   const small = zipOf(0, 'small.zip');
   const two = zipOf(2, 'two.zip');
   const huge = zipOf(51, 'big.zip'); // made up front: making it later leaves an open connection to go stale
+  const [three, six, full, over] = [3, 6, 500, 501].map(zipWith);
+
+  // ---- MAX_ZIP_FILES=5
+  await startServer('files', { MAX_ZIP_FILES: '5' });
+  const many = await send('/api/drafts', six);
+  ok('files 5: a zip with 6 files is rejected', many.status === 400 && many.error === 'The zip has more than 5 files', `${many.status} ${many.error}`);
+  ok('files 5: nothing is written for it', fs.readdirSync(path.join(TMP, 'files')).length === 0);
+  const few = await send('/api/drafts', three);
+  ok('files 5: a zip with 3 files is accepted', few.status === 201, `${few.status} ${few.error ?? ''}`);
+
+  // ---- MAX_UNPACKED_MB=1
+  await startServer('unpacked', { MAX_UNPACKED_MB: '1' });
+  const wide = await send('/api/drafts', two);
+  ok('unpacked 1: a zip that unpacks to 2 MB is rejected', wide.status === 400 && wide.error === 'The zip is too large when unpacked', `${wide.status} ${wide.error}`);
 
   // ---- MAX_UPLOAD_MB=1
   await startServer('one', { MAX_UPLOAD_MB: '1' });
@@ -94,6 +119,10 @@ try {
   ok('not set: a 2 MB zip is accepted', mid.status === 201, `${mid.status} ${mid.error ?? ''}`);
   const big = await send('/api/drafts', huge);
   ok('not set: a 51 MB zip is rejected', big.status === 413 && big.error === 'That file is 51.0 MB. The limit is 50 MB.', `${big.status} ${big.error}`);
+  const most = await send('/api/drafts', full);
+  ok('not set: a zip with 500 files is accepted', most.status === 201, `${most.status} ${most.error ?? ''}`);
+  const extra = await send('/api/drafts', over);
+  ok('not set: a zip with 501 files is rejected', extra.status === 400 && extra.error === 'The zip has more than 500 files', `${extra.status} ${extra.error}`);
   await page.goto(`${APP}/app`);
   await page.getByText('Up to 50 MB.').waitFor();
   ok('not set: the upload screen says Up to 50 MB', true);

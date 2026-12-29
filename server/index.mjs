@@ -22,13 +22,18 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const JOBS = process.env.JOBS_DIR ? path.resolve(process.env.JOBS_DIR) : path.join(ROOT, "jobs");
 const PREVIEW_TEMPLATES = Object.keys(TEMPLATES);
 const PORT = Number(process.env.PORT) || 3001;
-// upload limit in MB (MiB): MAX_UPLOAD_MB, a whole number; 50 when not set
-const askedMb = process.env.MAX_UPLOAD_MB?.trim();
-const MAX_UPLOAD_MB = /^[1-9]\d*$/.test(askedMb || "") ? Number(askedMb) : 50;
-if (askedMb && MAX_UPLOAD_MB !== Number(askedMb)) console.error("WARNING: MAX_UPLOAD_MB must be a whole number above 0. Using 50.");
+// upload limits, from the environment: a whole number above 0, or the default when not set (MB means MiB)
+const setting = (name, fallback) => {
+  const asked = process.env[name]?.trim();
+  if (!asked) return fallback;
+  if (/^[1-9]\d*$/.test(asked)) return Number(asked);
+  console.error(`WARNING: ${name} must be a whole number above 0. Using ${fallback}.`);
+  return fallback;
+};
+const MAX_UPLOAD_MB = setting("MAX_UPLOAD_MB", 50);
 const MAX_ZIP = MAX_UPLOAD_MB * 1024 * 1024;
-const MAX_FILES = 500;
-const MAX_UNPACKED = 300 * 1024 * 1024; // zip-bomb guard
+const MAX_FILES = setting("MAX_ZIP_FILES", 500);
+const MAX_UNPACKED = setting("MAX_UNPACKED_MB", 300) * 1024 * 1024; // zip-bomb guard
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const ID_RE = /^[a-z0-9]{10}$/;
 const ACTIVE = new Set(["queued", "running"]);
