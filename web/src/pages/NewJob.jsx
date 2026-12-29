@@ -2,6 +2,9 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
 import { createDraft, deleteDraft, getSettings, startJob } from "../api.js";
 import PickTheme from "./PickTheme.jsx";
+import Logo from "../components/Logo.jsx";
+import NetworkBackground from "../components/NetworkBackground.jsx";
+import "../styles/upload.css";
 import { listHtmlInZip } from "../util.js";
 import { TEMPLATES } from "../../../shared/design.mjs";
 
@@ -96,7 +99,8 @@ export default function NewJob() {
 
   return (
     <main id="main" className="page new">
-      <img src="/logo-pink.png" alt="" />
+      <NetworkBackground />
+      <Logo size={130} className="new-logo" />
       <h1 className="h">Upload a site to begin</h1>
       <p>A static WordPress export as a .zip. Your original is never changed.</p>
       <form className="card form" onSubmit={(e) => { e.preventDefault(); toTheme(); }} noValidate>
@@ -107,7 +111,7 @@ export default function NewJob() {
           onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0]); }}
         >
           <strong>Drop your .zip here</strong>
-          <small>With index.html, CSS and images.{maxBytes ? ` Up to ${Math.round(maxBytes / 1048576)} MB.` : ""}</small>
+          <small>With index.html, CSS and images. {maxBytes ? `Up to ${Math.round(maxBytes / 1048576)} MB.` : "The size limit is set by the server."}</small>
           <input ref={inputRef} id={`${uid}zip`} className="sr" type="file" accept=".zip,application/zip" onChange={(e) => pick(e.target.files?.[0])} aria-describedby={error ? `${uid}err` : undefined} />
           <label htmlFor={`${uid}zip`} className="btn">{file ? "Choose a different file" : "Choose a file"}</label>
           {file && <div className="picked" aria-live="polite">{file.name} ({(file.size / 1048576).toFixed(1)} MB)</div>}

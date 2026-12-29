@@ -58,15 +58,13 @@ img{max-width:100%}
 .rail{width:64px;flex:none;border-right:1px solid var(--line);background:var(--panel);padding:20px 0;display:flex;justify-content:center;align-items:flex-start}
 .side-top{display:flex;align-items:center;justify-content:space-between}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;font-weight:600;min-height:44px}
-.brand img{width:26px;height:26px;object-fit:contain}
-.brand .wordmark{font-size:19px}
 .side-label{color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.06em;padding-left:2px}
 .side-group{display:flex;flex-direction:column;gap:8px}
 .newb{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:var(--panel2);color:var(--text);font:500 13px Inter,sans-serif;text-align:left;text-decoration:none;transition:background-color .15s}
 .newb:hover{background:var(--line)}
 .jobs{display:flex;flex-direction:column;gap:2px;flex:1;min-height:0;overflow:auto}
 .jobs ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
-.side-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--muted);font:500 12px Inter,sans-serif;text-align:left;text-decoration:none;transition:background-color .15s,color .15s}
+.side-row{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:var(--text);font:500 12px Inter,sans-serif;text-align:left;text-decoration:none;transition:background-color .15s,color .15s}
 .side-row:hover{background:var(--panel2);color:var(--text)}
 .side-row[aria-current="page"]{background:var(--panel2);color:var(--text)}
 .side-row .n{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -77,23 +75,6 @@ img{max-width:100%}
 .guest span{width:24px;height:24px;border-radius:99px;background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text)}
 .content{flex:1;min-width:0;min-height:0;display:flex}
 .page{position:relative;flex:1;min-width:0;overflow:auto;padding:28px 36px}
-
-/* ---- upload view ---- */
-.new{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;text-align:center}
-.new>img{width:48px;height:48px;object-fit:contain}
-.new h1{font-size:26px;line-height:1.15}
-.new>p{margin:0;color:var(--muted);font-size:13px;line-height:1.55;max-width:460px}
-.form{width:100%;max-width:600px;padding:18px;display:flex;flex-direction:column;gap:14px;text-align:left}
-.drop{border:2px dashed var(--line2);border-radius:14px;padding:22px 20px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;transition:background-color .15s,border-color .15s}
-.drop.over{background:var(--panel2);border-color:var(--accent)}
-.drop strong{font-size:14px}
-.drop small{color:var(--muted);font-size:12px}
-.drop .btn{min-height:44px;cursor:pointer}
-.picked{font-size:12px;color:var(--muted)}
-.form-row{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;justify-content:space-between}
-.field{display:flex;flex-direction:column;gap:6px;min-width:220px}
-.field label{font-weight:600;font-size:12px}
-.field select{min-height:44px;padding:0 12px;border:1px solid var(--line2);border-radius:8px;font-size:13px;color:var(--text);background:var(--panel2)}
 
 /* ---- running ---- */
 .job{display:flex;flex-direction:column;gap:20px;max-width:860px;width:100%;margin:0 auto}
@@ -269,6 +250,7 @@ img{max-width:100%}
 /* ---- settings ---- */
 .set{max-width:720px;display:flex;flex-direction:column;gap:20px}
 .set h1{font-size:20px}
+.set-head{display:flex;align-items:center;gap:8px;margin-left:-8px}
 .set h2{margin:0 0 8px 2px;font-size:12px;font-weight:600;color:var(--muted)}
 .card2{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:6px 22px}
 .srow{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 0;border-top:1px solid var(--line)}

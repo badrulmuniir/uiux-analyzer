@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useOutletContext } from "react-router-dom";
+import { Link, useOutletContext } from "react-router-dom";
 import { deleteAllJobs, getSettings } from "../api.js";
 import { useTheme } from "../theme.jsx";
 
@@ -51,7 +51,12 @@ export default function Settings() {
   return (
     <main id="main" className="page">
       <div className="set">
-        <h1 className="h">Settings</h1>
+        <div className="set-head">
+          <Link to="/app" className="iconb iconb-lg" aria-label="Back to home" title="Back to home">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M19 12H5" /><path d="M12 19l-7-7 7-7" /></svg>
+          </Link>
+          <h1 className="h">Settings</h1>
+        </div>
 
         <section aria-labelledby="set-app">
           <h2 id="set-app">Appearance</h2>

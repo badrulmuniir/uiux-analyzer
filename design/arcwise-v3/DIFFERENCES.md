@@ -34,3 +34,11 @@ Kept up to date during the port. "No server support" means the backend, which th
 - **Demos pause** while the page is hidden.
 - **Narrow screens** (640 px and less): the header scrolls away instead of staying on top, because it wraps to several rows.
 - **Pipeline diagram** can be focused, so it can be scrolled with the keyboard on a narrow screen.
+
+## Upload (`/app`, `/app/settings`)
+- **Button** says "Next: pick template" (board: "Upload and start Agent 1"), and the entry page list offers the pages found in the zip (board: "Let me pick after upload").
+- **Size limit:** shows the real number when the server gives it ("Up to 50 MB."), the board's sentence until then.
+- **Sidebar:** no "Admin" link. The signed-in name opens "Sign out" (board: "Guest session" only).
+- **Added:** "Pause motion", top right, beside the background's own button.
+- **Settings:** no "Apply fixes" section.
+- **Narrow screens (640 px and less):** the sidebar starts closed and opens over the page.
