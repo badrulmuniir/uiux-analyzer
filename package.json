@@ -14,6 +14,7 @@
     "test:fix": "node tests/fix-split.mjs",
     "test:agents": "node tests/agents.mjs",
     "test:steps": "node tests/steps-api.mjs",
+    "test:steps-ui": "node tests/steps-ui.mjs",
     "test:login": "node tests/login.mjs",
     "test:auth": "node tests/auth.mjs",
     "test:db": "node tests/db.mjs",

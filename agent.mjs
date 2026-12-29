@@ -69,6 +69,7 @@ function partial() {
     issuesRemaining: left,
     issues: issueDetail(two.issues, afterIssues),
     fixedSiteIsOriginal: !(four?.accepted === true),
+    fixReason: four?.accepted === false ? four.reason : null, // why Agent 4 said no
     warnings: status.s.warnings,
   });
 }

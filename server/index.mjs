@@ -169,7 +169,8 @@ function runJob(id) {
       try {
         const st = readJson(path.join(dir, "status.json"));
         // queued again: the next agent was asked for while this one's process was still ending
-        if (!queue.includes(id) && (!st || st.state !== (oneAgent ? "waiting" : "done"))) setStatus(id, { state: "error", error: (why || tail || "The job failed").slice(0, 300) });
+        // a step job whose process wrote its own error keeps it: the last line of the log is only part of a stack trace
+        if (!queue.includes(id) && !(task && st?.state === "error" && st.error) && (!st || st.state !== (oneAgent ? "waiting" : "done"))) setStatus(id, { state: "error", error: (why || tail || "The job failed").slice(0, 300) });
       } catch (e) { console.error(`job ${id}: could not write status:`, e.message); }
       saveRecord(id).finally(resolve);
     };

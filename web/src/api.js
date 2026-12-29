@@ -54,3 +54,8 @@ export const previewUrl = (id, name) => `/api/jobs/${id}/preview/${name}`;
 export const downloadUrl = (id, what) => `/api/jobs/${id}/download/${what}`;
 export const getSettings = (signal) => request("/api/settings", { signal });
 export const deleteAllJobs = () => request("/api/jobs", { method: "DELETE" });
+// Step by step: each call starts one agent; the job then runs and waits again.
+export const nextAgent = (id, agent, choice) => request(`/api/jobs/${id}/next`, json({ agent, ...choice }));
+export const rerunJob = (id) => request(`/api/jobs/${id}/rerun`, { method: "POST" });
+export const finishJob = (id) => request(`/api/jobs/${id}/finish`, { method: "POST" });
+export const retryAgent = (id) => request(`/api/jobs/${id}/retry`, { method: "POST" });

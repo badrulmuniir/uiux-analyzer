@@ -176,6 +176,25 @@
 .fe .rx .checks{grid-template-columns:1fr}
 .fe .dlg-act .pinkb{min-height:44px;border-radius:99px}
 
+/* the step buttons, below the step text; a circle while the sidebar is closed */
+.fe .foot{flex:none;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 6px 4px}
+.fe .foot .pinkb{min-height:48px;border-radius:99px;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.fe .foot .fe-wait{min-height:48px}
+@media (min-width:761px){
+  .fe .asd.cl:not(:hover):not(:focus-within) .foot{padding:4px 0;align-items:center}
+  .fe .asd.cl:not(:hover):not(:focus-within) .foot>:not(.pinkb){display:none}
+  .fe .asd.cl:not(:hover):not(:focus-within) .foot>.pinkb{width:36px;min-width:0;min-height:36px;padding:0;font-size:0}
+  .fe .asd.cl:not(:hover):not(:focus-within) .foot>.pinkb::after{content:attr(data-mini);font-size:14px}
+}
+.fe .run-lines .done{color:var(--ok)}
+.fe .run-lines .working{color:var(--warn)}
+.fe .run-lines .waiting{color:var(--muted)}
+.fe-score{position:absolute;inset:0;overflow:auto;display:flex;flex-direction:column;gap:22px;padding:26px 32px;background:var(--panel)}
+.fe .fe-score .bar{grid-template-columns:110px 1fr 40px}
+.fe .checkl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.fe .checkl .li{padding:14px 16px}
+.fe .checkl b{flex:none}
+
 @media (max-width:760px){
   .fe{height:auto;min-height:100dvh;overflow:visible}
   .fe-body{flex-direction:column}
@@ -184,6 +203,10 @@
   .fe .asd .lp,.fe .asd2 .rp{position:static;width:auto;border:0;border-bottom:1px solid var(--line);overflow:visible}
   .fe .asd .ex,.fe .rx{min-width:0;width:auto;overflow:visible}
   .fe .asd2 .rp{border-top:1px solid var(--line)}
+  .fe .asd.cl,.fe .asd2.cl{width:auto}
+  .fe .asd.cl .lp,.fe .asd2.cl .rp,.fe .asd.cl:hover .lp,.fe .asd2.cl:hover .rp{width:auto;box-shadow:none}
+  .fe .asd.cl:not(:hover):not(:focus-within) .ex,.fe .asd2.cl:not(:hover):not(:focus-within) .rx,.fe .asd2.cl:not(:hover):not(:focus-within) .rl{opacity:1;visibility:visible}
+  .fe .asd.cl .dots{display:none}
   .fe .tgl{display:none}
   .fe .asd .dots2{margin-left:0}
   .fe-main{overflow:visible;padding:12px}

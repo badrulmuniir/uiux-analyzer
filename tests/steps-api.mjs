@@ -153,7 +153,7 @@ try {
   fs.writeFileSync(EDITS, 'not JSON: the stand-in for the model fails');
   await next(fragile, 3);
   j = await waitFor('Agent 3 fails', async () => { const x = (await call(`/api/jobs/${fragile}`)).data; return x.status.state === 'error' && x; });
-  ok('a failed Agent 3 says which agent, and keeps the earlier results', j.status.agent === 3 && !!j.status.error && has(fragile, 'agents/2.json'));
+  ok('a failed Agent 3 says which agent, and keeps the earlier results', j.status.agent === 3 && !!j.status.error && !/^at |file:\/\//.test(j.status.error) && has(fragile, 'agents/2.json'), j.status.error);
   ok('a failed job cannot go on by itself', (await next(fragile, 4)).status === 409);
   fs.writeFileSync(EDITS, edits);
   const retried = await Promise.all([post(`/api/jobs/${fragile}/retry`), post(`/api/jobs/${fragile}/retry`)]);
