@@ -65,6 +65,7 @@ try {
   await waitFor('server and web', async () => (await fetch(`${APP}/api/settings`)).ok, 90000);
   browser = await chromium.launch();
   const context = await browser.newContext({ viewport: { width: 1280, height: 1180 }, colorScheme: 'dark' });
+  await context.addInitScript(() => { try { localStorage.setItem('arcwise-theme', 'system'); } catch {} }); // the previews are sandboxed
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));

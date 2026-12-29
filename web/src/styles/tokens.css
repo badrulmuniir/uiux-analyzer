@@ -1,0 +1,6 @@
+/* ArcWise v3 colours (design/arcwise-v3/SPEC.md section 2). Dark is the default, light overrides it.
+   data-theme on <html> is always the resolved value ("light" or "dark"). */
+:root{color-scheme:dark;--bg:#0E1426;--panel:#151D36;--panel2:#1B2544;--line:#26304F;--line2:#37425F;--line3:#6B6A65;--text:#EEF1F8;--muted:#9FA8C4;--accent:#EC4899;--accent-bg:#3A1228;--ok:#4ADE80;--warn:#FBBF24;--bad:#F87171;--ok-bg:#10301D;--bad-bg:#3A1A1D;--warn-bg:#3A2C12;--btn-hover:#E4E2DD;
+--sbg:#0B1020;--dim:#7F89A8;--pbg:#0B1020;--pline:#26304F;--nline:#55618A;--nbg:#1E2948}
+[data-theme="light"]{color-scheme:light;--bg:#FAF9F7;--panel:#FFFFFF;--panel2:#F1EFEA;--line:#E4E0D8;--line2:#CFCAC0;--line3:#9A978F;--text:#0E1426;--muted:#5F5C55;--accent:#BE185D;--accent-bg:#FCE7F3;--ok:#166534;--warn:#92400E;--bad:#B42318;--ok-bg:#DCF5E5;--bad-bg:#FDE8E8;--warn-bg:#FEF0D8;--btn-hover:#26304F;
+--sbg:#F4F2EE;--dim:#6F6B63;--pbg:#F4F2EE;--pline:#E4E0D8;--nline:#8A857B;--nbg:#ECE9E3}

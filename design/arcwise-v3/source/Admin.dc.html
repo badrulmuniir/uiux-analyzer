@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ArcWise admin</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:ital,wght@1,300&family=Source+Serif+4:wght@400&family=Archivo:wght@800&family=Bricolage+Grotesque:wght@700&family=Roboto+Serif:wght@500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fe{color-scheme:dark;--bg:#0E1426;--panel:#151D36;--panel2:#1B2544;--line:#26304F;--line2:#37425F;--text:#EEF1F8;--muted:#9FA8C4;--accent:#EC4899;--ok:#4ADE80;--warn:#FBBF24;--bad:#F87171;--bad-bg:#3A1A1D;--warn-bg:#3A2C12;--ok-bg:#10301D;--sbg:#0B1020;--dim:#7F89A8;--nbg:#1E2948}
+.fe[data-theme="light"]{color-scheme:light;--bg:#FAF9F7;--panel:#FFFFFF;--panel2:#F1EFEA;--line:#E4E0D8;--line2:#CFCAC0;--text:#0E1426;--muted:#5F5C55;--accent:#BE185D;--ok:#166534;--warn:#92400E;--bad:#B42318;--bad-bg:#FDE8E8;--warn-bg:#FEF0D8;--ok-bg:#DCF5E5;--sbg:#F4F2EE;--dim:#6F6B63;--nbg:#ECE9E3}
+.fe *{box-sizing:border-box}
+.fe button{font:inherit;color:inherit;cursor:pointer}
+.fe :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.h{font-family:'Source Serif 4',Georgia,serif;font-weight:400;letter-spacing:-0.02em;margin:0}
+.wordmark{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:300;letter-spacing:-0.01em}.wordmark{color:var(--text)}.wmflip{display:inline-grid;perspective:420px;vertical-align:middle}.wmflip .wi{grid-area:1/1;display:grid;transform-style:preserve-3d;animation:wmf 10s cubic-bezier(.45,1.25,.5,1) infinite}.wmflip .wf,.wmflip .wb{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;white-space:nowrap;display:flex;align-items:center}.wmflip .wb{transform:rotateX(180deg)}@keyframes wmf{0%,62%{transform:rotateX(0)}70%,90%{transform:rotateX(180deg)}98%,100%{transform:rotateX(360deg)}}@media (prefers-reduced-motion:reduce){.wmflip .wi{animation:none}}
+.fe .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:13px;border:1px solid var(--line2);background:transparent;text-decoration:none;color:var(--text)}
+.fe .btn:hover{background:var(--panel2)}
+.fe .sm{min-height:36px;padding:0 14px;font-size:12px;border-radius:10px}
+.fe .dng{color:var(--bad)}
+.fe .pinkb{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;font-weight:600;font-size:14px;border:0;background:#FFFFFF;color:#14205C}
+.fe .pinkb:hover{background:#BFD2FF}
+[data-theme="light"] .pinkb,[data-theme="light"] .playb,[data-theme="light"] .ctl button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--line2)}
+.fe .reda{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 22px;border-radius:999px;font-weight:600;font-size:14px;border:0;background:#F87171;color:#3A1A1D}
+.fe .reda:hover{background:#FCA5A5}
+.fe .nv{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:0;text-align:left;font-size:14px}
+.fe .nv:hover{background:var(--panel2)}
+.fe .seg{display:flex;gap:2px;background:var(--panel2);border-radius:10px;padding:3px}
+.fe .seg button{min-height:36px;padding:0 14px;border:0;border-radius:8px;font-size:13px;font-weight:500;background:transparent;color:var(--muted)}
+.fe .grid{display:grid;align-items:center;column-gap:16px;padding:12px 16px}
+.fe .gj{grid-template-columns:minmax(0,1.5fr) minmax(0,1.2fr) 90px 112px 84px 112px 84px}
+.fe .gu{grid-template-columns:minmax(0,1.6fr) 80px 60px 90px 100px 100px}
+.fe .gh{color:var(--muted);font-size:12px;padding-top:0;padding-bottom:8px}
+.fe .rowc{border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.fe .pl{display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:99px;font-size:12px;font-weight:500}
+.fe .sw{position:relative;width:40px;height:24px;border-radius:99px;border:0;padding:0;flex:none;transition:background .15s ease}
+.fe .kn{position:absolute;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s ease}
+.fe .th{width:72px;height:48px;border-radius:6px;background:#F4F1E6;position:relative;flex:none;overflow:hidden}
+.fe .in{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--line2);background:var(--bg);color:var(--text);font:inherit}
+.fe .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.fe .drop{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-height:84px;padding:12px;border-radius:12px;border:1px dashed var(--dim);color:var(--muted);text-align:center;cursor:pointer}
+.fe .drop:hover{background:var(--panel2)}
+.fe .sr:focus-visible + .drop{outline:3px solid var(--accent);outline-offset:2px}
+.fe .sc{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.fe .sc:hover{scrollbar-color:var(--line2) transparent}
+.fe .dot{width:14px;height:14px;border-radius:50%;flex:none}
+@keyframes dp{0%,100%{box-shadow:0 0 0 0 rgba(251,191,36,.55)}50%{box-shadow:0 0 0 5px rgba(251,191,36,0)}}
+.fe .dot.run{animation:dp 1.6s ease-in-out infinite}
+.fe .fname{display:block;width:100%;min-height:44px;padding:0;border:0;background:transparent;text-align:left;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fe .fname:hover{text-decoration:underline}
+@media (prefers-reduced-motion:reduce){.fe .sw,.fe .kn{transition:none}.fe .dot.run{animation:none}}
+</style>
+</helmet>
+
+<div class="fe" data-theme="{{theme}}" style="display:flex;flex-direction:column;width:100%;height:100vh;min-height:520px;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.45;overflow:hidden">
+
+<header style="display:flex;align-items:center;gap:14px;padding:0 20px;height:60px;flex:none;border-bottom:1px solid var(--line)">
+<a href="Upload.dc.html" aria-label="ArcWise home" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--accent)"><iframe srcdoc="{{logoSmall}}" title="ArcWise logo animation" tabindex="-1" aria-hidden="true" style="flex:none;width:42px;height:42px;margin:-6px;border:0;background:transparent;color-scheme:dark;pointer-events:none"></iframe><span class="wordmark wmflip" style="font-size:20px"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">ArcWise</span><span class="wi" aria-hidden="true"><span class="wf">ArcWise</span><span class="wb">ArcWise</span></span></span></a>
+<span style="color:var(--muted);padding-left:14px;border-left:1px solid var(--line)">Admin</span>
+<div style="margin-left:auto;display:flex;align-items:center;gap:14px">
+<span style="color:var(--muted)">Badrul Munir</span>
+<a href="Upload.dc.html" class="btn sm">Open the app</a>
+</div>
+</header>
+
+<div style="flex:1;min-height:0;display:flex">
+
+<nav aria-label="Admin sections" style="width:216px;flex:none;border-right:1px solid var(--line);background:var(--sbg);padding:16px 12px;display:flex;flex-direction:column;gap:4px">
+<sc-for list="{{navItems}}" as="n" hint-placeholder-count="4">
+<button type="button" class="nv" aria-current="{{n.cur}}" onClick="{{n.pick}}" style="background:{{n.bg}};color:{{n.color}};font-weight:{{n.weight}}">{{n.label}}</button>
+</sc-for>
+</nav>
+
+<main class="sc" style="flex:1;min-width:0;overflow:auto;padding:28px 32px 48px;display:flex;flex-direction:column;gap:20px">
+
+<sc-if value="{{isJobs}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+<div><h1 class="h" style="font-size:30px;line-height:1.15">Jobs</h1><p style="margin:4px 0 0;color:var(--muted)">Every upload from every user.</p></div>
+<div class="seg" role="group" aria-label="Filter jobs" style="margin-left:auto">
+<sc-for list="{{filters}}" as="f" hint-placeholder-count="4">
+<button type="button" aria-pressed="{{f.on}}" onClick="{{f.pick}}" style="background:{{f.bg}};color:{{f.color}}">{{f.label}}</button>
+</sc-for>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:8px;min-width:900px">
+<div class="grid gj gh"><span>File</span><span>User</span><span>Status</span><span>Agents 1 to 5</span><span>Score</span><span>Started</span><span></span></div>
+<sc-for list="{{jobRows}}" as="j" hint-placeholder-count="4">
+<div class="rowc">
+<div class="grid gj">
+<div style="min-width:0"><button type="button" class="fname" aria-expanded="{{j.open}}" aria-label="{{j.openAria}}" onClick="{{j.toggle}}">{{j.file}}</button>
+<sc-if value="{{j.hasNote}}" hint-placeholder-val="{{ false }}"><div style="color:var(--bad);font-size:12px;margin-top:-8px;padding-bottom:4px">{{j.note}}</div></sc-if></div>
+<span style="color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{j.user}}</span>
+<span><span class="pl" style="background:{{j.pillBg}};color:{{j.pillColor}}">{{j.status}}</span></span>
+<span role="img" aria-label="{{j.dotsAria}}" style="display:flex;gap:8px;align-items:center">
+<sc-for list="{{j.dots}}" as="d" hint-placeholder-count="5"><span class="dot {{d.cls}}" style="background:{{d.bg}}"></span></sc-for>
+</span>
+<span>{{j.score}}</span>
+<span style="color:var(--muted)">{{j.date}}</span>
+<button type="button" class="btn sm dng" aria-label="{{j.aria}}" onClick="{{j.act}}">{{j.actLabel}}</button>
+</div>
+<sc-if value="{{j.open}}" hint-placeholder-val="{{ false }}">
+<div style="border-top:1px solid var(--line);padding:14px 16px 16px;display:flex;gap:32px;flex-wrap:wrap">
+<div style="display:flex;flex-direction:column;gap:6px;min-width:220px">
+<sc-for list="{{j.steps}}" as="g" hint-placeholder-count="5"><div style="display:flex;gap:10px;align-items:center"><span class="dot {{g.cls}}" style="background:{{g.bg}}"></span><span style="width:130px">{{g.name}}</span><span style="color:{{g.color}}">{{g.state}}</span></div></sc-for>
+</div>
+<div style="flex:1 1 240px;display:flex;flex-direction:column;gap:6px">
+<div><span style="color:var(--muted)">Agent 3 runs (Claude API): </span>{{j.ai}}</div>
+<sc-if value="{{j.hasWhy}}" hint-placeholder-val="{{ false }}"><div><span style="color:var(--muted)">Why it stopped: </span>{{j.why}}</div></sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-for>
+<sc-if value="{{noJobs}}" hint-placeholder-val="{{ false }}"><div class="rowc" style="padding:28px;text-align:center;color:var(--muted)">No jobs here.</div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isUsers}}" hint-placeholder-val="{{ false }}">
+<div><h1 class="h" style="font-size:30px;line-height:1.15">Users</h1><p style="margin:4px 0 0;color:var(--muted)">People who signed in with Google. AI runs counts how often Agent 3 called the Claude API for them. A blocked user is signed out and cannot sign in again.</p></div>
+<div style="display:flex;flex-direction:column;gap:8px;min-width:720px">
+<div class="grid gu gh"><span>Person</span><span>Role</span><span>Jobs</span><span>AI runs</span><span>Status</span><span></span></div>
+<sc-for list="{{userRows}}" as="u" hint-placeholder-count="4">
+<div class="grid gu rowc">
+<div style="min-width:0"><div style="font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{u.name}}<sc-if value="{{u.you}}" hint-placeholder-val="{{ false }}"><span style="color:var(--muted);font-weight:400"> (you)</span></sc-if></div><div style="color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{u.email}}</div></div>
+<span>{{u.role}}</span>
+<span>{{u.jobs}}</span>
+<span>{{u.ai}}</span>
+<span><span class="pl" style="background:{{u.pillBg}};color:{{u.pillColor}}">{{u.status}}</span></span>
+<sc-if value="{{u.hasAct}}" hint-placeholder-val="{{ true }}"><button type="button" class="btn sm" aria-label="{{u.aria}}" onClick="{{u.act}}">{{u.actLabel}}</button></sc-if>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isTpl}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap">
+<div><h1 class="h" style="font-size:30px;line-height:1.15">Templates</h1><p style="margin:4px 0 0;color:var(--muted)">The layouts users pick before Agent 5 builds their site.</p></div>
+<button type="button" class="pinkb" style="margin-left:auto" onClick="{{openAdd}}">Add template</button>
+</div>
+
+<sc-if value="{{formOpen}}" hint-placeholder-val="{{ false }}">
+<section aria-label="{{formTitle}}" class="rowc" style="padding:20px;display:flex;flex-direction:column;gap:16px;border-color:var(--line2)">
+<h2 class="h" style="font-size:22px">{{formTitle}}</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+<div><label for="tname" style="display:block;color:var(--muted);margin-bottom:6px">Name</label><input id="tname" class="in" type="text" value="{{fName}}" onInput="{{onName}}"></div>
+<div><label for="tdesc" style="display:block;color:var(--muted);margin-bottom:6px">Short description</label><input id="tdesc" class="in" type="text" value="{{fDesc}}" onInput="{{onDesc}}"></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+<div><input id="tzip" class="sr" type="file" accept=".zip" onChange="{{onZip}}"><label for="tzip" class="drop"><span style="color:var(--text);font-weight:500">Template files</span><span>{{zipLabel}}</span></label></div>
+<div><input id="timg" class="sr" type="file" accept="image/png,image/jpeg" onChange="{{onImg}}"><label for="timg" class="drop"><span style="color:var(--text);font-weight:500">Preview image</span><span>{{imgLabel}}</span></label></div>
+</div>
+<div style="display:flex;align-items:center;gap:10px"><button type="button" class="sw" role="switch" aria-checked="{{fShown}}" aria-labelledby="tshowl" onClick="{{toggleFormShown}}" style="background:{{fSwBg}}"><span class="kn" style="left:{{fKnob}}"></span></button><span id="tshowl" style="color:var(--muted)">Show to users after saving</span></div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<span aria-live="polite" style="color:var(--bad);margin-right:auto">{{formErr}}</span>
+<button type="button" class="btn" onClick="{{cancelForm}}">Cancel</button>
+<button type="button" class="pinkb" onClick="{{saveForm}}">{{saveLabel}}</button>
+</div>
+</section>
+</sc-if>
+
+<div style="display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{tplRows}}" as="t" hint-placeholder-count="3">
+<div class="rowc" style="display:flex;align-items:center;gap:14px;padding:12px 16px;flex-wrap:wrap">
+<div class="th">
+<sc-if value="{{t.kFloat}}" hint-placeholder-val="{{ true }}"><div style="position:absolute;left:8px;right:8px;top:6px;height:7px;border-radius:4px;background:#1F3A2B"></div><div style="position:absolute;left:8px;top:20px;width:30px;height:5px;border-radius:2px;background:#1F3A2B"></div></sc-if>
+<sc-if value="{{t.kSide}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:0;top:0;bottom:0;width:18px;background:#1F3A2B"></div><div style="position:absolute;left:26px;top:10px;width:34px;height:5px;border-radius:2px;background:#1F3A2B"></div></sc-if>
+<sc-if value="{{t.kBig}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:8px;top:8px;width:44px;height:12px;border-radius:3px;background:#1F3A2B"></div><div style="position:absolute;left:8px;top:28px;width:30px;height:5px;border-radius:2px;background:#1F3A2B"></div></sc-if>
+<sc-if value="{{t.kPlain}}" hint-placeholder-val="{{ false }}"><div style="position:absolute;left:8px;top:10px;width:40px;height:5px;border-radius:2px;background:#1F3A2B"></div><div style="position:absolute;left:8px;top:22px;width:28px;height:5px;border-radius:2px;background:#1F3A2B"></div></sc-if>
+</div>
+<div style="min-width:0;flex:1 1 280px"><div style="font-weight:600;font-size:14px">{{t.name}}</div><div>{{t.desc}}</div><sc-if value="{{t.hasLong}}" hint-placeholder-val="{{ true }}"><div style="color:var(--muted);margin-top:2px;max-width:560px">{{t.long}}</div></sc-if></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="color:var(--muted);min-width:44px;text-align:right">{{t.shownLabel}}</span><button type="button" class="sw" role="switch" aria-checked="{{t.shown}}" aria-label="{{t.aria}}" onClick="{{t.toggle}}" style="background:{{t.swBg}}"><span class="kn" style="left:{{t.knob}}"></span></button></div>
+<button type="button" class="btn sm" aria-label="{{t.editAria}}" onClick="{{t.edit}}">Edit</button>
+<button type="button" class="btn sm dng" aria-label="{{t.delAria}}" onClick="{{t.del}}">Delete</button>
+</div>
+</sc-for>
+<sc-if value="{{noTpl}}" hint-placeholder-val="{{ false }}"><div class="rowc" style="padding:28px;text-align:center;color:var(--muted)">No templates yet. Add one to let users pick it.</div></sc-if>
+</div>
+</sc-if>
+
+<sc-if value="{{isSet}}" hint-placeholder-val="{{ false }}">
+<div><h1 class="h" style="font-size:30px;line-height:1.15">Colours and fonts</h1><p style="margin:4px 0 0;color:var(--muted)">Choose which colour sets and fonts users can pick in Agent 5. Add new ones or remove old ones. Keep at least one of each shown.</p></div>
+
+<div style="display:flex;align-items:center;gap:12px"><h2 class="h" style="font-size:20px">Colour sets</h2><button type="button" class="btn sm" style="margin-left:auto" onClick="{{openAddColour}}">Add colour set</button></div>
+<sc-if value="{{cfOpen}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Add a colour set" class="rowc" style="padding:20px;display:flex;flex-direction:column;gap:16px;border-color:var(--line2)">
+<div style="max-width:320px"><label for="cname" style="display:block;color:var(--muted);margin-bottom:6px">Name</label><input id="cname" class="in" type="text" value="{{cfName}}" onInput="{{onCfName}}"></div>
+<div style="display:flex;gap:20px;flex-wrap:wrap">
+<div><label for="cc1" style="display:block;color:var(--muted);margin-bottom:6px">Main colour</label><div style="display:flex;align-items:center;gap:10px"><input id="cc1" type="color" value="{{cfC1}}" onInput="{{onCfC1}}" style="width:56px;height:44px;padding:2px;border-radius:10px;border:1px solid var(--line2);background:var(--bg)"><span>{{cfC1}}</span></div></div>
+<div><label for="cc2" style="display:block;color:var(--muted);margin-bottom:6px">Soft background</label><div style="display:flex;align-items:center;gap:10px"><input id="cc2" type="color" value="{{cfC2}}" onInput="{{onCfC2}}" style="width:56px;height:44px;padding:2px;border-radius:10px;border:1px solid var(--line2);background:var(--bg)"><span>{{cfC2}}</span></div></div>
+<div><label for="cc3" style="display:block;color:var(--muted);margin-bottom:6px">Accent</label><div style="display:flex;align-items:center;gap:10px"><input id="cc3" type="color" value="{{cfC3}}" onInput="{{onCfC3}}" style="width:56px;height:44px;padding:2px;border-radius:10px;border:1px solid var(--line2);background:var(--bg)"><span>{{cfC3}}</span></div></div>
+</div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<span aria-live="polite" style="color:var(--bad);margin-right:auto">{{cfErr}}</span>
+<button type="button" class="btn" onClick="{{cancelColour}}">Cancel</button>
+<button type="button" class="pinkb" onClick="{{saveColour}}">Save colour set</button>
+</div>
+</section>
+</sc-if>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:-8px">
+<sc-for list="{{colourRows}}" as="c" hint-placeholder-count="3">
+<div class="rowc" style="display:flex;align-items:center;gap:14px;padding:12px 16px;flex-wrap:wrap">
+<div style="display:flex;flex:none"><span style="width:32px;height:32px;border-radius:50%;background:{{c.c1}};border:2px solid var(--panel)"></span><span style="width:32px;height:32px;border-radius:50%;background:{{c.c2}};border:2px solid var(--panel);margin-left:-8px"></span><span style="width:32px;height:32px;border-radius:50%;background:{{c.c3}};border:2px solid var(--panel);margin-left:-8px"></span></div>
+<div style="min-width:0;flex:1 1 200px"><div style="font-weight:600;font-size:14px">{{c.name}}</div><div style="color:var(--muted)">{{c.hex}}</div></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="color:var(--muted);min-width:44px;text-align:right">{{c.shownLabel}}</span><button type="button" class="sw" role="switch" aria-checked="{{c.shown}}" aria-label="{{c.aria}}" onClick="{{c.toggle}}" style="background:{{c.swBg}}"><span class="kn" style="left:{{c.knob}}"></span></button></div>
+<button type="button" class="btn sm dng" aria-label="{{c.delAria}}" onClick="{{c.del}}">Remove</button>
+</div>
+</sc-for>
+</div>
+
+<div style="display:flex;align-items:center;gap:12px;margin-top:8px"><h2 class="h" style="font-size:20px">Fonts</h2><button type="button" class="btn sm" style="margin-left:auto" onClick="{{openAddFont}}">Add font</button></div>
+<sc-if value="{{ffOpen}}" hint-placeholder-val="{{ false }}">
+<section aria-label="Add a font" class="rowc" style="padding:20px;display:flex;flex-direction:column;gap:16px;border-color:var(--line2)">
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px">
+<div><label for="fname" style="display:block;color:var(--muted);margin-bottom:6px">Name users see</label><input id="fname" class="in" type="text" value="{{ffName}}" onInput="{{onFfName}}"></div>
+<div><label for="fdesc" style="display:block;color:var(--muted);margin-bottom:6px">Short description</label><input id="fdesc" class="in" type="text" value="{{ffDesc}}" onInput="{{onFfDesc}}"></div>
+<div><label for="ffam" style="display:block;color:var(--muted);margin-bottom:6px">Google Fonts family name</label><input id="ffam" class="in" type="text" value="{{ffFamily}}" onInput="{{onFfFamily}}"></div>
+</div>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+<span aria-live="polite" style="color:var(--bad);margin-right:auto">{{ffErr}}</span>
+<button type="button" class="btn" onClick="{{cancelFont}}">Cancel</button>
+<button type="button" class="pinkb" onClick="{{saveFont}}">Save font</button>
+</div>
+</section>
+</sc-if>
+<div style="display:flex;flex-direction:column;gap:8px;margin-top:-8px">
+<sc-for list="{{fontRows}}" as="f" hint-placeholder-count="3">
+<div class="rowc" style="display:flex;align-items:center;gap:14px;padding:12px 16px;flex-wrap:wrap">
+<div style="width:150px;flex:none;font-size:24px;line-height:1.2;white-space:nowrap;overflow:hidden;{{f.sample}}">Crumb</div>
+<div style="min-width:0;flex:1 1 200px"><div style="font-weight:600;font-size:14px">{{f.name}}</div><div style="color:var(--muted)">{{f.desc}}. {{f.family}}</div></div>
+<div style="display:flex;align-items:center;gap:10px"><span style="color:var(--muted);min-width:44px;text-align:right">{{f.shownLabel}}</span><button type="button" class="sw" role="switch" aria-checked="{{f.shown}}" aria-label="{{f.aria}}" onClick="{{f.toggle}}" style="background:{{f.swBg}}"><span class="kn" style="left:{{f.knob}}"></span></button></div>
+<button type="button" class="btn sm dng" aria-label="{{f.delAria}}" onClick="{{f.del}}">Remove</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+</main>
+</div>
+
+<div aria-live="polite" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:70;pointer-events:none">
+<sc-if value="{{hasMsg}}" hint-placeholder-val="{{ false }}"><div style="padding:10px 18px;border-radius:99px;background:{{msgBg}};color:{{msgColor}};border:1px solid {{msgBorder}};font-weight:500">{{msg}}</div></sc-if>
+</div>
+
+<sc-if value="{{showConfirm}}" hint-placeholder-val="{{ false }}"><div style="position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px"><button type="button" aria-label="Close" onClick="{{confCancel}}" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:rgba(0,0,0,.6);cursor:default"></button><div role="alertdialog" aria-modal="true" aria-label="{{confTitle}}" style="position:relative;width:min(420px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 64px rgba(0,0,0,.5)"><h2 class="h" style="font-size:24px;line-height:1.2">{{confTitle}}</h2><p style="margin:0;color:var(--muted);line-height:1.5;font-size:14px">{{confText}}</p><div style="display:flex;gap:10px"><button type="button" class="btn" style="flex:1" onClick="{{confCancel}}">{{confBack}}</button><button type="button" class="reda" style="flex:1" onClick="{{confDo}}">{{confOk}}</button></div></div></div></sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["dark","light"]},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = {
+      view: 'jobs', filter: 'all', form: null, confirm: null, msg: '', msgBad: false,
+      open: 0,
+      jobs: [
+        { id: 1, file: 'crumb-and-co.zip', user: 'tester1@example.com', status: 'Running', stage: 3, ai: 1, score: '', date: 'Today 21:12', note: '', why: '' },
+        { id: 2, file: 'greenleaf.zip', user: 'tester2@example.com', status: 'Done', stage: 5, ai: 2, score: '54 to 91', date: 'Today 20:40', note: '', why: '' },
+        { id: 3, file: 'sunrise-bakery-wp.zip', user: 'tester1@example.com', status: 'Done', stage: 5, ai: 1, score: '62 to 94', date: 'Today 19:05', note: '', why: '' },
+        { id: 6, file: 'hillside-cafe.zip', user: 'tester2@example.com', status: 'Failed', stage: 4, ai: 3, score: '62 to 71', date: 'Yesterday 23:02', note: 'Failed at Agent 4', why: 'The score stayed low after 3 retries.' },
+        { id: 4, file: 'ipsum-fixed-links.zip', user: 'tester3@example.com', status: 'Failed', stage: 1, ai: 0, score: '', date: 'Yesterday 22:18', note: 'Failed at Agent 1', why: 'No index.html found in the zip.' },
+        { id: 5, file: 'old-portfolio.zip', user: 'you@example.com', status: 'Done', stage: 5, ai: 3, score: '48 to 88', date: 'Yesterday 16:30', note: '', why: '' }
+      ],
+      users: [
+        { id: 1, name: 'Badrul Munir', email: 'you@example.com', role: 'Admin', blocked: false, you: true },
+        { id: 2, name: 'Tester 1', email: 'tester1@example.com', role: 'User', blocked: false, you: false },
+        { id: 3, name: 'Tester 2', email: 'tester2@example.com', role: 'User', blocked: false, you: false },
+        { id: 4, name: 'Tester 3', email: 'tester3@example.com', role: 'User', blocked: false, you: false },
+        { id: 5, name: 'Tester 4', email: 'tester4@example.com', role: 'User', blocked: true, you: false }
+      ],
+      templates: [
+        { id: 1, name: 'Floatbar', desc: 'Menu floats on top', long: 'A small menu bar floats over the page. Each section fills the screen and slides over the one before it.', kind: 'float', shown: true },
+        { id: 2, name: 'Sidebar', desc: 'Menu in a side panel', long: 'A full-height panel holds your site name, menu and address. Photos open like a curtain when you reach them.', kind: 'side', shown: true },
+        { id: 3, name: 'Big name', desc: 'Your name fills the top', long: 'Your site name starts as wide as the screen, then shrinks into the menu bar. Photos swap while you scroll the list.', kind: 'big', shown: true }
+      ],
+      colours: [
+        { id: 1, name: 'Moonlight', c: ['#2B2D42', '#EDF2F4', '#D90429'], shown: true },
+        { id: 2, name: 'Garden', c: ['#0B6547', '#EAF6F2', '#FFD400'], shown: true },
+        { id: 3, name: 'Fiesta', c: ['#813405', '#F8DDA4', '#F9A03F'], shown: true }
+      ],
+      fonts: [
+        { id: 1, name: 'Strong', desc: 'Wide and heavy', family: 'Archivo', css: "font-family:Archivo,sans-serif;font-weight:800", shown: true },
+        { id: 2, name: 'Friendly', desc: 'Soft and rounded', family: 'Bricolage Grotesque, Instrument Sans', css: "font-family:'Bricolage Grotesque',sans-serif;font-weight:700", shown: true },
+        { id: 3, name: 'Classic', desc: 'Like a book', family: 'Roboto Serif, Instrument Sans', css: "font-family:'Roboto Serif',serif;font-weight:500", shown: true }
+      ],
+      cform: null, fform: null,
+      nextId: 10
+    };
+    this.tm = null;
+  }
+  componentWillUnmount() { clearTimeout(this.tm); }
+  flash(text, bad) {
+    clearTimeout(this.tm);
+    this.setState({ msg: text, msgBad: !!bad });
+    this.tm = setTimeout(() => this.setState({ msg: '' }), 3200);
+  }
+  arcDoc(n, light, small) {
+    const page = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>ArcWise logo<\/title><style>:root{color-scheme:dark}html,body{margin:0;height:100%;background:transparent;overflow:hidden}body{position:relative}#halo{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(92,122,255,.34) 0%,rgba(60,80,220,.12) 44%,transparent 68%);transition:opacity .4s}svg{position:absolute;inset:0;width:100%;height:100%;filter:__F__}<\/style><\/head><body><div id=\"halo\"><\/div><svg viewBox=\"-10 -10 120 120\" aria-hidden=\"true\"><defs><linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x1=\"20\" y1=\"82\" x2=\"80\" y2=\"18\"><stop offset=\"0\" stop-color=\"__A__\"/><stop offset=\"1\" stop-color=\"__B__\"/><\/linearGradient><\/defs><circle id=\"rip\" cx=\"50\" cy=\"50\" r=\"8\" fill=\"none\" stroke-width=\"1\" opacity=\"0\"/><circle id=\"rip2\" cx=\"50\" cy=\"50\" r=\"8\" fill=\"none\" stroke-width=\".6\" opacity=\"0\"/><g id=\"grp\"><path id=\"arc\" d=\"M80.3 34.6A34 34 0 1 1 65.4 19.7\" fill=\"none\" stroke=\"url(#g)\" stroke-width=\"__W__\" stroke-linecap=\"round\" pathLength=\"100\" stroke-dasharray=\"100\" stroke-dashoffset=\"100\"/><path id=\"sweep\" d=\"M80.3 34.6A34 34 0 1 1 65.4 19.7\" fill=\"none\" stroke-width=\"__W__\" stroke-linecap=\"round\" pathLength=\"100\" stroke-dasharray=\"14 100\" opacity=\"0\"/><g id=\"tr\"><\/g><g id=\"bd\"><\/g><\/g><ellipse id=\"core\" cx=\"50\" cy=\"50\" rx=\"8\" ry=\"8\"/><\/svg><script>(function(){var N=__N__,LIGHT=__L__,SM=__S__,NS='http://www.w3.org/2000/svg',R=34,A0=-27,LEN=12.2;\nvar C=LIGHT?{on:'#24357F',off:'#A9B6E8',tr:'#5B73D6',pk:'#BE185D',sw:'#14205C',rp:'#5B73D6'}:{on:'#F4F7FF',off:'#3C4D8E',tr:'#9DB2FF',pk:'#F9A8D4',sw:'#F4F7FF',rp:'#AFC0FF'};\nvar RM=matchMedia('(prefers-reduced-motion: reduce)').matches;\nfunction cl(v){return Math.max(0,Math.min(1,v))}function eo(x){return 1-Math.pow(1-x,3)}function ei(x){return x*x*x}function eio(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}function back(x){var c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}function lerp(a,b,k){return a+(b-a)*k}\nfunction ang(i){return(A0+18+i*72)*Math.PI/180}function pt(a,r){r=r||R;return[50+r*Math.cos(a),50+r*Math.sin(a)]}\nvar $=function(i){return document.getElementById(i)},grp=$('grp'),arc=$('arc'),sweep=$('sweep'),core=$('core'),rip=$('rip'),rip2=$('rip2'),halo=$('halo');\ncore.setAttribute('fill',C.on);sweep.setAttribute('stroke',C.sw);rip.setAttribute('stroke',C.rp);rip2.setAttribute('stroke',C.on);\nvar beads=[],trail=[],lit=[0,0,0,0,0],fl=[0,0,0,0,0],P=0,lx=0,ly=0,i,c;\nfor(i=0;i<5;i++){c=document.createElementNS(NS,'circle');var p0=pt(ang(i));c.setAttribute('cx',p0[0]);c.setAttribute('cy',p0[1]);$('bd').appendChild(c);beads.push(c)}\nfor(i=0;i<8;i++){c=document.createElementNS(NS,'circle');c.setAttribute('fill',C.tr);$('tr').appendChild(c);trail.push(c)}\nvar sched=[[4.4,0],[5.15,1],[5.9,2],[6.65,3],[7.3,'r'],[7.85,3],[8.45,4],[9.05,'d']],hold=[4.8,5.5,6.3,7.0,8.8];\nfunction work(t){var s=null;for(var j=0;j<sched.length;j++)if(t>=sched[j][0])s=sched[j][1];return s}\nfunction draw(t,clk,dt){var k=1-Math.exp(-dt*8),cy=50,rx=8,ry=8,drawP=cl((t-1.2)/1.1),rot=0,sy=1,sc=1,j;\nif(t<.55){var p=eo(t/.55);cy=50-38*p;rx=ry=lerp(8,4.5,p)}\nelse if(t<1.2){p=ei((t-.55)/.65);cy=12+38*p;rx=4.5-1.2*p;ry=4.5+3*p}\nelse if(t<1.5){p=(t-1.2)/.3;rx=lerp(9,6,eo(p));ry=lerp(5,6,eo(p))}else{rx=ry=6}\nif(t>=2.4&&t<4.4){p=eio((t-2.4)/2);rot=360*p;sy=1-.68*Math.sin(Math.PI*p)}\nif(t>=9.7&&t<10.8){p=ei(cl((t-9.7)/1.1));sc=1-p;rot=-540*p}\nif(t>=10.8){sc=0;p=(t-10.8)/1.4;rx=ry=6+2.2*Math.sin(Math.PI*cl(p))}\nif(N>0){rot=Math.sin(clk*.8)*18;sy=1-.3*Math.abs(Math.sin(clk*.8))}\ngrp.setAttribute('transform','translate(50 50) rotate('+rot.toFixed(2)+') scale('+sc.toFixed(3)+' '+(sc*sy).toFixed(3)+') translate(-50 -50)');\narc.setAttribute('stroke-dashoffset',(100*(1-eo(drawP))).toFixed(2));\nvar w=work(t),tl=[0,0,0,0,0],tg=P,show=0;\nif(t>=4.4&&t<9.05&&w!==null){show=1;if(w==='r'){tg=2.4;for(j=0;j<3;j++)tl[j]=1;if(fl[3]<.05&&t<7.4)fl[3]=1}else{tg=w;for(j=0;j<=w;j++)tl[j]=1}}\nif(t>=9.05&&t<10.8){tl=[1,1,1,1,1];tg=4}\nif(N>0){show=1;tl=[0,0,0,0,0];for(j=0;j<N;j++)tl[j]=1;var cyc=(clk%2.4)/2.4,a0=Math.max(0,N-2);tg=N>1?a0+eio(cyc)*(N-1-a0):0}\nif(t<4.4)P=0;P=lerp(P,tg,1-Math.exp(-dt*10));\nfor(j=0;j<5;j++){var pop=t<1.5?0:back(cl((t-1.5-j*.13)/.45));lit[j]=lerp(lit[j],tl[j],k);fl[j]=lerp(fl[j],0,1-Math.exp(-dt*2.4));\nvar act=show&&Math.round(P)===j?.7+.6*Math.abs(Math.sin(clk*7)):0,dn=t>=9.05&&t<9.7?1.2*Math.sin(Math.PI*cl((t-9.05-j*.06)/.5)):0;\nbeads[j].setAttribute('r',(Math.max(0,pop)*(2.5+2.3*lit[j]+act+2.4*fl[j]+dn)*SM).toFixed(2));beads[j].setAttribute('fill',fl[j]>.3?C.pk:lit[j]>.55?C.on:C.off)}\nvar head=ang(Math.max(0,P));\nfor(j=0;j<8;j++){var q=pt(head-j*.06*(show?1:0));trail[j].setAttribute('cx',q[0].toFixed(2));trail[j].setAttribute('cy',q[1].toFixed(2));trail[j].setAttribute('r',((j?3.3-j*.35:3.8)*SM).toFixed(2));trail[j].setAttribute('opacity',(show*(1-j/8)*.9).toFixed(2))}\nvar swP=t>=2.4&&t<4.4?(t-2.4)/2:(t>=9.05&&t<9.7?(t-9.05)/.65:-1);if(N>0)swP=-1;\nif(swP>=0){sweep.setAttribute('stroke-dashoffset',(-eio(swP)*100+14).toFixed(2));sweep.setAttribute('opacity',(Math.sin(Math.PI*swP)*.9).toFixed(2))}else sweep.setAttribute('opacity','0');\nvar gx=0,gy=0;if(show){var h=pt(head);gx=(h[0]-50)*.12;gy=(h[1]-50)*.12}else if(t>1.5&&t<9){gx=Math.sin(clk*1.3)*2.5;gy=Math.sin(clk*.9+1)*1.8}\nlx=lerp(lx,gx,k);ly=lerp(ly,gy,k);\ncore.setAttribute('cx',(50+(t>=1.2?lx:0)).toFixed(2));core.setAttribute('cy',(cy+(t>=1.2?ly:0)).toFixed(2));\ncore.setAttribute('rx',(rx*SM).toFixed(2));core.setAttribute('ry',(ry*SM).toFixed(2));\nvar r1=t>=1.2&&t<2.3?(t-1.2)/1.1:(t>=9.05&&t<10.2?(t-9.05)/1.15:-1),r2=t>=9.3&&t<10.5?(t-9.3)/1.2:-1;\nif(N>0){r1=(clk%2.4)/2.4;r2=-1}\nrip.setAttribute('r',(8+eo(Math.max(0,r1))*44).toFixed(2));rip.setAttribute('opacity',(r1>=0?(1-r1)*.9:0).toFixed(2));\nrip2.setAttribute('r',(8+eo(Math.max(0,r2))*46).toFixed(2));rip2.setAttribute('opacity',(r2>=0?(1-r2)*.7:0).toFixed(2));\nhalo.style.opacity=LIGHT?0:(t>=9.05&&t<10?.95:.6)}\nvar t=0,clk=0,last=performance.now();\nif(N>0)t=hold[N-1];\nif(RM){t=N>0?hold[N-1]:9.3;for(i=0;i<40;i++)draw(t,0,.05);return}\nfor(i=0;i<3;i++)draw(t,0,.05);\nrequestAnimationFrame(function f(now){var dt=Math.min(.05,(now-last)/1000);last=now;clk+=dt;if(N===0){t+=dt;if(t>=LEN)t=0}draw(t,clk,dt);requestAnimationFrame(f)})})();<\/script><\/body><\/html>";
+    return page.replace('__N__', String(n)).replace('__L__', String(!!light)).replace('__S__', small ? '1.3' : '1').replace('__W__', small ? '5' : '3')
+      .replace('__A__', light ? '#5B73D6' : '#5D74C9').replace('__B__', light ? '#24357F' : '#AFC0FF')
+      .replace('__F__', light ? 'none' : small ? 'drop-shadow(0 0 1.5px #7F9CFF)' : 'drop-shadow(0 0 3px #7F9CFF) drop-shadow(0 0 10px rgba(70,100,255,.5))');
+  }
+  renderVals() {
+    const v = this.pageVals();
+    const light = v.theme === 'light';
+    return { ...v, logoSmall: this.arcDoc(0, light, true), logoBig: this.arcDoc(0, light, false) };
+  }
+  pageVals() {
+    const st = this.state, set = (o) => this.setState(o);
+    const sw = (on) => ({ swBg: on ? '#EC4899' : 'var(--line2)', knob: on ? '19px' : '3px', shownLabel: on ? 'Shown' : 'Hidden' });
+
+    const nav = [['jobs', 'Jobs'], ['users', 'Users'], ['tpl', 'Templates'], ['set', 'Colours and fonts']];
+    const navItems = nav.map(([k, l]) => ({ label: l, cur: st.view === k ? 'page' : 'false',
+      bg: st.view === k ? 'var(--nbg)' : 'transparent', color: st.view === k ? 'var(--text)' : 'var(--muted)',
+      weight: st.view === k ? '600' : '400',
+      pick: () => set({ view: k, form: null }) }));
+
+    const cnt = (s) => st.jobs.filter((j) => s === 'all' || j.status === s).length;
+    const filters = [['all', 'All'], ['Running', 'Running'], ['Done', 'Done'], ['Failed', 'Failed']].map(([k, l]) => ({
+      label: l + ' ' + cnt(k), on: st.filter === k,
+      bg: st.filter === k ? 'var(--line)' : 'transparent', color: st.filter === k ? 'var(--text)' : 'var(--muted)',
+      pick: () => set({ filter: k }) }));
+    const pill = { Running: ['var(--warn-bg)', 'var(--warn)'], Done: ['var(--ok-bg)', 'var(--ok)'], Failed: ['var(--bad-bg)', 'var(--bad)'] };
+    const AG = ['Analysis', 'Evaluate', 'Improver', 'Validate', 'Design'];
+    const dotOf = (j, k) => {
+      if (j.status === 'Done' || k < j.stage) return { cls: '', bg: 'var(--ok)', state: 'Done', color: 'var(--ok)' };
+      if (k === j.stage) return j.status === 'Running'
+        ? { cls: 'run', bg: 'var(--warn)', state: 'Running', color: 'var(--warn)' }
+        : { cls: '', bg: 'var(--bad)', state: 'Failed', color: 'var(--bad)' };
+      return { cls: '', bg: 'var(--line2)', state: 'Not started', color: 'var(--muted)' };
+    };
+    const jobRows = st.jobs.filter((j) => st.filter === 'all' || j.status === st.filter).map((j) => {
+      const running = j.status === 'Running', isOpen = st.open === j.id;
+      const steps = AG.map((n, i) => ({ name: 'Agent ' + (i + 1) + ' ' + n, ...dotOf(j, i + 1) }));
+      return { file: j.file, user: j.user, status: j.status, pillBg: pill[j.status][0], pillColor: pill[j.status][1],
+        score: j.score || 'none', date: j.date, note: j.note, hasNote: !!j.note,
+        dots: steps, steps, dotsAria: steps.map((x) => x.name + ' ' + x.state.toLowerCase()).join(', '),
+        open: isOpen, openAria: (isOpen ? 'Hide details of ' : 'Show details of ') + j.file,
+        toggle: () => set({ open: isOpen ? 0 : j.id }),
+        ai: String(j.ai), hasWhy: !!j.why, why: j.why,
+        actLabel: running ? 'Cancel' : 'Delete', aria: (running ? 'Cancel job ' : 'Delete job ') + j.file,
+        act: () => set({ confirm: running
+          ? { kind: 'cancel', id: j.id, title: 'Cancel this job?', text: 'The run for ' + j.file + ' stops now. The user can upload it again.', ok: 'Cancel job', back: 'Keep running' }
+          : { kind: 'job', id: j.id, title: 'Delete this job?', text: j.file + ' and all its files are removed. This cannot be undone.', ok: 'Delete', back: 'Cancel' } }) };
+    });
+
+    const userRows = st.users.map((u) => {
+      const jobs = st.jobs.filter((j) => j.user === u.email).length;
+      const blocked = u.blocked;
+      const ai = st.jobs.filter((j) => j.user === u.email).reduce((n, j) => n + j.ai, 0);
+      return { name: u.name, email: u.email, you: u.you, role: u.role, jobs: String(jobs), ai: String(ai),
+        status: blocked ? 'Blocked' : 'Active', pillBg: blocked ? 'var(--bad-bg)' : 'var(--ok-bg)', pillColor: blocked ? 'var(--bad)' : 'var(--ok)',
+        hasAct: !u.you, actLabel: blocked ? 'Unblock' : 'Block', aria: (blocked ? 'Unblock ' : 'Block ') + u.name,
+        act: blocked
+          ? () => { set({ users: st.users.map((x) => x.id === u.id ? { ...x, blocked: false } : x) }); this.flash(u.name + ' can sign in again.'); }
+          : () => set({ confirm: { kind: 'user', id: u.id, title: 'Block ' + u.name + '?', text: 'They are signed out and cannot sign in again until you unblock them.', ok: 'Block', back: 'Cancel' } }) };
+    });
+
+    const tplRows = st.templates.map((t) => ({ name: t.name, desc: t.desc, long: t.long || '', hasLong: !!t.long,
+      kFloat: t.kind === 'float', kSide: t.kind === 'side', kBig: t.kind === 'big', kPlain: t.kind === 'plain',
+      shown: t.shown, ...sw(t.shown), aria: 'Show ' + t.name + ' to users',
+      editAria: 'Edit ' + t.name, delAria: 'Delete ' + t.name,
+      toggle: () => set({ templates: st.templates.map((x) => x.id === t.id ? { ...x, shown: !x.shown } : x) }),
+      edit: () => set({ form: { mode: 'edit', id: t.id, name: t.name, desc: t.desc, zip: '', img: '', shown: t.shown, err: '' } }),
+      del: () => set({ confirm: { kind: 'tpl', id: t.id, title: 'Delete ' + t.name + '?', text: 'Users can no longer pick it. Sites already built keep their design.', ok: 'Delete', back: 'Cancel' } }) }));
+
+    const guard = (list, key, label) => (id) => {
+      const item = st[key].find((x) => x.id === id);
+      if (item.shown && st[key].filter((x) => x.shown).length === 1) { this.flash('Keep at least one ' + label + ' shown.', true); return; }
+      set({ [key]: st[key].map((x) => x.id === id ? { ...x, shown: !x.shown } : x) });
+    };
+    const togColour = guard(null, 'colours', 'colour set'), togFont = guard(null, 'fonts', 'font');
+    const rmGuard = (key, item, label) => {
+      const list = st[key];
+      if (list.length === 1 || (item.shown && list.filter((x) => x.shown).length === 1)) { this.flash('Keep at least one ' + label + ' shown.', true); return; }
+      set({ confirm: { kind: key === 'colours' ? 'colour' : 'font', id: item.id, title: 'Remove ' + item.name + '?', text: 'Users can no longer pick it. Sites already built keep their look.', ok: 'Remove', back: 'Cancel' } });
+    };
+    const colourRows = st.colours.map((c) => ({ name: c.name, c1: c.c[0], c2: c.c[1], c3: c.c[2], hex: c.c.join('  '),
+      shown: c.shown, ...sw(c.shown), aria: 'Show ' + c.name + ' to users', toggle: () => togColour(c.id),
+      delAria: 'Remove ' + c.name, del: () => rmGuard('colours', c, 'colour set') }));
+    const fontRows = st.fonts.map((f) => ({ name: f.name, desc: f.desc, family: f.family, sample: f.css,
+      shown: f.shown, ...sw(f.shown), aria: 'Show ' + f.name + ' to users', toggle: () => togFont(f.id),
+      delAria: 'Remove ' + f.name, del: () => rmGuard('fonts', f, 'font') }));
+
+    const cf = st.cform, ff = st.fform;
+    const updC = (o) => set({ cform: { ...cf, ...o, err: '' } });
+    const updF = (o) => set({ fform: { ...ff, ...o, err: '' } });
+    const dup = (list, name) => list.some((x) => x.name.toLowerCase() === name.toLowerCase());
+    const saveColour = () => {
+      const name = cf.name.trim();
+      if (!name) { set({ cform: { ...cf, err: 'Enter a name.' } }); return; }
+      if (dup(st.colours, name)) { set({ cform: { ...cf, err: 'A colour set with this name exists.' } }); return; }
+      set({ colours: [...st.colours, { id: st.nextId, name, c: [cf.c1, cf.c2, cf.c3], shown: true }], nextId: st.nextId + 1, cform: null });
+      this.flash('Saved ' + name + '.');
+    };
+    const saveFont = () => {
+      const name = ff.name.trim(), fam = ff.family.replace(/[^A-Za-z0-9 \-]/g, '').trim();
+      if (!name) { set({ fform: { ...ff, err: 'Enter a name.' } }); return; }
+      if (dup(st.fonts, name)) { set({ fform: { ...ff, err: 'A font with this name exists.' } }); return; }
+      if (!fam) { set({ fform: { ...ff, err: 'Enter the Google Fonts family name, like Lora.' } }); return; }
+      set({ fonts: [...st.fonts, { id: st.nextId, name, desc: ff.desc.trim() || 'No description yet.', family: fam, css: "font-family:'" + fam + "',sans-serif;font-weight:700", shown: true }], nextId: st.nextId + 1, fform: null });
+      this.flash('Saved ' + name + '.');
+    };
+
+    const f = st.form;
+    const upd = (o) => set({ form: { ...f, ...o, err: '' } });
+    const saveForm = () => {
+      const name = f.name.trim();
+      if (!name) { set({ form: { ...f, err: 'Enter a name.' } }); return; }
+      if (f.mode === 'add' && !f.zip) { set({ form: { ...f, err: 'Choose the template .zip.' } }); return; }
+      if (f.mode === 'add' && !f.img) { set({ form: { ...f, err: 'Choose a preview image.' } }); return; }
+      if (f.mode === 'add') {
+        set({ templates: [...st.templates, { id: st.nextId, name, desc: f.desc.trim() || 'No description yet.', long: '', kind: 'plain', shown: f.shown }], nextId: st.nextId + 1, form: null });
+        this.flash('Saved ' + name + '.');
+      } else {
+        set({ templates: st.templates.map((x) => x.id === f.id ? { ...x, name, desc: f.desc.trim() || x.desc, shown: f.shown } : x), form: null });
+        this.flash('Saved ' + name + '.');
+      }
+    };
+
+    const c = st.confirm;
+    const confDo = () => {
+      if (!c) return;
+      if (c.kind === 'job') { set({ jobs: st.jobs.filter((j) => j.id !== c.id), confirm: null }); this.flash('Job deleted.'); }
+      if (c.kind === 'cancel') { set({ jobs: st.jobs.map((j) => j.id === c.id ? { ...j, status: 'Failed', note: 'Cancelled at Agent ' + j.stage, why: 'Cancelled by admin.' } : j), confirm: null }); this.flash('Job cancelled.'); }
+      if (c.kind === 'user') { set({ users: st.users.map((u) => u.id === c.id ? { ...u, blocked: true } : u), confirm: null }); this.flash('User blocked.'); }
+      if (c.kind === 'colour') { set({ colours: st.colours.filter((x) => x.id !== c.id), confirm: null }); this.flash('Colour set removed.'); }
+      if (c.kind === 'font') { set({ fonts: st.fonts.filter((x) => x.id !== c.id), confirm: null }); this.flash('Font removed.'); }
+      if (c.kind === 'tpl') { set({ templates: st.templates.filter((t) => t.id !== c.id), confirm: null }); this.flash('Template deleted.'); }
+    };
+
+    return {
+      theme: this.props.theme ?? 'dark',
+      openAddColour: () => set({ cform: { name: '', c1: '#2B2D42', c2: '#EDF2F4', c3: '#D90429', err: '' } }),
+      cfOpen: !!cf, cfName: cf ? cf.name : '', cfC1: cf ? cf.c1 : '#000000', cfC2: cf ? cf.c2 : '#000000', cfC3: cf ? cf.c3 : '#000000', cfErr: cf ? cf.err : '',
+      onCfName: (e) => updC({ name: e.target.value }), onCfC1: (e) => updC({ c1: e.target.value }), onCfC2: (e) => updC({ c2: e.target.value }), onCfC3: (e) => updC({ c3: e.target.value }),
+      cancelColour: () => set({ cform: null }), saveColour,
+      openAddFont: () => set({ fform: { name: '', desc: '', family: '', err: '' } }),
+      ffOpen: !!ff, ffName: ff ? ff.name : '', ffDesc: ff ? ff.desc : '', ffFamily: ff ? ff.family : '', ffErr: ff ? ff.err : '',
+      onFfName: (e) => updF({ name: e.target.value }), onFfDesc: (e) => updF({ desc: e.target.value }), onFfFamily: (e) => updF({ family: e.target.value }),
+      cancelFont: () => set({ fform: null }), saveFont,
+      navItems, filters, jobRows, noJobs: jobRows.length === 0, userRows, tplRows, noTpl: tplRows.length === 0, colourRows, fontRows,
+      isJobs: st.view === 'jobs', isUsers: st.view === 'users', isTpl: st.view === 'tpl', isSet: st.view === 'set',
+      openAdd: () => set({ form: { mode: 'add', id: 0, name: '', desc: '', zip: '', img: '', shown: true, err: '' } }),
+      formOpen: !!f,
+      formTitle: f ? (f.mode === 'add' ? 'Add a template' : 'Edit ' + f.name) : '',
+      fName: f ? f.name : '', fDesc: f ? f.desc : '',
+      onName: (e) => upd({ name: e.target.value }), onDesc: (e) => upd({ desc: e.target.value }),
+      onZip: (e) => upd({ zip: (e.target.files && e.target.files[0]) ? e.target.files[0].name : '' }),
+      onImg: (e) => upd({ img: (e.target.files && e.target.files[0]) ? e.target.files[0].name : '' }),
+      zipLabel: f ? (f.zip || (f.mode === 'edit' ? 'Current files kept. Drop a .zip to replace.' : 'Choose a .zip of the React template')) : '',
+      imgLabel: f ? (f.img || (f.mode === 'edit' ? 'Current image kept. Choose a .png to replace.' : 'Choose a .png shown to users')) : '',
+      fShown: f ? f.shown : true, fSwBg: f && f.shown ? '#EC4899' : 'var(--line2)', fKnob: f && f.shown ? '19px' : '3px',
+      toggleFormShown: () => upd({ shown: !f.shown }),
+      formErr: f ? f.err : '', saveLabel: f && f.mode === 'edit' ? 'Save changes' : 'Save template',
+      cancelForm: () => set({ form: null }), saveForm,
+      hasMsg: !!st.msg, msg: st.msg,
+      msgBg: st.msgBad ? 'var(--bad-bg)' : 'var(--panel2)', msgColor: st.msgBad ? 'var(--bad)' : 'var(--text)', msgBorder: st.msgBad ? 'var(--bad)' : 'var(--line2)',
+      showConfirm: !!c, confTitle: c ? c.title : '', confText: c ? c.text : '', confOk: c ? c.ok : '', confBack: c ? c.back : '',
+      confCancel: () => set({ confirm: null }), confDo
+    };
+  }
+}
+</script>
+</body>
+</html>

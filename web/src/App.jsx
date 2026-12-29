@@ -6,6 +6,7 @@ import JobView from "./pages/JobView.jsx";
 import Settings from "./pages/Settings.jsx";
 import Login from "./pages/Login.jsx";
 import RequireSignIn from "./RequireSignIn.jsx";
+import DevKit from "./pages/DevKit.jsx";
 
 export default function App() {
   return (
@@ -17,6 +18,7 @@ export default function App() {
         <Route path="settings" element={<Settings />} />
         <Route path=":id" element={<JobView />} />
       </Route>
+      {import.meta.env.DEV && <Route path="/dev-kit" element={<DevKit />} />}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );

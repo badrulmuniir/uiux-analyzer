@@ -73,6 +73,7 @@ try {
   // ---- the screen, in both themes
   for (const theme of ['dark', 'light']) {
     const context = await browser.newContext({ colorScheme: theme, viewport: { width: 1280, height: 800 } });
+    await context.addInitScript(() => localStorage.setItem('arcwise-theme', 'system'));
     const page = await context.newPage();
     for (const p of ['/app', '/app/settings', '/app/aaaaaaaaaa']) {
       await page.goto(APP + p);
@@ -85,7 +86,7 @@ try {
     ok(`${theme}: one h1, one main, no password or email field, no error`, await page.locator('h1').count() === 1 && await page.locator('main').count() === 1 && await page.locator('input').count() === 0 && await page.getByRole('alert').count() === 0);
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: path.join(OUT, `login-${theme}.png`) });
-    await page.keyboard.press('Tab');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Tab'); // "Pause motion", the logo link, the button
     const focus = await button.evaluate((b) => ({ here: document.activeElement === b, outline: getComputedStyle(b).outlineStyle }));
     ok(`${theme}: the keyboard reaches the button and the focus shows`, focus.here && focus.outline === 'solid', JSON.stringify(focus));
     for (const [query, text] of [['not_allowed', 'This Google account is not approved yet. Ask the owner to add it.'], ['failed', 'Sign-in did not work. Try again.']]) {

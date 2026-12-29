@@ -1,17 +1,22 @@
 import { useEffect, useState } from "react";
-import { Navigate, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { getMe } from "../api.js";
+import Logo from "../components/Logo.jsx";
+import PauseMotion from "../components/PauseMotion.jsx";
+import Wordmark from "../components/Wordmark.jsx";
+import "../styles/login.css";
 
+// The port of design/arcwise-v3/source/Login.dc.html.
 const ERRORS = { not_allowed: "This Google account is not approved yet. Ask the owner to add it." };
 const FAILED = "Sign-in did not work. Try again.";
 
 // Google's mark, in Google's four colours
 const GoogleG = () => (
-  <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
-    <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
-    <path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z" />
-    <path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z" />
-    <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
+  <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true" focusable="false">
+    <path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.9c1.7-1.57 2.7-3.88 2.7-6.62z" />
+    <path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.9-2.26c-.8.54-1.84.86-3.06.86-2.34 0-4.33-1.58-5.04-3.71H.96v2.33A9 9 0 0 0 9 18z" />
+    <path fill="#FBBC05" d="M3.96 10.71A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.17.28-1.71V4.96H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.04l3-2.33z" />
+    <path fill="#EA4335" d="M9 3.58c1.32 0 2.51.45 3.44 1.35l2.58-2.58A9 9 0 0 0 9 0 9 9 0 0 0 .96 4.96l3 2.33C4.67 5.16 6.66 3.58 9 3.58z" />
   </svg>
 );
 
@@ -20,7 +25,7 @@ export default function Login() {
   const error = params.get("error");
   const [signedIn, setSignedIn] = useState(false);
 
-  useEffect(() => { document.title = "Sign in · ArcWise"; }, []);
+  useEffect(() => { document.title = "Sign in to ArcWise"; }, []);
   useEffect(() => {
     const ctl = new AbortController();
     getMe(ctl.signal).then(() => setSignedIn(true)).catch(() => {}); // not signed in: stay here
@@ -29,16 +34,23 @@ export default function Login() {
 
   if (signedIn) return <Navigate to="/app" replace />;
   return (
-    <main className="login">
-      <div className="card login-card">
-        <div className="brand login-brand h"><img src="/logo-pink.png" alt="" /><span className="wordmark">ArcWise</span></div>
-        <h1 className="h">Sign in to ArcWise</h1>
-        <p>Use your Google account to keep your jobs private.</p>
+    <div className="login">
+      <PauseMotion floating />
+      <div className="login-bg" aria-hidden="true"><Logo size="min(820px,105vmin)" /></div>
+      <main className="login-card">
+        <Link to="/" className="login-home" aria-label="ArcWise home">
+          <Logo small size={58} style={{ margin: -7 }} />
+          <Wordmark size={28} />
+        </Link>
+        <div>
+          <h1 className="h">Sign in to ArcWise</h1>
+          <p className="login-lead">Use your Google account to upload a site and see your jobs.</p>
+        </div>
         {error !== null && <p className="err" role="alert">{Object.hasOwn(ERRORS, error) ? ERRORS[error] : FAILED}</p>}
         {/* a full page load: the server sends the browser on to Google */}
-        <a className="btn btn-w" href="/auth/google"><GoogleG />Continue with Google</a>
-        <p className="muted login-note">Only approved Google accounts can sign in while ArcWise is in testing.</p>
-      </div>
-    </main>
+        <a className="gbtn" href="/auth/google"><span className="gmark"><GoogleG /></span>Continue with Google</a>
+        <p className="login-note">Only approved Google accounts can sign in while ArcWise is in testing.</p>
+      </main>
+    </div>
   );
 }

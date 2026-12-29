@@ -1,13 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 
-// Choice: "light" | "dark" | "system" (default). Saved in localStorage; <html data-theme> always holds the
+// Choice: "light" | "dark" (default) | "system". Saved in localStorage; <html data-theme> always holds the
 // resolved value (light or dark). index.html sets it before first paint, so there is no flash.
 const KEY = "arcwise-theme";
 const Ctx = createContext(null);
 
 const readChoice = () => {
-  try { const v = localStorage.getItem(KEY); return v === "light" || v === "dark" ? v : "system"; }
-  catch { return "system"; }
+  try { const v = localStorage.getItem(KEY); return v === "light" || v === "system" ? v : "dark"; }
+  catch { return "dark"; }
 };
 const systemLight = () => window.matchMedia?.("(prefers-color-scheme: light)").matches;
 
@@ -28,7 +28,7 @@ export function ThemeProvider({ children }) {
 
   const setChoice = useCallback((v) => {
     setChoiceState(v);
-    try { if (v === "system") localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch { /* private mode */ }
+    try { localStorage.setItem(KEY, v); } catch { /* private mode */ }
   }, []);
 
   const value = useMemo(() => ({ choice, resolved, setChoice }), [choice, resolved, setChoice]);
