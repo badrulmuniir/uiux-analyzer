@@ -155,7 +155,10 @@ export function Block({ b, label }) {
       const L = b.ordered ? 'ol' : 'ul';
       return <L className={b.list ? undefined : 'items'}>{b.items.map((it, i) => <li key={i}><Blocks blocks={it.blocks} label={label} /></li>)}</L>;
     }
-    case 'gallery': return <div className="gal">{b.images.map((im, i) => <Figure key={i} im={im} />)}</div>;
+    case 'gallery': { // figure: the source wrapped its pictures in one figure of their own
+      const Box = b.figure ? 'figure' : 'div';
+      return <Box className="gal">{b.images.map((im, i) => <Figure key={i} im={im} />)}{b.caption && <figcaption style={{ gridColumn: '1 / -1' }}><Rich html={b.caption} /></figcaption>}</Box>;
+    }
     case 'media': return (
       <div className="media">
         <div className={b.imageFirst ? undefined : 'last'}><Block b={b.image} /></div>
