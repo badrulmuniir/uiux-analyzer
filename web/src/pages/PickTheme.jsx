@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import Logo from "../components/Logo.jsx";
+import Wordmark from "../components/Wordmark.jsx";
+import NetworkBackground from "../components/NetworkBackground.jsx";
+import "../styles/template.css";
 import { getPreviews, retryPreviews, themePreviewUrl } from "../api.js";
 import { THEMES } from "../util.js";
 import { COLOUR_SETS, FONT_SETS, TEMPLATES, contrastRows } from "../../../shared/design.mjs";
@@ -146,17 +151,19 @@ function FullPreview({ shown, chosen, playing, font, src, fullSrc, previews, onS
     <dialog ref={dialog} className="fp" role="dialog" aria-modal="true" aria-label={`${theme.name} template, full preview`} onCancel={(e) => { e.preventDefault(); onClose(); }}>
       <div className="fp-top">
         <span className="h">ArcWise</span>
-        <button type="button" className="btn" aria-label="Close preview" onClick={onClose} autoFocus>
-          <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" /></svg>Close
-        </button>
+        <div className="fp-btns">
+          <button type="button" className="btn fp-arrow" aria-label={`Show the previous template: ${THEMES[prev].name}`} onClick={() => onSwitch(prev)}><Chevron d="M10 3L5 8l5 5" /></button>
+          <button type="button" className="btn fp-arrow" aria-label={`Show the next template: ${THEMES[next].name}`} onClick={() => onSwitch(next)}><Chevron d="M6 3l5 5-5 5" /></button>
+          <button type="button" className="btn" aria-label="Close preview" onClick={onClose} autoFocus>
+            <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M2 2l10 10M12 2L2 12" /></svg>Close
+          </button>
+        </div>
       </div>
       <div className="fp-body">
         <div className="fp-view">
           {src(shown)
             ? <iframe key={shown} ref={frame} src={fullSrc(shown)} title={`${theme.name} template, full preview. Scroll to see the whole site.`} sandbox="allow-scripts" />
             : <Status name={theme.name} error={previews.error} onRetry={previews.retry} />}
-          <button type="button" className="fp-arrow prev" aria-label={`Show the previous template: ${THEMES[prev].name}`} onClick={() => onSwitch(prev)}><Chevron d="M10 3L5 8l5 5" /></button>
-          <button type="button" className="fp-arrow next" aria-label={`Show the next template: ${THEMES[next].name}`} onClick={() => onSwitch(next)}><Chevron d="M6 3l5 5-5 5" /></button>
         </div>
         <div className="fp-side">
           <div><h2 className="h">{theme.name}</h2><div className="fp-sub">{theme.subtitle}</div></div>
@@ -196,6 +203,10 @@ export default function PickTheme({ file, jobId, pages, template, picked, playin
 
   return (
     <main id="main" className="page pick">
+      <NetworkBackground />
+      <Link to="/app" className="pick-home" aria-label="ArcWise home" onClick={onBack}>
+        <Logo small size={42} style={{ margin: -6 }} /><Wordmark />
+      </Link>
       <ol className="stepbar" aria-label="Steps">
         <li className="done-s">1 Upload, done</li>
         <li aria-current="step">2 Pick template</li>

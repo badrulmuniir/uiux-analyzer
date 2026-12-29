@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { listJobs } from "../api.js";
 import { timeAgo } from "../util.js";
 import { PlusIcon, SidebarIcon } from "../icons.jsx";
@@ -15,6 +15,14 @@ export default function AppLayout() {
   const [offline, setOffline] = useState(false);
   const narrow = () => window.matchMedia("(max-width:640px)").matches;
   const [sideOpen, setSideOpen] = useState(() => !narrow()); // narrow screens: closed, opens over the page
+  const { pathname } = useLocation();
+  useEffect(() => { if (narrow()) setSideOpen(false); }, [pathname]);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width:640px)");
+    const on = () => setSideOpen(!mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   const refresh = useCallback(async (signal) => {
     try {

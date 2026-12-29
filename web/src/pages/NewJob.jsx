@@ -6,6 +6,7 @@ import Logo from "../components/Logo.jsx";
 import NetworkBackground from "../components/NetworkBackground.jsx";
 import "../styles/upload.css";
 import { listHtmlInZip } from "../util.js";
+import { useMotion } from "../motion.jsx";
 import { TEMPLATES } from "../../../shared/design.mjs";
 
 export default function NewJob() {
@@ -22,8 +23,10 @@ export default function NewJob() {
   const [step, setStep] = useState("upload"); // "upload" then "theme" (the Pick template screen)
   const [template, setTemplate] = useState("floatbar");
   const [picked, setPicked] = useState({}); // colours and font the user chose; missing = the template's suggested one
-  // the card previews scroll by themselves; with reduced motion they wait for "Play previews"
-  const [playing, setPlaying] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  // the card previews scroll by themselves; with motion paused (or reduced motion) they wait for "Play previews"
+  const { on: motion } = useMotion();
+  const [playing, setPlaying] = useState(motion);
+  useEffect(() => { setPlaying(motion); }, [motion]);
   const [draft, setDraft] = useState(null); // { id, file, entry }: the uploaded copy that has the previews
   const [maxBytes, setMaxBytes] = useState(null); // the server's upload limit; until known, only the server checks it
 
@@ -32,12 +35,6 @@ export default function NewJob() {
     const ctl = new AbortController();
     getSettings(ctl.signal).then((s) => setMaxBytes(s.uploadLimitBytes)).catch(() => {});
     return () => ctl.abort();
-  }, []);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const on = () => { if (mq.matches) setPlaying(false); };
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
   }, []);
 
   // checks run before anything is uploaded

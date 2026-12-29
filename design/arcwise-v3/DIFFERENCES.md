@@ -54,3 +54,9 @@ Kept up to date during the port. "No server support" means the backend, which th
 - **Text changed to stay true:** Agent 1 "Gives you" drops "Pages, outline, boxes and"; Agent 4 "Next" says the React site is built in the template already picked; finished-agent intros drop "then start Agent N"; the finished text names only the tabs that exist.
 - **Added:** "Problems: before and after" table and "Problems in the React site" under the preview; React site checks with rebuild and retry (in 4 Validation); notices; screenshot downloads; queued, failed and not-found states.
 - **Narrow screens (760 px and less):** sidebars stack above and below the preview.
+
+## Pick template (second step of `/app`, board Template)
+- **Kept from the app:** the step bar, "Back", "Pause previews" and the button "Start analysis" (board: "Build React site"). All agents then run by themselves.
+- **Previews:** the server's real previews of your page, scrolling by themselves; they follow "Pause motion".
+- **Colour and font choices** are radio buttons (arrow keys) with the board's look, not toggle buttons.
+- **Added:** the network background (SPEC 3.3).
