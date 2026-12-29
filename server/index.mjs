@@ -325,7 +325,7 @@ app.post("/api/jobs", (req, res, next) => {
       const mode = req.body?.mode || "";
       if (mode && mode !== "steps") throw new HttpError(400, 'mode must be "steps" or left out');
       const steps = mode === "steps";
-      const { id } = createUpload(req, steps ? { agent: 1 } : {}, steps ? { mode, skipFix: !fixEnabled(), reruns: 0 } : {});
+      const { id } = createUpload(req, steps ? { agent: 1 } : {}, steps ? { mode, skipFix: !fixEnabled(), reruns: 0, task: { agent: 1 }, lastActionAt: new Date().toISOString() } : {});
       await saveRecord(id);
       enqueue(id, steps ? { agent: 1 } : null);
       res.status(201).json({ id });
@@ -376,6 +376,7 @@ app.post("/api/jobs/:id/previews", async (req, res) => { // retry
   const job = await readJob(req.params.id);
   filesGone(job);
   const { meta } = job;
+  if (meta.mode === "steps") touch(req.params.id);
   buildPreviews(req.params.id, meta.entry);
   res.status(202).json(previewStatus(req.params.id));
 });
@@ -414,18 +415,29 @@ app.post("/api/jobs/:id/start", express.json(), async (req, res) => {
 });
 
 // ---- step by step: after each agent the job is "waiting" for one of these -------------------------------------------
-// The job, if it waits after one of the agents allowed. The queue check that follows the last await makes a double
-// click harmless: the second request finds the job no longer waiting.
-async function waitingJob(id, after) {
+// A step-by-step job in the state asked for. The queue check that follows the last await makes a double click harmless:
+// the second request finds the job already queued.
+async function stepJob(id, state, what) {
   const job = await readJob(id);
   filesGone(job);
   if (job.meta.mode !== "steps") throw new HttpError(409, "This job does not run step by step");
   const now = readJson(path.join(jobDir(id), "status.json"));
-  if (queue.includes(id) || now?.state !== "waiting") throw new HttpError(409, "This job is not waiting for the next step");
-  if (!after.includes(now.agent)) throw new HttpError(409, `Not possible after Agent ${now.agent}`);
+  if (queue.includes(id) || now?.state !== state) throw new HttpError(409, what);
   return { meta: readJson(path.join(jobDir(id), "meta.json")), status: now };
 }
+// The job, if it waits after one of the agents allowed.
+async function waitingJob(id, after) {
+  const job = await stepJob(id, "waiting", "This job is not waiting for the next step");
+  if (!after.includes(job.status.agent)) throw new HttpError(409, `Not possible after Agent ${job.status.agent}`);
+  return job;
+}
+// something the user did: the 24 hours a step-by-step job is kept start again
+function touch(id, more = {}) {
+  const file = path.join(jobDir(id), "meta.json");
+  writeJson(file, { ...readJson(file), ...more, lastActionAt: new Date().toISOString() });
+}
 async function start(id, task) {
+  touch(id, { task }); // kept so that a failed agent can be run again
   setStatus(id, { state: "queued", step: 0, stepName: "queued", agent: task.noDesign ? 4 : task.agent, line: null, error: null });
   enqueue(id, task);
   await saveRecord(id);
@@ -468,6 +480,15 @@ app.post("/api/jobs/:id/finish", async (req, res) => {
   await waitingJob(id, [4]);
   await start(id, { agent: 5, noDesign: true });
   res.status(202).json({ id });
+});
+
+// "Retry this agent": the agent that failed runs again, on what the earlier ones saved. No new upload.
+app.post("/api/jobs/:id/retry", async (req, res) => {
+  const { id } = req.params;
+  const { meta, status } = await stepJob(id, "error", "Only a failed agent can be retried");
+  const task = meta.task ?? { agent: status.agent };
+  await start(id, task);
+  res.status(202).json({ id, agent: task.noDesign ? 4 : task.agent });
 });
 
 // Only a draft (never analysed) can be deleted one at a time; used when another file is chosen.
@@ -679,8 +700,11 @@ async function cleanup() {
     const dir = path.join(JOBS, d.name);
     const st = readJson(path.join(dir, "status.json"));
     if (st && ACTIVE.has(st.state)) continue;
-    const created = Date.parse(readJson(path.join(dir, "meta.json"))?.createdAt) || fs.statSync(dir).mtimeMs;
-    if (Date.now() - created > MAX_AGE_MS) {
+    // 24 hours after upload; a step-by-step job, 24 hours after its last action (an agent ending, or the user asking)
+    const meta = readJson(path.join(dir, "meta.json"));
+    let since = Date.parse(meta?.createdAt) || fs.statSync(dir).mtimeMs;
+    if (meta?.mode === "steps") since = Math.max(since, Date.parse(meta.lastActionAt) || 0, Date.parse(st?.updatedAt) || 0);
+    if (Date.now() - since > MAX_AGE_MS) {
       await saveRecord(d.name); // the record stays after the files
       fs.rmSync(dir, { recursive: true, force: true });
       console.log(`cleanup: removed job ${d.name} (older than 24 h)`);

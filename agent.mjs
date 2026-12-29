@@ -49,7 +49,8 @@ const elements = (issues) => issues.reduce((n, i) => n + (i.nodes?.length ?? 0),
 
 // result.json so far: the same names as the finished one, with "partial": true. e2e.mjs writes the whole file later.
 function partial() {
-  const two = readAgent(workdir, 2);
+  const one = readAgent(workdir, 1);
+  const two = readAgent(workdir, 2) ?? (one && { issues: evaluate(one.issues).issues, score: null }); // after Agent 1: no score yet
   if (!two) return;
   const four = readAgent(workdir, 4);
   const fixedCopy = !skipFix && readAgent(workdir, 3) && !readAgent(workdir, 3).skipped && fs.existsSync(path.join(candidate, entry));
@@ -94,6 +95,8 @@ const run = {
     say(2);
     await shot(original, before, 'Before/after screenshots could not be created');
     writeAgent(workdir, 1, { entry, issues, pages, pagesNotChecked: Math.max(others.length - MAX_OTHER_PAGES, 0) });
+    status.set({ issuesFound: ids(issues).length });
+    partial();
   },
 
   async 2() {

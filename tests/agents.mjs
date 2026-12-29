@@ -69,7 +69,7 @@ try {
     if (n === 1) {
       const a = read(one, 'agents/1.json');
       ok('agent 1: every page is looked at, the entry first', a.pages.map((p) => p.name).join() === 'index.html,menu.html' && a.pages.every((p) => p.problems > 0) && a.issues.every((i) => !i.page), a.pages.map((p) => `${p.name}:${p.problems}`).join());
-      ok('agent 1: the original is pictured, nothing is scored yet', has(one, 'previews/before.png') && !has(one, 'result.json') && !has(one, 'candidate'));
+      ok('agent 1: the original is pictured, the problems are listed, nothing is scored yet', has(one, 'previews/before.png') && read(one, 'result.json').scoreBefore === null && read(one, 'result.json').issues.length > 0 && !has(one, 'candidate'));
     }
     if (n === 2) ok('agent 2: a partial result with the score', read(one, 'result.json').partial === true && read(one, 'result.json').scoreBefore < 100 && read(one, 'result.json').scoreAfter === null);
     if (n === 3) ok('agent 3: a fixed copy and its picture, not judged yet', has(one, 'candidate/index.html') && has(one, 'previews/after.png') && read(one, 'result.json').fixAccepted === null);

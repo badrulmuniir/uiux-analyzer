@@ -88,7 +88,9 @@ try {
   const JOBS = path.join(TMP, 'jobs');
   const has = (id, f) => fs.existsSync(path.join(JOBS, id, ...f.split('/')));
   const json = (id, f) => JSON.parse(fs.readFileSync(path.join(JOBS, id, f), 'utf8'));
-  const age = (id) => fs.writeFileSync(path.join(JOBS, id, 'meta.json'), JSON.stringify({ ...json(id, 'meta.json'), createdAt: new Date(Date.now() - 25 * 3600 * 1000).toISOString() }));
+  const ago = (h) => new Date(Date.now() - h * 3600 * 1000).toISOString();
+  const rewrite = (dir, id, file, more) => { const f = path.join(dir, id, file); fs.writeFileSync(f, JSON.stringify({ ...JSON.parse(fs.readFileSync(f, 'utf8')), ...more })); };
+  const age = (id, dir = JOBS) => { rewrite(dir, id, 'meta.json', { createdAt: ago(30), lastActionAt: ago(25) }); rewrite(dir, id, 'status.json', { updatedAt: ago(25) }); };
   await startServer({ JOBS_DIR: JOBS });
 
   // ---- one job, to the React site
@@ -96,7 +98,7 @@ try {
   const id = await newJob();
   ok('next while an agent runs: 409', (await next(id, 2)).status === 409);
   let j = await waiting(id, 1);
-  ok('upload runs Agent 1, then the job waits', j.result === null && has(id, 'agents/1.json') && !has(id, 'agents/2.json'));
+  ok('upload runs Agent 1, then the job waits', j.result.partial === true && j.result.scoreBefore === null && j.result.issuesFound > 0 && has(id, 'agents/1.json') && !has(id, 'agents/2.json'));
   ok('the job list says waiting', (await call('/api/jobs')).data.find((x) => x.id === id)?.status === 'waiting' || (await call('/api/jobs')).data.find((x) => x.id === id)?.state === 'waiting');
   const wrong = [await next(id, 3), await post(`/api/jobs/${id}/start`, {}), await call(`/api/jobs/${id}`, { method: 'DELETE' }), await post(`/api/jobs/${id}/rebuild`, {}), await post(`/api/jobs/${id}/finish`), await post(`/api/jobs/${id}/rerun`)];
   ok('after Agent 1: wrong agent, start, delete, rebuild, finish and rerun are all 409', wrong.every((r) => r.status === 409), wrong.map((r) => r.status).join());
@@ -142,6 +144,23 @@ try {
   ok('report and fixed site download, no React site', (await call(`/api/jobs/${plain}/download/report`)).status === 200
     && (await call(`/api/jobs/${plain}/download/fixed-site`)).status === 200 && (await call(`/api/jobs/${plain}/download/react-site`)).status !== 200);
 
+  // ---- retry: an agent that failed runs again, without a new upload
+  const fragile = await newJob();
+  await waiting(fragile, 1);
+  await walk(fragile, 2, 2);
+  ok('retry without a failure: 409', (await post(`/api/jobs/${fragile}/retry`)).status === 409);
+  const edits = fs.readFileSync(EDITS, 'utf8');
+  fs.writeFileSync(EDITS, 'not JSON: the stand-in for the model fails');
+  await next(fragile, 3);
+  j = await waitFor('Agent 3 fails', async () => { const x = (await call(`/api/jobs/${fragile}`)).data; return x.status.state === 'error' && x; });
+  ok('a failed Agent 3 says which agent, and keeps the earlier results', j.status.agent === 3 && !!j.status.error && has(fragile, 'agents/2.json'));
+  ok('a failed job cannot go on by itself', (await next(fragile, 4)).status === 409);
+  fs.writeFileSync(EDITS, edits);
+  const retried = await Promise.all([post(`/api/jobs/${fragile}/retry`), post(`/api/jobs/${fragile}/retry`)]);
+  ok('retry starts the failed agent once', retried.map((r) => r.status).sort().join() === '202,409', retried.map((r) => r.status).join());
+  j = await waiting(fragile, 3);
+  ok('and the job goes on', has(fragile, 'candidate/index.html') && !j.status.error);
+
   // ---- restart, age, delete all
   const left = await newJob();
   await waiting(left, 1);
@@ -150,9 +169,12 @@ try {
   ok('a restart leaves a waiting job alone', j.status.state === 'waiting' && j.status.agent === 1, j.status.state);
   await walk(left, 2, 2);
   ok('and it goes on', has(left, 'agents/2.json'));
+  rewrite(JOBS, left, 'meta.json', { createdAt: ago(30) });
+  await startServer({ JOBS_DIR: JOBS });
+  ok('uploaded 30 hours ago but used since: kept', fs.existsSync(path.join(JOBS, left)));
   age(left);
   await startServer({ JOBS_DIR: JOBS });
-  ok('a waiting job older than 24 hours is deleted', !fs.existsSync(path.join(JOBS, left)) && (await call(`/api/jobs/${left}`)).status === 404);
+  ok('a waiting job left alone for more than 24 hours is deleted', !fs.existsSync(path.join(JOBS, left)) && (await call(`/api/jobs/${left}`)).status === 404);
   const last = await newJob();
   await waiting(last, 1);
   const wiped = await call('/api/jobs', { method: 'DELETE' });
@@ -184,7 +206,7 @@ try {
   ok('another web page cannot start an agent', foreign.status === 403);
   await walk(mine, 2, 2, a);
   ok('the record has the score', Number.isFinite((await waitFor('score', async () => { const r = await row(); return r.score_before !== null && r; })).score_before));
-  fs.writeFileSync(path.join(DBJOBS, mine, 'meta.json'), JSON.stringify({ ...JSON.parse(fs.readFileSync(path.join(DBJOBS, mine, 'meta.json'), 'utf8')), createdAt: new Date(Date.now() - 25 * 3600 * 1000).toISOString() }));
+  age(mine, DBJOBS);
   await startServer(on);
   const after = await row();
   const seen = (await call(`/api/jobs/${mine}`, { as: a })).data;
