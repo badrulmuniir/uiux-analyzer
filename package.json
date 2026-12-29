@@ -13,6 +13,7 @@
     "test:upload": "node tests/upload.mjs",
     "test:fix": "node tests/fix-split.mjs",
     "test:agents": "node tests/agents.mjs",
+    "test:steps": "node tests/steps-api.mjs",
     "test:login": "node tests/login.mjs",
     "test:auth": "node tests/auth.mjs",
     "test:db": "node tests/db.mjs",

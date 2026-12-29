@@ -37,6 +37,8 @@ const MAX_UNPACKED = setting("MAX_UNPACKED_MB", 300) * 1024 * 1024; // zip-bomb 
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const ID_RE = /^[a-z0-9]{10}$/;
 const ACTIVE = new Set(["queued", "running"]);
+// a step-by-step job may run Agent 2 again this many times
+const MAX_RERUNS = 3;
 const fixEnabled = () => process.env.SKIP_FIX !== "1";
 // a test server with fake fixes (improver.mjs) needs no key
 const keyConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim() || process.env.ARCWISE_TEST_EDITS);
@@ -137,8 +139,11 @@ const filesGone = (job) => {
 // ---- queue: one job at a time -------------------------------------------------------------------------------------
 const queue = [];
 let current = null;
+// The next run of a step-by-step job: { agent } (1 to 5), noDesign for "Finish without new design". None: a full run.
+const tasks = new Map();
 
-function enqueue(id) {
+function enqueue(id, task) {
+  if (task) tasks.set(id, task);
   queue.push(id);
   next();
 }
@@ -155,27 +160,39 @@ function runJob(id) {
     const dir = path.join(JOBS, id);
     let tail = "";
     let settled = false;
+    const task = tasks.get(id);
+    tasks.delete(id);
+    const oneAgent = task && task.agent < 5 && !task.noDesign; // agent.mjs; ends "waiting". Everything else ends "done".
     const finish = (why) => {
       if (settled) return;
       settled = true;
       try {
         const st = readJson(path.join(dir, "status.json"));
-        if (!st || st.state !== "done") setStatus(id, { state: "error", error: (why || tail || "The job failed").slice(0, 300) });
+        // queued again: the next agent was asked for while this one's process was still ending
+        if (!queue.includes(id) && (!st || st.state !== (oneAgent ? "waiting" : "done"))) setStatus(id, { state: "error", error: (why || tail || "The job failed").slice(0, 300) });
       } catch (e) { console.error(`job ${id}: could not write status:`, e.message); }
       saveRecord(id).finally(resolve);
     };
     try {
-      if (fixEnabled() && !keyConfigured()) {
+      const meta = readJson(path.join(dir, "meta.json"));
+      // a step-by-step job keeps the setting it started with: its later agents read what the earlier ones did
+      const skipFix = meta.mode === "steps" ? meta.skipFix : !fixEnabled();
+      const needsKey = !task || task.agent === 3 || task.agent === 4;
+      if (!skipFix && needsKey && !keyConfigured()) {
         throw new Error("ANTHROPIC_API_KEY is not set. Add it to .env, or start the server with SKIP_FIX=1 to analyze without AI fixes.");
       }
-      const meta = readJson(path.join(dir, "meta.json"));
-      const args = ["e2e.mjs", "--workdir", dir, "--input", path.join(dir, "upload", ...meta.entry.split("/"))];
-      if (!fixEnabled()) args.push("--skip-fix");
-      args.push(`--template=${drawnBy(meta.template)}`);
-      if (meta.colours) args.push(`--colours=${meta.colours}`);
-      if (meta.font) args.push(`--font=${meta.font}`);
+      const args = oneAgent ? ["agent.mjs", String(task.agent)] : ["e2e.mjs"];
+      args.push("--workdir", dir, "--input", path.join(dir, "upload", ...meta.entry.split("/")));
+      if (skipFix) args.push("--skip-fix");
+      if (!oneAgent) {
+        if (task) args.push("--from-agents");
+        if (task?.noDesign) args.push("--no-design");
+        args.push(`--template=${drawnBy(meta.template)}`);
+        if (meta.colours) args.push(`--colours=${meta.colours}`);
+        if (meta.font) args.push(`--font=${meta.font}`);
+      }
       setStatus(id, { state: "running", step: 0, stepName: "starting" });
-      const log = fs.createWriteStream(path.join(dir, "server.log"));
+      const log = fs.createWriteStream(path.join(dir, "server.log"), { flags: meta.mode === "steps" ? "a" : "w" }); // every agent
       const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
       const onData = (b) => {
         log.write(b);
@@ -278,7 +295,7 @@ async function ownerOf(id) {
 }
 
 // Validate the zip, write the job folder, return its id. Nothing is left behind on failure.
-function createUpload(req, state = {}) {
+function createUpload(req, state = {}, extra = {}) {
   if (!req.file) throw new HttpError(400, 'No file uploaded: send a .zip in the multipart field "file"');
   const choice = parseChoice(req.body); // template, colours, font
   if (choice.error) throw new HttpError(400, choice.error);
@@ -291,7 +308,7 @@ function createUpload(req, state = {}) {
       fs.mkdirSync(path.dirname(f.target), { recursive: true });
       fs.writeFileSync(f.target, f.entry.getData());
     }
-    writeJson(path.join(dir, "meta.json"), { originalName: req.file.originalname, createdAt: new Date().toISOString(), entry, ...choice, ...(req.user && { userId: req.user.id }) });
+    writeJson(path.join(dir, "meta.json"), { originalName: req.file.originalname, createdAt: new Date().toISOString(), entry, ...choice, ...extra, ...(req.user && { userId: req.user.id }) });
     writeJson(path.join(dir, "status.json"), { ...baseStatus(), ...state });
     return { id, entry };
   } catch (e) {
@@ -304,9 +321,13 @@ app.post("/api/jobs", (req, res, next) => {
   upload.single("file")(req, res, async (err) => {
     if (err) return next(err);
     try {
-      const { id } = createUpload(req);
+      // mode "steps": Agent 1 runs, then the job waits for POST /next. Without it all agents run, one after another.
+      const mode = req.body?.mode || "";
+      if (mode && mode !== "steps") throw new HttpError(400, 'mode must be "steps" or left out');
+      const steps = mode === "steps";
+      const { id } = createUpload(req, steps ? { agent: 1 } : {}, steps ? { mode, skipFix: !fixEnabled(), reruns: 0 } : {});
       await saveRecord(id);
-      enqueue(id);
+      enqueue(id, steps ? { agent: 1 } : null);
       res.status(201).json({ id });
     } catch (e) { next(e); }
   });
@@ -390,6 +411,63 @@ app.post("/api/jobs/:id/start", express.json(), async (req, res) => {
   await saveRecord(id);
   enqueue(id);
   res.json({ id });
+});
+
+// ---- step by step: after each agent the job is "waiting" for one of these -------------------------------------------
+// The job, if it waits after one of the agents allowed. The queue check that follows the last await makes a double
+// click harmless: the second request finds the job no longer waiting.
+async function waitingJob(id, after) {
+  const job = await readJob(id);
+  filesGone(job);
+  if (job.meta.mode !== "steps") throw new HttpError(409, "This job does not run step by step");
+  const now = readJson(path.join(jobDir(id), "status.json"));
+  if (queue.includes(id) || now?.state !== "waiting") throw new HttpError(409, "This job is not waiting for the next step");
+  if (!after.includes(now.agent)) throw new HttpError(409, `Not possible after Agent ${now.agent}`);
+  return { meta: readJson(path.join(jobDir(id), "meta.json")), status: now };
+}
+async function start(id, task) {
+  setStatus(id, { state: "queued", step: 0, stepName: "queued", agent: task.noDesign ? 4 : task.agent, line: null, error: null });
+  enqueue(id, task);
+  await saveRecord(id);
+}
+
+// body: { agent: the one to start (2 to 5) }, and for Agent 5 also { template, colours, font }
+app.post("/api/jobs/:id/next", express.json(), async (req, res) => {
+  const { id } = req.params;
+  const { meta, status } = await waitingJob(id, [1, 2, 3, 4]);
+  if (req.body?.agent !== status.agent + 1) throw new HttpError(409, `The next agent is ${status.agent + 1}`);
+  if (status.agent === 4) {
+    if (!req.body.template) throw new HttpError(400, "Pick a template first: send template");
+    const choice = parseChoice(req.body, savedChoice(meta));
+    if (choice.error) throw new HttpError(400, choice.error);
+    writeJson(path.join(jobDir(id), "meta.json"), { ...meta, ...choice });
+  }
+  await start(id, { agent: status.agent + 1 });
+  res.status(202).json({ id });
+});
+
+// "Run again from Agent 2": what Agents 2 to 4 made is thrown away. Offered after Agent 4, ${MAX_RERUNS} times per job.
+app.post("/api/jobs/:id/rerun", async (req, res) => {
+  const { id } = req.params;
+  const { meta } = await waitingJob(id, [4]);
+  const reruns = meta.reruns ?? 0;
+  if (reruns >= MAX_RERUNS) throw new HttpError(409, `"Run again from Agent 2" can be used ${MAX_RERUNS} times for one job`);
+  const dir = jobDir(id);
+  for (const f of ["agents/2.json", "agents/3.json", "agents/4.json", "candidate", "previews/after.png", "result.json", "report.pdf"]) {
+    fs.rmSync(path.join(dir, ...f.split("/")), { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+  }
+  writeJson(path.join(dir, "meta.json"), { ...meta, reruns: reruns + 1 });
+  writeJson(path.join(dir, "status.json"), { ...baseStatus(), agent: 2 });
+  await start(id, { agent: 2 });
+  res.status(202).json({ id, rerunsLeft: MAX_RERUNS - reruns - 1 });
+});
+
+// "Finish without new design": the report and the fixed site, no React site
+app.post("/api/jobs/:id/finish", async (req, res) => {
+  const { id } = req.params;
+  await waitingJob(id, [4]);
+  await start(id, { agent: 5, noDesign: true });
+  res.status(202).json({ id });
 });
 
 // Only a draft (never analysed) can be deleted one at a time; used when another file is chosen.
@@ -591,6 +669,7 @@ async function recordRemovedFiles() {
   for (const row of await db.withFiles()) {
     if (row.id === current || queue.includes(row.id) || fs.existsSync(path.join(JOBS, row.id))) continue;
     if (ACTIVE.has(row.status)) await db.interrupted(row.id, row.progress);
+    else if (row.status === "waiting") await db.interrupted(row.id, row.progress, "The files were deleted before the job was finished");
     await db.markFilesRemoved(row.id);
   }
 }
