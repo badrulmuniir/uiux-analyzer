@@ -60,3 +60,8 @@ Kept up to date during the port. "No server support" means the backend, which th
 - **Previews:** the server's real previews of your page, scrolling by themselves; they follow "Pause motion".
 - **Colour and font choices** are radio buttons (arrow keys) with the board's look, not toggle buttons.
 - **Added:** the network background (SPEC 3.3).
+
+## Job page: Agent 5 (board FlowBuild)
+- Same page as Flow, in its Agent 5 state. The template was picked before Agent 1, so there is no pick step here.
+- The run lines are the real steps (Extract content, Build React site, Check the React site, Check the new site), not the board's three.
+- The preview under the running logo shows the screenshot of the original page.
