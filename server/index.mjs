@@ -38,7 +38,8 @@ const MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const ID_RE = /^[a-z0-9]{10}$/;
 const ACTIVE = new Set(["queued", "running"]);
 const fixEnabled = () => process.env.SKIP_FIX !== "1";
-const keyConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+// a test server with fake fixes (improver.mjs) needs no key
+const keyConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim() || process.env.ARCWISE_TEST_EDITS);
 
 fs.mkdirSync(JOBS, { recursive: true });
 

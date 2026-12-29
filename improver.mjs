@@ -129,7 +129,22 @@ function findCssRange(content, find) {
   return { hit, blocks, inline, idx };
 }
 
+// Tests only: ARCWISE_TEST_EDITS names a JSON file that stands in for the model, so no test ever calls the Claude API.
+// { "edits": [...] } is used for every attempt; { "attempts": [[...], [...]] } one list per attempt, the last one repeating.
+function testEdits(file) {
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!data.attempts) return data.edits;
+  const count = `${file}.count`;
+  const n = fs.existsSync(count) ? Number(fs.readFileSync(count, 'utf8')) : 0;
+  fs.writeFileSync(count, String(n + 1));
+  return data.attempts[Math.min(n, data.attempts.length - 1)];
+}
+
 export async function improveAll(issues, files, feedback = '') {
+  if (process.env.ARCWISE_TEST_EDITS) {
+    console.warn('TEST: fixes come from ARCWISE_TEST_EDITS, not from the Claude API');
+    return { edits: testEdits(process.env.ARCWISE_TEST_EDITS) };
+  }
   const htmlIssues = issues.filter((i) => HTML_RULES.includes(i.id));
   const cssIssues = issues.filter((i) => CSS_RULES.includes(i.id));
   const work = { ...files }; // in-memory copy; never written to disk
