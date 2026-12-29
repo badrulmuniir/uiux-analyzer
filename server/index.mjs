@@ -22,7 +22,11 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const JOBS = process.env.JOBS_DIR ? path.resolve(process.env.JOBS_DIR) : path.join(ROOT, "jobs");
 const PREVIEW_TEMPLATES = Object.keys(TEMPLATES);
 const PORT = Number(process.env.PORT) || 3001;
-const MAX_ZIP = 50 * 1024 * 1024;
+// upload limit in MB (MiB): MAX_UPLOAD_MB, a whole number; 50 when not set
+const askedMb = process.env.MAX_UPLOAD_MB?.trim();
+const MAX_UPLOAD_MB = /^[1-9]\d*$/.test(askedMb || "") ? Number(askedMb) : 50;
+if (askedMb && MAX_UPLOAD_MB !== Number(askedMb)) console.error("WARNING: MAX_UPLOAD_MB must be a whole number above 0. Using 50.");
+const MAX_ZIP = MAX_UPLOAD_MB * 1024 * 1024;
 const MAX_FILES = 500;
 const MAX_UNPACKED = 300 * 1024 * 1024; // zip-bomb guard
 const MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -545,13 +549,19 @@ app.get("/api/jobs/:id/preview/:name", async (req, res) => {
   res.sendFile(file);
 });
 
+// multer stops reading at the limit, so the size comes from the request length (the file plus a few hundred bytes)
+const tooLarge = (req) => {
+  const bytes = Number(req.headers["content-length"]);
+  const size = bytes > MAX_ZIP ? `That file is ${(bytes / 1048576).toFixed(1)} MB.` : "That file is too large.";
+  return `${size} The limit is ${MAX_UPLOAD_MB} MB.`;
+};
 app.use((req, res) => res.status(404).json({ error: "Not found" }));
 app.use((err, req, res, next) => {
   if (res.headersSent) return next(err);
   if (err instanceof HttpError) return res.status(err.status).json({ error: err.message });
   if (err instanceof multer.MulterError) {
     return err.code === "LIMIT_FILE_SIZE"
-      ? res.status(413).json({ error: "The file is larger than 50 MB" })
+      ? res.status(413).json({ error: tooLarge(req) })
       : res.status(400).json({ error: `Upload error: ${err.message}. Send one .zip in the field "file"` });
   }
   console.error(err);

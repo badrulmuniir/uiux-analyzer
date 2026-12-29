@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { useNavigate, useOutletContext } from "react-router-dom";
-import { createDraft, deleteDraft, startJob } from "../api.js";
+import { createDraft, deleteDraft, getSettings, startJob } from "../api.js";
 import PickTheme from "./PickTheme.jsx";
-import { MAX_BYTES, listHtmlInZip } from "../util.js";
+import { listHtmlInZip } from "../util.js";
 import { TEMPLATES } from "../../../shared/design.mjs";
 
 export default function NewJob() {
@@ -22,8 +22,14 @@ export default function NewJob() {
   // the card previews scroll by themselves; with reduced motion they wait for "Play previews"
   const [playing, setPlaying] = useState(() => !window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [draft, setDraft] = useState(null); // { id, file, entry }: the uploaded copy that has the previews
+  const [maxBytes, setMaxBytes] = useState(null); // the server's upload limit; until known, only the server checks it
 
   useEffect(() => { document.title = "New job · ArcWise"; }, []);
+  useEffect(() => {
+    const ctl = new AbortController();
+    getSettings(ctl.signal).then((s) => setMaxBytes(s.uploadLimitBytes)).catch(() => {});
+    return () => ctl.abort();
+  }, []);
   useEffect(() => {
     const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
     const on = () => { if (mq.matches) setPlaying(false); };
@@ -38,7 +44,7 @@ export default function NewJob() {
     setHtmlFiles([]);
     if (!f) return setFile(null);
     if (!/\.zip$/i.test(f.name)) { setFile(null); return setError("Only .zip files are accepted. Zip your site folder and try again."); }
-    if (f.size > MAX_BYTES) { setFile(null); return setError(`That file is ${(f.size / 1048576).toFixed(1)} MB. The limit is 50 MB.`); }
+    if (maxBytes && f.size > maxBytes) { setFile(null); return setError(`That file is ${(f.size / 1048576).toFixed(1)} MB. The limit is ${Math.round(maxBytes / 1048576)} MB.`); }
     setFile(f);
     setHtmlFiles(await listHtmlInZip(f));
   }
@@ -101,7 +107,7 @@ export default function NewJob() {
           onDrop={(e) => { e.preventDefault(); setOver(false); pick(e.dataTransfer.files?.[0]); }}
         >
           <strong>Drop your .zip here</strong>
-          <small>With index.html, CSS and images. Up to 50 MB.</small>
+          <small>With index.html, CSS and images.{maxBytes ? ` Up to ${Math.round(maxBytes / 1048576)} MB.` : ""}</small>
           <input ref={inputRef} id={`${uid}zip`} className="sr" type="file" accept=".zip,application/zip" onChange={(e) => pick(e.target.files?.[0])} aria-describedby={error ? `${uid}err` : undefined} />
           <label htmlFor={`${uid}zip`} className="btn">{file ? "Choose a different file" : "Choose a file"}</label>
           {file && <div className="picked" aria-live="polite">{file.name} ({(file.size / 1048576).toFixed(1)} MB)</div>}

@@ -1,7 +1,5 @@
 import { TEMPLATES, savedChoice } from "../../shared/design.mjs";
 
-export const MAX_BYTES = 50 * 1024 * 1024;
-
 // Fixed text per template, in the order of the cards. It describes the templates, not the user's site.
 const card = (key, subtitle, about, points) => ({ name: TEMPLATES[key].name, subtitle, about, points });
 export const THEMES = {
