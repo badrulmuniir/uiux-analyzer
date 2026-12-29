@@ -16,8 +16,8 @@ export default function App() {
       <Route path="/app" element={<RequireSignIn><AppLayout /></RequireSignIn>}>
         <Route index element={<NewJob />} />
         <Route path="settings" element={<Settings />} />
-        <Route path=":id" element={<JobView />} />
       </Route>
+      <Route path="/app/:id" element={<RequireSignIn><JobView /></RequireSignIn>} />
       {import.meta.env.DEV && <Route path="/dev-kit" element={<DevKit />} />}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

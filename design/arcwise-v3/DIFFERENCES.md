@@ -42,3 +42,15 @@ Kept up to date during the port. "No server support" means the backend, which th
 - **Added:** "Pause motion", top right, beside the background's own button.
 - **Settings:** no "Apply fixes" section.
 - **Narrow screens (640 px and less):** the sidebar starts closed and opens over the page.
+
+## Job page: Agents 1 to 4 and results (`/app/:id`, board Flow)
+- **No step buttons:** all agents run by themselves. So there are no "Start Agent N", "Pick a template", "Run again from Agent 2" or "Finish without new design" buttons.
+- **Run lines:** the eight real pipeline steps (the "Task list" with its progress bar) replace the board's three lines per agent; the server reports no progress inside an agent.
+- **Preview:** screenshots, not the live pages. Tabs are "Original", "After fix", "React site" (board: "New design"). No problem markers on the preview and no address notes.
+- **Score view:** the bars are in the left sidebar when the job is done (board: in the middle during Agent 4).
+- **Results, 1 Analysis:** the problem list only; no Pages / Outline / Boxes views, and rows are not clickable.
+- **Results, 4 Validation:** no "New critical problems" row.
+- **Results, 5 Downloads:** no "Download all" and no file sizes.
+- **Text changed to stay true:** Agent 1 "Gives you" drops "Pages, outline, boxes and"; Agent 4 "Next" says the React site is built in the template already picked; finished-agent intros drop "then start Agent N"; the finished text names only the tabs that exist.
+- **Added:** "Problems: before and after" table and "Problems in the React site" under the preview; React site checks with rebuild and retry (in 4 Validation); notices; screenshot downloads; queued, failed and not-found states.
+- **Narrow screens (760 px and less):** sidebars stack above and below the preview.
