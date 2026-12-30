@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import Logo from "../components/Logo.jsx";
-import PauseMotion from "../components/PauseMotion.jsx";
 import Wordmark from "../components/Wordmark.jsx";
 import { MoonIcon, SunIcon } from "../icons.jsx";
 import { useMotion } from "../motion.jsx";
@@ -42,7 +41,7 @@ const AGENTS = ["Upload", "Agent 1 Analysis", "Agent 2 Evaluate", "Agent 3 Impro
 const PLAY = "M6 3.5v17l15-8.5z";
 const PAUSE = "M6 4h4v16H6zM14 4h4v16h-4z";
 
-// The four demos step on every 3 s. "Pause motion" stops them all; each one's own button still plays it.
+// The four demos step on every 3 s. Under reduced motion they wait; each one's own button still plays it.
 function useDemos() {
   const { on } = useMotion();
   const [st, setSt] = useState({ m: 0, a: 0, b: 0, c: 0, mOn: false, aOn: false, bOn: false, cOn: false });
@@ -140,7 +139,6 @@ export default function Landing() {
             <button type="button" className="themeb" onClick={() => setChoice(light ? "dark" : "light")} aria-pressed={light}>
               {light ? <MoonIcon /> : <SunIcon />}{light ? "Dark mode" : "Light mode"}
             </button>
-            <PauseMotion />
           </nav>
         </div>
       </header>

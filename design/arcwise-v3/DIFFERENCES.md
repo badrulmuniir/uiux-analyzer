@@ -10,21 +10,20 @@ Kept up to date during the port. "No server support" means the backend, which th
 ## Changed on purpose
 - **Retry loop on Home** goes back to Agent 3, as the real pipeline does (the design draws Agent 2).
 - **Home images** are real screenshots of the three templates built from a sample site (the design's image links are not in the folder).
-- **One motion setting**: the network background's own pause button and "Pause motion" are the same switch.
+- Pause motion removed by the owner. WCAG 2.2.2 gap for users without reduced-motion on.
+- **Network background button** pauses only the background. Other motion follows the reduced-motion setting and cannot be paused in the app.
 - **Network background frame** is not `aria-hidden`: it holds a button, which must stay reachable. Its canvas is hidden.
-- **Logo and background files** are copies of the design's, with small run-time switches for "Pause motion" and hidden pages. The drawing code is unchanged. `__W__` is filled everywhere, as in the reference renders (`arcDoc()` in the boards fills only the first).
+- **Logo and background files** are copies of the design's, with small run-time switches for reduced motion and hidden pages. The drawing code is unchanged. `__W__` is filled everywhere, as in the reference renders (`arcDoc()` in the boards fills only the first).
 
 ## Kept although the design does not show them
 - Problems table, React site checks, rebuild and retry, notices and error messages (restyled).
 
 ## Sign in (`/login`)
-- **Added:** the "Pause motion" button, top right (SPEC section 4; not on the board).
 - **Kept:** the line "Only approved Google accounts can sign in while ArcWise is in testing." and the sign-in error messages. The board has neither.
 - **Logo link** goes to `/`, the app's Home.
-- **Padding** above and below the card is 64 px (board: 32 px), so the card never sits under "Pause motion".
 
 ## Home (`/`)
-- **Added:** the "Pause motion" button in the header (SPEC section 4; not on the board). It also stops the four demos; each demo's own Play button still plays it.
+- Under reduced motion the four demos wait; each demo's own Play button still plays it.
 - **Added:** a "Skip to content" link, shown on keyboard focus.
 - **Retry loop:** Agent 4 back to Agent 3, in the drawing and in its spoken description. The pink borders moved with it: Agents 3 and 4 (the board has 2 and 4).
 - **"Sign in"** opens `/app`, which shows the sign-in page to a visitor who is not signed in.
@@ -37,7 +36,6 @@ Kept up to date during the port. "No server support" means the backend, which th
 - The entry page list offers the pages found in the zip (board: "Let me pick after upload").
 - **Size limit:** shows the real number when the server gives it ("Up to 50 MB."), the board's sentence until then.
 - **Sidebar:** no "Admin" link. The signed-in name opens "Sign out" (board: "Guest session" only).
-- **Added:** "Pause motion", top right, beside the background's own button.
 - **Settings:** no "Apply fixes" section.
 - **Narrow screens (640 px and less):** the sidebar starts closed and opens over the page.
 

@@ -4,7 +4,6 @@ import { listJobs } from "../api.js";
 import { timeAgo } from "../util.js";
 import { PlusIcon, SidebarIcon } from "../icons.jsx";
 import Logo from "../components/Logo.jsx";
-import PauseMotion from "../components/PauseMotion.jsx";
 import Wordmark from "../components/Wordmark.jsx";
 import { useUser } from "../RequireSignIn.jsx";
 import UserMenu from "../UserMenu.jsx";
@@ -51,7 +50,6 @@ export default function AppLayout() {
   return (
     <div className="shell">
       <a className="skip" href="#main">Skip to content</a>
-      <PauseMotion floating />
       {!sideOpen && <div className="rail">{toggle}</div>}
       <aside id="sidebar" className="side" aria-label="Sidebar" hidden={!sideOpen}>
         <div className="side-top">

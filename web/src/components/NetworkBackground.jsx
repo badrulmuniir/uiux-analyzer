@@ -8,16 +8,16 @@ const LIGHT = [["#37425F", "#CFCAC0"], ["#151D36", "#FFFFFF"], ["#EEF1F8", "#0E1
 
 export function networkDoc(light) {
   const doc = (light ? LIGHT.reduce((s, [from, to]) => s.replaceAll(from, to), dark) : dark)
-    // the app's motion setting decides, not the frame's own reduced-motion test
+    // the app's motion state decides, not the frame's own reduced-motion test
     .replace('var rm=false;try{rm=window.matchMedia("(prefers-reduced-motion: reduce)").matches}catch(e){}', "var rm=false;")
     // the pointer listener on the app's window goes away with the frame
     .replace('parent.addEventListener("pointermove",pm)', 'parent.addEventListener("pointermove",pm);addEventListener("pagehide",function(){parent.removeEventListener("pointermove",pm)})');
   return doc;
 }
 
-// Behind the page content. Its own pause button and "Pause motion" are one setting. A hidden page draws nothing.
+// Behind the page content. Starts paused under reduced motion; its own button pauses or plays it. A hidden page draws nothing.
 export default function NetworkBackground() {
-  const { on, setOn } = useMotion();
+  const { on } = useMotion();
   const { resolved } = useTheme();
   const doc = useMemo(() => networkDoc(resolved === "light"), [resolved]);
   const frame = useRef(null);
@@ -30,7 +30,6 @@ export default function NetworkBackground() {
   function loaded() {
     const b = button();
     if (!b) return;
-    b.addEventListener("click", () => { if (running(b) !== wanted.current) setOn(running(b)); }); // after the frame's own handler
     sync();
   }
   useEffect(sync, [on]);

@@ -1,4 +1,4 @@
-/* Motion. data-motion="off" on <html> is the "Pause motion" button, and the default under reduced motion (src/motion.jsx). */
+/* Motion. data-motion="off" on <html> means reduced motion (src/motion.jsx). */
 [data-motion="off"] *,[data-motion="off"] *::before,[data-motion="off"] *::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
 
@@ -16,5 +16,4 @@
 .app-head{display:flex;align-items:center;gap:14px;padding:0 20px;min-height:60px;flex:none;flex-wrap:wrap;border-bottom:1px solid var(--line)}
 .app-head-home{display:flex;align-items:center;gap:8px;min-height:44px;text-decoration:none}
 .app-head-end{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.motionb.floating{position:fixed;top:12px;right:12px;z-index:30}
 .net-frame{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:0;background:transparent;color-scheme:normal} /* as its page: a mismatch paints it white */

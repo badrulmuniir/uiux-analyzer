@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router-dom";
 import { getMe } from "../api.js";
 import Logo from "../components/Logo.jsx";
-import PauseMotion from "../components/PauseMotion.jsx";
 import Wordmark from "../components/Wordmark.jsx";
 import "../styles/login.css";
 
@@ -35,7 +34,6 @@ export default function Login() {
   if (signedIn) return <Navigate to="/app" replace />;
   return (
     <div className="login">
-      <PauseMotion floating />
       <div className="login-bg" aria-hidden="true"><Logo size="min(820px,105vmin)" /></div>
       <main className="login-card">
         <Link to="/" className="login-home" aria-label="ArcWise home">
