@@ -6,7 +6,10 @@ import Wordmark from "../components/Wordmark.jsx";
 import "../styles/login.css";
 
 // The port of design/arcwise-v3/source/Login.dc.html.
-const ERRORS = { not_allowed: "This Google account is not approved yet. Ask the owner to add it." };
+const ERRORS = {
+  not_allowed: "This Google account is not approved yet. Ask the owner to add it.",
+  blocked: "This account is blocked. Ask the owner.",
+};
 const FAILED = "Sign-in did not work. Try again.";
 
 // Google's mark, in Google's four colours

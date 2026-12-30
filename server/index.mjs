@@ -293,7 +293,7 @@ if (auth) {
     servePreview(req, res, id, template);
   });
   app.use(["/api/jobs", "/api/drafts"], auth.requireUser);
-  app.use("/api/admin", auth.requireUser, adminRouter({ admins }));
+  app.use("/api/admin", auth.requireUser, adminRouter({ pool, admins }));
   app.use("/api/jobs/:id", async (req, res, next) => {
     if (await ownerOf(req.params.id) !== req.user.id) throw new HttpError(404, "Job not found");
     next();

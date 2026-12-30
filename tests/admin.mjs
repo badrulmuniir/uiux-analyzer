@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { spawn, spawnSync } from 'node:child_process';
+import AdmZip from 'adm-zip';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
 
@@ -94,6 +95,52 @@ try {
   ok('a plain user gets 404, like an address that does not exist', hidden.status === 404 && hidden.text === nowhere.text, `${hidden.status} ${hidden.text}`);
   ok('a role written into the database gives nothing', (await sql("UPDATE users SET role = 'admin' WHERE email = 'pat@example.com' RETURNING id")).length === 1
     && (await call('/api/admin/users', { as: pat.cookie })).status === 404 && !('admin' in (await me(pat))));
+
+  // ---- users: list, block, unblock
+  const upload = async (as) => {
+    const zip = new AdmZip();
+    zip.addLocalFolder('tests/fixtures/v3/tiny');
+    const form = new FormData();
+    form.append('file', new Blob([zip.toBuffer()]), 'pat-site.zip');
+    form.append('mode', 'steps');
+    const res = await fetch(`${API}/api/jobs`, { method: 'POST', headers: { Cookie: as }, body: form });
+    return { status: res.status, data: await res.json().catch(() => null) };
+  };
+  const post = (p, who, headers) => call(p, { as: who?.cookie, method: 'POST', headers });
+  const users = async () => (await call('/api/admin/users', { as: boss.cookie })).data;
+  const find = async (email) => (await users()).find((u) => u.email === email);
+  const job = (await upload(pat.cookie)).data.id;
+  await waitFor('Agent 1', async () => (await call(`/api/jobs/${job}`, { as: pat.cookie })).data.status.state === 'waiting');
+  const list = await users();
+  const [b, p] = [list.find((u) => u.email === 'boss@example.com'), list.find((u) => u.email === 'pat@example.com')];
+  ok('the list has each person with role, jobs, AI runs, status', p && p.role === 'user' && p.jobs === 1 && p.aiRuns === 0 && p.blocked === false && p.you === false && b.role === 'admin' && b.you === true
+    && Object.keys(p).join() === 'id,name,email,role,jobs,aiRuns,blocked,you', JSON.stringify(list));
+  ok("an admin still cannot open another user's job or its files", (await call(`/api/jobs/${job}`, { as: boss.cookie })).status === 404 && (await call(`/api/jobs/${job}/preview/before.png`, { as: boss.cookie })).status === 404);
+
+  const second = await login('second@example.com');
+  const own = await post(`/api/admin/users/${boss.id}/block`, boss);
+  const peer = await post(`/api/admin/users/${second.id}/block`, boss);
+  ok('no admin can be blocked: not yourself, not another admin', own.status === 409 && peer.status === 409 && (await call('/api/me', { as: second.cookie })).status === 200, `${own.status} ${peer.status}`);
+  ok('an unknown or malformed user is 404', (await post('/api/admin/users/00000000-0000-0000-0000-000000000000/block', boss)).status === 404 && (await post('/api/admin/users/nobody/block', boss)).status === 404);
+  ok('a plain user cannot block, and another web page cannot either', (await post(`/api/admin/users/${boss.id}/block`, pat)).status === 404
+    && (await post(`/api/admin/users/${pat.id}/block`, boss, { Origin: 'http://evil.example' })).status === 403 && (await find('pat@example.com')).blocked === false);
+
+  const sessions = async (id) => (await sql('SELECT 1 FROM sessions WHERE user_id = $1', [id])).length;
+  ok('block is accepted', (await post(`/api/admin/users/${pat.id}/block`, boss)).data?.blocked === true && (await find('pat@example.com')).blocked === true);
+  ok('blocked: signed out at once, sessions deleted', (await call('/api/me', { as: pat.cookie })).status === 401 && (await call(`/api/jobs/${job}`, { as: pat.cookie })).status === 401 && await sessions(pat.id) === 0);
+  ok('blocked: no upload', (await upload(pat.cookie)).status === 401);
+  const again = await login('pat@example.com');
+  ok('blocked: cannot sign in again', again.status === 403 && !again.cookie && await sessions(pat.id) === 0, `${again.status}`);
+  await post(`/api/admin/users/${pat.id}/block`, boss); // twice: still one log line
+  await post(`/api/admin/users/${pat.id}/unblock`, boss);
+  const back = await login('pat@example.com');
+  ok('unblocked: signs in again and has the job', back.status === 200 && (await call(`/api/jobs/${job}`, { as: back.cookie })).status === 200);
+  await sql('UPDATE users SET blocked_at = now() WHERE id = $1', [pat.id]);
+  ok('a session that is still in the table does not work for a blocked user', (await call('/api/me', { as: back.cookie })).status === 401);
+  await sql('UPDATE users SET blocked_at = NULL WHERE id = $1', [pat.id]);
+  const log = await sql('SELECT admin_id, admin_email, action, target FROM admin_log ORDER BY id');
+  ok('each change is logged once, with who and whom', log.map((l) => `${l.admin_email} ${l.action} ${l.target}`).join('; ') === 'boss@example.com block user pat@example.com; boss@example.com unblock user pat@example.com'
+    && log.every((l) => l.admin_id === boss.id), JSON.stringify(log));
 
   // ---- taken off the list: demoted at the next start
   await startServer({ ...on, ADMIN_EMAILS: 'second@example.com' });
