@@ -656,6 +656,8 @@ function requireLocal(req) {
 }
 app.delete("/api/jobs", async (req, res) => {
   if (!auth) requireLocal(req); // signed in: the session and the origin check above decide
+  // a job that has just finished: its process is still ending, and that must not count as running
+  while (running && !isActive(running.id)) await running.ended;
   // signed in: only this user's jobs, both the records and the drafts that have only a folder
   let mine = null;
   if (auth) {
