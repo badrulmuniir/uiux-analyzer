@@ -6,6 +6,7 @@ import { AGENTS, Bar, buildRows, cap, count, dots, Head, Info, NAMES, NR, pillRo
 
 // A job that runs one agent at a time (design/arcwise-v3/source/Flow.dc.html): after each agent it waits for the user.
 const MAX_RERUNS = 3; // as the server counts them
+const MAX_RETRIES = 3; // per agent
 const LINES = [
   ["Reading the pages", "Running 17 checks", "Taking the first look"],
   ["Weighing each problem", "Calculating the score", "Saving the result"],
@@ -80,6 +81,7 @@ export default function StepJob({ id, job, problem, onChange }) {
   const sections = Math.min(finished, 4);
   const agent = AGENTS[n - 1];
   const rerunsLeft = Math.max(MAX_RERUNS - (meta.reruns || 0), 0);
+  const retriesLeft = Math.max(MAX_RETRIES - (meta.retries?.[meta.task?.agent ?? n] || 0), 0);
 
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -225,7 +227,9 @@ export default function StepJob({ id, job, problem, onChange }) {
           <button type="button" className="skipb" disabled={!!busy} onClick={() => act("finish", () => finishJob(id))}>Finish without new design</button>
         </>
       )}
-      {failed && button("Retry this agent", "↻", "retry", () => retryAgent(id))}
+      {failed && (retriesLeft > 0
+        ? button("Retry this agent", "↻", "retry", () => retryAgent(id))
+        : <p className="muted" role="status">This agent has been retried {MAX_RETRIES} times, the most for one job. Upload the site again to start over.</p>)}
       {failed && <button type="button" className="skipb" onClick={() => navigate("/app")}>Try another site</button>}
       {error && <p className="err" role="alert">{error}</p>}
       {problem && <p className="err" role="alert">{problem.message}</p>}

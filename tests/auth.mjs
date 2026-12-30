@@ -153,7 +153,9 @@ try {
   page.on('response', (r) => { if (/\/preview\/(floatbar|sidebar|bigname)\//.test(r.url())) assets.push([r.status(), new URL(r.url()).pathname]); });
   await page.goto(`${APP}/app`);
   await page.locator('input[type=file]').setInputFiles({ name: 'draft.zip', mimeType: 'application/zip', buffer: zipBytes() });
-  await page.getByRole('button', { name: 'Next: pick template' }).click();
+  await page.getByRole('button', { name: 'Upload and start Agent 1' }).click();
+  for (const n of [2, 3, 4]) await page.getByRole('button', { name: `Start Agent ${n}` }).click({ timeout: 300000 });
+  await page.getByRole('link', { name: 'Pick a template' }).click({ timeout: 300000 });
   await waitFor('preview frames', async () => {
     let drawn = 0;
     for (const f of page.frames()) if (/\/preview\//.test(f.url()) && await f.locator('h1, h2').count().catch(() => 0)) drawn++;

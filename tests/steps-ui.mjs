@@ -180,6 +180,24 @@ try {
   await shot('phone');
   await page.screenshot({ path: path.join(OUT, 'phone-full.png'), fullPage: true });
   await axe('360px');
+
+  // ---- retry limit on the page
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const spent = await newJob();
+  await page.goto(`${APP}/app/${spent}`);
+  await heading('Analysis result');
+  await button('Start Agent 2').click();
+  await heading('Your score');
+  const spentMeta = path.join(JOBS, spent, 'meta.json');
+  fs.writeFileSync(spentMeta, JSON.stringify({ ...JSON.parse(fs.readFileSync(spentMeta, 'utf8')), retries: { 3: 3 } }));
+  fs.writeFileSync(EDITS, 'not JSON: the stand-in for the model fails');
+  await button('Start Agent 3').click();
+  await heading('Agent 3 could not finish');
+  ok('retry limit: no Retry button, the page says why', await button('Retry this agent').count() === 0
+    && await page.getByText('This agent has been retried 3 times, the most for one job.').count() === 1 && await button('Try another site').count() === 1);
+  await shot('retry-limit');
+  await axe('retry limit');
+  fs.writeFileSync(EDITS, GOOD);
   ok('no page errors', errors.length === 0, errors.join(' | '));
 } catch (e) {
   ok('test run', false, e.stack.slice(0, 600));

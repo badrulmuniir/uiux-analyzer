@@ -41,11 +41,13 @@ try {
   // ---- upload and previews
   await page.goto(`${APP}/app`);
   await page.setInputFiles('input[type=file]', ZIP);
-  await page.getByRole('button', { name: 'Next: pick template' }).click();
+  await page.getByRole('button', { name: 'Upload and start Agent 1' }).click();
+  for (const n of [2, 3, 4]) await page.getByRole('button', { name: `Start Agent ${n}` }).click({ timeout: 300000 });
+  await page.getByRole('link', { name: 'Pick a template' }).click({ timeout: 300000 });
   await page.getByRole('heading', { name: 'Pick a template for your new site' }).waitFor();
   ok('loading state, no "Not found"', /Building a preview/.test(await page.locator('main').innerText()) && !/not found/i.test(await page.locator('main').innerText()));
   const id = await waitFor('draft job', () => fs.readdirSync(JOBS).find((d) => /^[a-z0-9]{10}$/.test(d)), 10000);
-  ok('a draft is not listed as a job', (await get(`${API}/api/jobs`)).length === 0);
+  ok('the job is listed as waiting', (await get(`${API}/api/jobs`))[0]?.state === 'waiting');
   await waitFor('previews', async () => (await get(`${API}/api/jobs/${id}/previews`)).state === 'done');
   ok('cached in jobs/<id>/preview/', ['bigname', 'sidebar', 'floatbar'].every((t) => fs.existsSync(path.join(JOBS, id, 'preview', t, 'index.html'))));
 
@@ -69,7 +71,7 @@ try {
   api = server();
   await waitFor('server after restart', async () => (await fetch(`${API}/api/settings`)).ok, 60000);
   await checkUrls('after a server restart');
-  ok('draft survives the restart', (await get(`${API}/api/jobs/${id}`)).status.state === 'draft');
+  ok('the waiting job survives the restart', (await get(`${API}/api/jobs/${id}`)).status.state === 'waiting');
 
   // ---- gallery
   const cards = page.locator('.gallery .gcard');
@@ -135,7 +137,7 @@ try {
   }
 
   // ---- the chosen template is the one built
-  await page.getByRole('button', { name: 'Start analysis' }).click();
+  await page.getByRole('button', { name: 'Build React site' }).click();
   await waitFor('job done', async () => ['done', 'error'].includes((await get(`${API}/api/jobs/${id}`)).status.state), 400000);
   const job = await get(`${API}/api/jobs/${id}`);
   const built = JSON.parse(fs.readFileSync(path.join(JOBS, id, 'react-site', 'src', 'content.json'), 'utf8'));

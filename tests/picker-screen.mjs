@@ -72,7 +72,9 @@ try {
 
   await page.goto(`${APP}/app`);
   await page.setInputFiles('input[type=file]', zip);
-  await page.getByRole('button', { name: 'Next: pick template' }).click();
+  await page.getByRole('button', { name: 'Upload and start Agent 1' }).click();
+  for (const n of [2, 3, 4]) await page.getByRole('button', { name: `Start Agent ${n}` }).click({ timeout: 300000 });
+  await page.getByRole('link', { name: 'Pick a template' }).click({ timeout: 300000 });
   await page.getByRole('heading', { name: 'Pick a template for your new site' }).waitFor();
   const card = (name) => page.getByRole('button', { name: new RegExp(`^${name}: .*See the whole site`) });
   const radio = (name) => page.getByRole('radio', { name: new RegExp(`^${name}`) });
@@ -94,8 +96,8 @@ try {
 
   // ---- what is on the screen
   const main = await page.locator('main').innerText();
-  ok('steps', (await page.locator('.stepbar li').allInnerTexts()).join() === '1 Upload, done,2 Pick template,3 Analyze,4 Fix and validate,5 Done');
-  ok('file line', /demo-site\.zip · 1 page found/.test(main));
+  ok('no step bar and no Back', (await page.locator('.stepbar').count()) === 0 && (await page.getByRole('button', { name: 'Back' }).count()) === 0);
+  ok('file line', /demo-site\.zip · 1 page(?! found)/.test(main));
   ok('three cards with names', (await page.locator('.tcard').allInnerTexts()).map((t) => t.replace(/\s+/g, ' ').trim()).join('|')
     === 'Floatbar Menu floats on top|Sidebar Menu in a side panel|Big name Your name fills the top');
   ok('default: Floatbar, Moonlight, Strong', (await chosen()).join() === 'Floatbar' && (await checked()).join() === 'moonlight,strong');
@@ -174,12 +176,6 @@ try {
   const unnamed = await page.locator('main :is(button, input)').evaluateAll((all) => all.filter((e) => !(e.getAttribute('aria-label') || e.labels?.[0]?.textContent || e.textContent).trim()).length);
   ok('every control has a name', unnamed === 0, String(unnamed));
 
-  // ---- Back and again: the file and the choice are still there
-  await page.getByRole('button', { name: 'Back' }).click();
-  ok('Back shows the upload screen with the file', (await page.getByRole('heading', { name: 'Upload a site to begin' }).count()) === 1 && /demo-site\.zip/.test(await page.locator('.picked').innerText()));
-  await page.getByRole('button', { name: 'Next: pick template' }).click();
-  ok('Next keeps the choice', (await chosen()).join() === 'Sidebar' && (await checked()).join() === 'moonlight,friendly');
-
   // ---- another template: back to its suggested set and font, previews too
   await card('Big name').click();
   await page.keyboard.press('Escape');
@@ -208,19 +204,19 @@ try {
   ok('360px: no sideways scroll', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await page.setViewportSize({ width: 1280, height: 1180 });
 
-  // ---- Start analysis sends the template, colours and font
+  // ---- Build React site sends the template, colours and font
   let sent;
-  await page.route('**/api/jobs/*/start', async (route) => { sent = route.request().postDataJSON(); await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"held by the test"}' }); });
-  const startButton = page.getByRole('button', { name: 'Start analysis' });
+  await page.route('**/api/jobs/*/next', async (route) => { sent = route.request().postDataJSON(); await route.fulfill({ status: 503, contentType: 'application/json', body: '{"error":"held by the test"}' }); });
+  const startButton = page.getByRole('button', { name: 'Build React site' });
   await startButton.click();
   await waitFor('request', () => sent, 5000);
-  ok('no pick: the suggested colours and font are sent', JSON.stringify(sent) === '{"template":"floatbar","colours":"moonlight","font":"strong"}', JSON.stringify(sent));
+  ok('no pick: the suggested colours and font are sent', JSON.stringify(sent) === '{"agent":5,"template":"floatbar","colours":"moonlight","font":"strong"}', JSON.stringify(sent));
   await radio('Garden').check({ force: true });
   sent = null;
   await startButton.click();
   await waitFor('request', () => sent, 5000);
-  ok('one pick: it is sent, the other is the suggested one', JSON.stringify(sent) === '{"template":"floatbar","colours":"garden","font":"strong"}', JSON.stringify(sent));
-  await page.unroute('**/api/jobs/*/start');
+  ok('one pick: it is sent, the other is the suggested one', JSON.stringify(sent) === '{"agent":5,"template":"floatbar","colours":"garden","font":"strong"}', JSON.stringify(sent));
+  await page.unroute('**/api/jobs/*/next');
   await startButton.click();
   await page.waitForURL(/\/app\/[a-z0-9]{10}$/);
   const id = page.url().split('/').pop();
@@ -233,7 +229,9 @@ try {
   await none.route('**/api/jobs/*/previews', (route) => route.fulfill({ contentType: 'application/json', body: '{"state":"error","ready":[],"error":"The preview could not be built"}' }));
   await none.goto(`${APP}/app`);
   await none.setInputFiles('input[type=file]', zip);
-  await none.getByRole('button', { name: 'Next: pick template' }).click();
+  await none.getByRole('button', { name: 'Upload and start Agent 1' }).click();
+  for (const n of [2, 3, 4]) await none.getByRole('button', { name: `Start Agent ${n}` }).click({ timeout: 300000 });
+  await none.getByRole('link', { name: 'Pick a template' }).click({ timeout: 300000 });
   await none.locator('.gallery .pv-wait strong').first().waitFor();
   ok('no preview: plain cards with the names', (await none.locator('.gallery .pv-wait strong').allInnerTexts()).join() === 'Floatbar,Sidebar,Big name' && (await none.locator('.gallery iframe').count()) === 0);
   ok('no preview: the choice still works', (await none.getByRole('button', { name: 'Retry' }).count()) === 3 && (await none.locator('.look input').count()) === 6);
@@ -244,7 +242,9 @@ try {
   calm.on('pageerror', (e) => errors.push(e.message));
   await calm.goto(`${APP}/app`);
   await calm.setInputFiles('input[type=file]', zip);
-  await calm.getByRole('button', { name: 'Next: pick template' }).click();
+  await calm.getByRole('button', { name: 'Upload and start Agent 1' }).click();
+  for (const n of [2, 3, 4]) await calm.getByRole('button', { name: `Start Agent ${n}` }).click({ timeout: 300000 });
+  await calm.getByRole('link', { name: 'Pick a template' }).click({ timeout: 300000 });
   await waitFor('calm frames', async () => (await calm.locator('.gallery iframe').count()) === 3 && (await calm.locator('.gallery .pv-wait').count()) === 0, 300000);
   await sleep(1500);
   ok('reduced motion: starts paused, button says Play previews', (await calm.getByRole('button', { name: 'Play previews', exact: true }).count()) === 1 && !(await scrolling(calm)).some(Boolean));

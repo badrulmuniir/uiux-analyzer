@@ -160,6 +160,29 @@ try {
   ok('retry starts the failed agent once', retried.map((r) => r.status).sort().join() === '202,409', retried.map((r) => r.status).join());
   j = await waiting(fragile, 3);
   ok('and the job goes on', has(fragile, 'candidate/index.html') && !j.status.error);
+  ok('the retry is counted for Agent 3 only', JSON.stringify(json(fragile, 'meta.json').retries) === '{"3":1}', JSON.stringify(json(fragile, 'meta.json').retries));
+
+  // ---- retry limit: 3 per agent per job
+  const failing = await newJob();
+  await waiting(failing, 1);
+  await walk(failing, 2, 2);
+  const failed = () => waitFor('Agent 3 fails', async () => { const x = (await call(`/api/jobs/${failing}`)).data; return x.status.state === 'error' && x; });
+  rewrite(JOBS, failing, 'meta.json', { retries: { 2: 3 } }); // another agent's retries are used up
+  fs.writeFileSync(EDITS, 'not JSON: the stand-in for the model fails');
+  await next(failing, 3);
+  await failed();
+  const statuses = [], left3 = [];
+  for (let i = 0; i < 3; i++) {
+    const r = await post(`/api/jobs/${failing}/retry`);
+    statuses.push(r.status);
+    left3.push(r.data.retriesLeft);
+    await failed();
+  }
+  ok('retry: 3 times for Agent 3, whatever Agent 2 used', statuses.join() === '202,202,202' && left3.join() === '2,1,0', `${statuses} ${left3}`);
+  const fourth = await post(`/api/jobs/${failing}/retry`);
+  ok('retry: the 4th time is refused, with a reason', fourth.status === 409 && /retried 3 times/.test(fourth.data.error), fourth.data.error);
+  ok('a refused retry leaves the job as it was', (await call(`/api/jobs/${failing}`)).data.status.state === 'error' && has(failing, 'agents/2.json') && json(failing, 'meta.json').retries['3'] === 3);
+  fs.writeFileSync(EDITS, edits);
 
   // ---- restart, age, delete all
   const left = await newJob();

@@ -40,7 +40,7 @@ Kept up to date during the port. "No server support" means the backend, which th
 - **Narrow screens (640 px and less):** the sidebar starts closed and opens over the page.
 
 ## Job page: Agents 1 to 5 and results (`/app/:id`, board Flow)
-- **The flow is the board's:** each agent waits for its button. "Run again from Agent 2" works 3 times per job.
+- **The flow is the board's:** each agent waits for its button. "Run again from Agent 2" works 3 times per job. "Retry this agent" (not on the board) works 3 times per agent per job.
 - **Run lines:** the board's three per agent. Agents 1 to 4 report which line they are on; Agent 5 follows the pipeline's steps.
 - **Preview:** screenshots, not the live pages (no problem markers, no address notes). Tabs "Original", "After fix", "React site" (board: "New design").
 - **Agent 4's checks:** three of the four. "Words, links and images unchanged" does not exist yet.

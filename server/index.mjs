@@ -39,6 +39,8 @@ const ID_RE = /^[a-z0-9]{10}$/;
 const ACTIVE = new Set(["queued", "running"]);
 // a step-by-step job may run Agent 2 again this many times
 const MAX_RERUNS = 3;
+// and each of its agents may be retried this many times after failing
+const MAX_RETRIES = 3;
 const fixEnabled = () => process.env.SKIP_FIX !== "1";
 // a test server with fake fixes (improver.mjs) needs no key
 const keyConfigured = () => Boolean(process.env.ANTHROPIC_API_KEY?.trim() || process.env.ARCWISE_TEST_EDITS);
@@ -437,8 +439,8 @@ function touch(id, more = {}) {
   const file = path.join(jobDir(id), "meta.json");
   writeJson(file, { ...readJson(file), ...more, lastActionAt: new Date().toISOString() });
 }
-async function start(id, task) {
-  touch(id, { task }); // kept so that a failed agent can be run again
+async function start(id, task, more = {}) {
+  touch(id, { ...more, task }); // task is kept so that a failed agent can be run again
   setStatus(id, { state: "queued", step: 0, stepName: "queued", agent: task.noDesign ? 4 : task.agent, line: null, error: null });
   enqueue(id, task);
   await saveRecord(id);
@@ -488,8 +490,10 @@ app.post("/api/jobs/:id/retry", async (req, res) => {
   const { id } = req.params;
   const { meta, status } = await stepJob(id, "error", "Only a failed agent can be retried");
   const task = meta.task ?? { agent: status.agent };
-  await start(id, task);
-  res.status(202).json({ id, agent: task.noDesign ? 4 : task.agent });
+  const used = meta.retries?.[task.agent] ?? 0; // counted per agent; "Finish without new design" counts as Agent 5
+  if (used >= MAX_RETRIES) throw new HttpError(409, `This agent has been retried ${MAX_RETRIES} times, the most for one job. Upload the site again to start over.`);
+  await start(id, task, { retries: { ...meta.retries, [task.agent]: used + 1 } });
+  res.status(202).json({ id, agent: task.noDesign ? 4 : task.agent, retriesLeft: MAX_RETRIES - used - 1 });
 });
 
 // Only a draft (never analysed) can be deleted one at a time; used when another file is chosen.
