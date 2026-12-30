@@ -8,7 +8,7 @@ import multer from "multer";
 import AdmZip from "adm-zip";
 import fs from "node:fs";
 import path from "node:path";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { randomInt } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { buildReportPdf, reportNumber } from "./report.mjs";
@@ -16,6 +16,7 @@ import { TEMPLATES, parseChoice, savedChoice, drawnBy } from "../shared/design.m
 import { openPool } from "../lib/db/connect.mjs";
 import { jobStore } from "../lib/db/jobs.mjs";
 import { createAuth } from "../lib/auth/index.mjs";
+import { unlinkModules } from "../lib/agent5/build.mjs";
 import { adminEmails, adminRouter, syncRoles } from "../lib/admin/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -158,11 +159,22 @@ function enqueue(id, task) {
   next();
 }
 
+// the pipeline process of the current job, so an admin can stop it. A rebuild holds "current" without one.
+let running = null; // { id, child, ended }
+const stopped = new Set(); // ids an admin is stopping
+// the process and everything it started (builds, browsers)
+function killTree(child) {
+  if (!child?.pid || child.exitCode !== null) return;
+  if (process.platform === "win32") return void spawnSync("taskkill", ["/pid", String(child.pid), "/t", "/f"], { stdio: "ignore", windowsHide: true });
+  try { process.kill(-child.pid, "SIGKILL"); } catch { child.kill("SIGKILL"); }
+}
+
 const startNext = () => next();
 function next() {
   if (current || !queue.length) return;
   current = queue.shift();
-  runJob(current).finally(() => { current = null; next(); });
+  running = { id: current, child: null, ended: null };
+  running.ended = runJob(current).finally(() => { stopped.delete(current); running = null; current = null; next(); });
 }
 
 function runJob(id) {
@@ -178,9 +190,10 @@ function runJob(id) {
       settled = true;
       try {
         const st = readJson(path.join(dir, "status.json"));
+        if (stopped.has(id) && st && ACTIVE.has(st.state)) setStatus(id, { state: "error", error: STOPPED });
         // queued again: the next agent was asked for while this one's process was still ending
         // a step job whose process wrote its own error keeps it: the last line of the log is only part of a stack trace
-        if (!queue.includes(id) && !(task && st?.state === "error" && st.error) && (!st || st.state !== (oneAgent ? "waiting" : "done"))) setStatus(id, { state: "error", error: (why || tail || "The job failed").slice(0, 300) });
+        else if (!queue.includes(id) && !(task && st?.state === "error" && st.error) && (!st || st.state !== (oneAgent ? "waiting" : "done"))) setStatus(id, { state: "error", error: (why || tail || "The job failed").slice(0, 300) });
       } catch (e) { console.error(`job ${id}: could not write status:`, e.message); }
       saveRecord(id).finally(resolve);
     };
@@ -204,7 +217,8 @@ function runJob(id) {
       }
       setStatus(id, { state: "running", step: 0, stepName: "starting" });
       const log = fs.createWriteStream(path.join(dir, "server.log"), { flags: meta.mode === "steps" ? "a" : "w" }); // every agent
-      const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, env: { ...process.env, ARCWISE_AI_LOG: path.join(dir, "ai-runs.log") } });
+      const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, env: { ...process.env, ARCWISE_AI_LOG: path.join(dir, "ai-runs.log") }, detached: process.platform !== "win32" });
+      if (running?.id === id) running.child = child;
       const onData = (b) => {
         log.write(b);
         const lines = b.toString().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -219,6 +233,65 @@ function runJob(id) {
     }
   });
 }
+
+// ---- what an admin may do with any job (the routes and who may call them: lib/admin) -----------------------------
+const STOPPED = "Stopped by admin";
+const isActive = (id) => queue.includes(id) || (current === id && ACTIVE.has(readJson(path.join(jobDir(id), "status.json"))?.state));
+// a queued job leaves the queue, a running one is killed with its whole process tree. false: it was neither.
+async function cancelJob(id) {
+  const at = queue.indexOf(id);
+  if (at >= 0) {
+    queue.splice(at, 1);
+    tasks.delete(id);
+  }
+  const run = current === id && running?.id === id && ACTIVE.has(readJson(path.join(jobDir(id), "status.json"))?.state) ? running : null;
+  if (run) {
+    stopped.add(id);
+    killTree(run.child);
+    await run.ended;
+  } else if (at >= 0) {
+    setStatus(id, { state: "error", error: STOPPED });
+    await saveRecord(id);
+  } else return false;
+  unlinkAllModules(jobDir(id)); // a build killed midway leaves its link to the template's node_modules
+  return true;
+}
+// removes those links (never what they point to), so deleting a job folder cannot reach the shared node_modules
+function unlinkAllModules(dir) {
+  let entries;
+  try { entries = fs.readdirSync(dir, { withFileTypes: true }); } catch { return; }
+  for (const e of entries) {
+    if (e.name === "node_modules") unlinkModules(dir);
+    else if (e.isDirectory()) unlinkAllModules(path.join(dir, e.name));
+  }
+}
+// the files and the record of a job that is not active. false: it is queued, running or being rebuilt.
+async function removeJob(id) {
+  if (isActive(id)) return false;
+  if (running?.id === id) await running.ended; // its process is still ending
+  if (current === id || queue.includes(id)) return false;
+  if (previewRun?.id === id) killTree(previewRun.child);
+  const dir = jobDir(id);
+  unlinkAllModules(dir);
+  fs.rmSync(dir, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+  await db.remove([id]);
+  return true;
+}
+const adminJobs = {
+  async list(id = null) {
+    for (const busy of [current, ...queue]) if (busy) await saveRecord(busy);
+    return db.adminList(id);
+  },
+  // stops what a user has queued or running; the ids of the jobs stopped
+  async stopAllOf(userId) {
+    const done = [];
+    for (const id of await db.idsOf(userId)) if (await cancelJob(id)) done.push(id);
+    return done;
+  },
+  cancel: cancelJob,
+  remove: removeJob,
+  errorRoots: [JOBS, ROOT],
+};
 
 // ---- upload: validate the zip completely BEFORE anything is written ------------------------------------------------
 const upload = multer({
@@ -293,7 +366,7 @@ if (auth) {
     servePreview(req, res, id, template);
   });
   app.use(["/api/jobs", "/api/drafts"], auth.requireUser);
-  app.use("/api/admin", auth.requireUser, adminRouter({ pool, admins }));
+  app.use("/api/admin", auth.requireUser, adminRouter({ pool, admins, jobs: adminJobs }));
   app.use("/api/jobs/:id", async (req, res, next) => {
     if (await ownerOf(req.params.id) !== req.user.id) throw new HttpError(404, "Job not found");
     next();
@@ -362,7 +435,7 @@ function buildPreviews(id, entry) {
   previewRun?.child.kill(); // only the newest preview is wanted
   const file = previewStatusFile(id);
   writeJson((fs.mkdirSync(path.dirname(file), { recursive: true }), file), { state: "building", ready: [] });
-  const child = spawn(process.execPath, ["lib/agent5/preview-build.mjs", jobDir(id), entry], { cwd: ROOT, stdio: "ignore", windowsHide: true });
+  const child = spawn(process.execPath, ["lib/agent5/preview-build.mjs", jobDir(id), entry], { cwd: ROOT, stdio: "ignore", windowsHide: true, detached: process.platform !== "win32" });
   const run = (previewRun = { id, child });
   const end = (code) => {
     if (previewRun === run) previewRun = null;

@@ -185,6 +185,64 @@ try {
   ok("a job from before the count has none, not 0", (await sql("INSERT INTO jobs (id, site_name, status, created_at, meta) VALUES ('oldjob0000', 'old.zip', 'done', now(), '{}') RETURNING ai_runs"))[0].ai_runs === null);
   await sql("DELETE FROM jobs WHERE id = 'oldjob0000'");
 
+  // ---- jobs: list, cancel, delete
+  await startServer({ ...on, ADMIN_EMAILS: ADMINS });
+  const jobsList = async () => (await call('/api/admin/jobs', { as: boss.cookie })).data;
+  const row = async (id) => (await jobsList()).find((j) => j.id === id);
+  const cancel = (id, who = boss) => call(`/api/admin/jobs/${id}/cancel`, { as: who.cookie, method: 'POST' });
+  const remove = (id, who = boss, headers) => call(`/api/admin/jobs/${id}`, { as: who.cookie, method: 'DELETE', headers });
+  const own2 = async (id, who) => (await call(`/api/jobs/${id}`, { as: who.cookie }));
+  const inState = (id, who, want) => waitFor(want, async () => { const s = (await own2(id, who)).data.status; return s.state === want && s; });
+  const full = async (who, steps) => {
+    const zip = new AdmZip();
+    zip.addLocalFolder('tests/fixtures/v3/tiny');
+    const form = new FormData();
+    form.append('file', new Blob([zip.toBuffer()]), 'sam-site.zip');
+    if (steps) form.append('mode', 'steps');
+    return (await (await fetch(`${API}/api/jobs`, { method: 'POST', headers: { Cookie: who.cookie }, body: form })).json()).id;
+  };
+  const sam = await login('sam@example.com');
+  const one = await full(sam, true);
+  const two = await full(sam, true);
+  const listed = await row(one);
+  ok('the list has every user\'s jobs: file, user, state, agent, scores, date, AI runs', listed.file === 'sam-site.zip' && listed.user === 'sam@example.com' && listed.agent === 1 && listed.aiRuns === 0 && !!listed.createdAt
+    && Object.keys(listed).join() === 'id,file,user,state,agent,scoreBefore,scoreAfter,createdAt,aiRuns,error', JSON.stringify(listed));
+  ok('a plain user gets 404 on the job routes', (await call('/api/admin/jobs', { as: sam.cookie })).status === 404 && (await cancel(one, sam)).status === 404 && (await remove(one, sam)).status === 404);
+  ok('another web page cannot delete', (await remove(one, boss, { Origin: 'http://evil.example' })).status === 403);
+  ok('a running or queued job cannot be deleted', (await remove(one)).status === 409 && (await remove(two)).status === 409);
+  const queued = await cancel(two);
+  ok('cancel a queued job', queued.status === 200 && queued.data.state === 'error' && queued.data.error === 'Stopped by admin', queued.text);
+  const killed = await cancel(one);
+  ok('cancel a running job', killed.status === 200 && killed.data.state === 'error' && killed.data.error === 'Stopped by admin', killed.text);
+  ok('its owner reads why', (await own2(one, sam)).data.status.error === 'Stopped by admin');
+  ok('nothing is left running', (await call('/api/settings')).data.queue.running === false && (await call('/api/settings')).data.queue.waiting === 0);
+  ok('cancelling again is refused', (await cancel(one)).status === 409);
+  const three = await full(sam, true);
+  await inState(three, sam, 'waiting');
+  ok('the queue goes on; a waiting job cannot be cancelled', (await cancel(three)).status === 409);
+  ok('a waiting job can be deleted', (await remove(three)).status === 200 && !fs.existsSync(path.join(JOBS, three)) && (await own2(three, sam)).status === 404 && !(await row(three)));
+
+  // a build killed midway: its link to the template's node_modules must go, not what it points to
+  const shared = path.resolve('templates/react-site/node_modules/vite/package.json');
+  const built = await full(sam, false);
+  await waitFor('React build', async () => fs.existsSync(path.join(JOBS, built, 'react-site', 'node_modules')), 240000, 50);
+  ok('cancel a full run while it builds', (await cancel(built)).data?.state === 'error');
+  ok('and delete it: the shared node_modules stay', (await remove(built)).status === 200 && !fs.existsSync(path.join(JOBS, built)) && fs.existsSync(shared));
+
+  // blocking stops what the user has queued and running
+  const four = await full(sam, true);
+  const five = await full(sam, true);
+  await post(`/api/admin/users/${sam.id}/block`, boss);
+  const after = [await row(four), await row(five)];
+  ok('blocking a user stops their running and queued jobs', after.every((j) => j.state === 'error' && j.error === 'Stopped by admin') && (await call('/api/settings')).data.queue.running === false, JSON.stringify(after));
+  ok('deletes and cancels are logged', (await sql("SELECT action FROM admin_log WHERE target LIKE '%' || $1 || '%' OR target LIKE '%' || $2 || '%'", [three, four])).map((l) => l.action).sort().join() === 'cancel job,delete job');
+
+  await sql('UPDATE jobs SET progress = $2 WHERE id = $1', [four, JSON.stringify({ state: 'error', agent: 3, error: `ENOENT: open '${path.join(JOBS, four, 'upload', 'secret.html')}'\n    at file:///C:/x/y.mjs` })]);
+  const hidden2 = (await row(four)).error;
+  ok('an error shown to an admin names no folder of this computer', !hidden2.includes(TMP) && !/[A-Z]:\\/.test(hidden2) && !hidden2.includes('\n') && /ENOENT/.test(hidden2), hidden2);
+  await sql('UPDATE jobs SET progress = $2 WHERE id = $1', [four, JSON.stringify({ state: 'error', agent: 3, error: 'Failed to parse model output as JSON: "Dear customer, your password is..."' })]);
+  ok('and nothing the model answered', (await row(four)).error === 'The AI answer could not be read');
+
   // ---- taken off the list: demoted at the next start
   await startServer({ ...on, ADMIN_EMAILS: 'second@example.com' });
   ok('removed from ADMIN_EMAILS: no longer admin after a restart', await roleOf('boss@example.com') === 'user' && !('admin' in (await me(boss))) && await roleOf('pat@example.com') === 'user');
