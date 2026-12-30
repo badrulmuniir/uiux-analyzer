@@ -18,6 +18,7 @@
     "test:login": "node tests/login.mjs",
     "test:auth": "node tests/auth.mjs",
     "test:admin": "node tests/admin.mjs",
+    "test:admin-ui": "node tests/admin-ui.mjs",
     "test:db": "node tests/db.mjs",
     "test:sites": "node tests/run-sites.mjs",
     "test:pick": "node tests/pick-theme.mjs",

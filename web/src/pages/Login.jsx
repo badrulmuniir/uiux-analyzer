@@ -51,6 +51,7 @@ export default function Login() {
         {/* a full page load: the server sends the browser on to Google */}
         <a className="gbtn" href="/auth/google"><span className="gmark"><GoogleG /></span>Continue with Google</a>
         <p className="login-note">Only approved Google accounts can sign in while ArcWise is in testing.</p>
+        <p className="login-note">The owner of ArcWise can see your email address and the names, states and scores of your jobs.</p>
       </main>
     </div>
   );

@@ -80,6 +80,7 @@ export default function AppLayout() {
         </nav>
         <div className="side-foot">
           <NavLink to="/app/settings" className="side-row">Settings</NavLink>
+          {user?.admin && <Link to="/admin" className="side-row">Admin</Link>}
           {user ? <UserMenu user={user} /> : <div className="guest"><span aria-hidden="true">G</span>Guest session</div>}
         </div>
       </aside>

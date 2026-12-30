@@ -3,7 +3,7 @@
 Kept up to date during the port. "No server support" means the backend, which this task does not change.
 
 ## Left out: no server support
-- **Admin board** (`Admin.dc.html`): no admin roles, user blocking, or stored templates, colours and fonts.
+- **Admin board, "Add font"**: left out by the owner. Fonts can only be shown or hidden.
 - **Results panel data**: page tree, outline, layout boxes, problem markers on the preview, counts of fixes by kind, file sizes, "Download all".
 - **Settings "Apply fixes" switch**: the server decides this.
 
@@ -57,3 +57,12 @@ Kept up to date during the port. "No server support" means the backend, which th
 - **Added:** "Pause previews" (the previews scroll by themselves) and the network background with its pause button (SPEC 3.3).
 - **Colour and font choices** are radio buttons (arrow keys) with the board's look, not toggle buttons.
 - **No way back on the page** (the board has none): the logo goes to Upload; the job stays in the sidebar list.
+
+## Admin (`/admin`, `/admin/users`, board Admin)
+- **Added:** "Queued" and "Waiting" job states, counted under the "Running" filter. A waiting job has "Delete".
+- **Real tables and a native dialog** instead of the board's grids and overlay, for keyboard and screen reader use.
+- **Admins cannot be blocked**, so their rows have no button (the board hides it only for you).
+- **Block** also stops the user's queued and running jobs, and the dialog says so.
+- **Sign in page** says what the owner can see.
+- **Narrow screens:** the sections go on top and the tables scroll sideways (the board has no phone layout).
+

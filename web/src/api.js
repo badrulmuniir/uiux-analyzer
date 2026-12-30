@@ -26,6 +26,12 @@ async function request(url, opts) {
 }
 
 export const getMe = (signal) => request("/api/me", { signal });
+export const adminJobs = (signal) => request("/api/admin/jobs", { signal });
+export const adminCancelJob = (id) => request(`/api/admin/jobs/${id}/cancel`, { method: "POST" });
+export const adminDeleteJob = (id) => request(`/api/admin/jobs/${id}`, { method: "DELETE" });
+export const adminUsers = (signal) => request("/api/admin/users", { signal });
+export const adminBlock = (id) => request(`/api/admin/users/${id}/block`, { method: "POST" });
+export const adminUnblock = (id) => request(`/api/admin/users/${id}/unblock`, { method: "POST" });
 export const signOut = () => request("/auth/logout", { method: "POST" });
 export const listJobs = (signal) => request("/api/jobs", { signal });
 export const getJob = (id, signal) => request(`/api/jobs/${id}`, { signal });

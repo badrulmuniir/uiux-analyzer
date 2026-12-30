@@ -6,6 +6,7 @@ import JobView from "./pages/JobView.jsx";
 import TemplatePage from "./pages/TemplatePage.jsx";
 import Settings from "./pages/Settings.jsx";
 import Login from "./pages/Login.jsx";
+import Admin from "./pages/Admin.jsx";
 import RequireSignIn from "./RequireSignIn.jsx";
 import DevKit from "./pages/DevKit.jsx";
 
@@ -14,6 +15,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/admin/:view?" element={<RequireSignIn><Admin /></RequireSignIn>} />
       <Route path="/app" element={<RequireSignIn><AppLayout /></RequireSignIn>}>
         <Route index element={<NewJob />} />
         <Route path="settings" element={<Settings />} />
