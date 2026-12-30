@@ -27,9 +27,13 @@ export const FONT_SETS = {
   classic: { ...shape(560, '92%', '60%', '-.022em', 0.92), heading: face('roboto-serif', 'wdth.css', 'Roboto Serif Variable'), body: instrument },
 };
 
+// A colour set an admin added: it is not in the list above, so a job that uses one holds its values (colourSet).
+export const CUSTOM_COLOURS = /^c-[a-z0-9]{8}$/;
+export const isColourSet = (s) => Boolean(s) && ['primary', 'secondary', 'third', 'onThird'].every((k) => typeof s[k] === 'string' && /^#[0-9a-fA-F]{6}$/.test(s[k]));
+
 // The CSS variables of one colour set and font set (look.css of a built site, and the previews).
-export function lookVars(colours, font) {
-  const c = COLOUR_SETS[colours], f = FONT_SETS[font];
+export function lookVars(colours, font, colourSet = null) {
+  const c = Object.hasOwn(COLOUR_SETS, colours) ? COLOUR_SETS[colours] : colourSet, f = FONT_SETS[font];
   return { p: c.primary, s: c.secondary, t: c.third, tt: c.onThird, ink: INK, fh: `'${f.heading.family}'`, fb: `'${f.body.family}'`, hw: f.hw, w: f.w, n: f.n, ls: f.ls, z: f.z };
 }
 
@@ -41,8 +45,9 @@ export function contrast(a, b) {
   const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
+export const textOn = (ground) => (contrast('#FFFFFF', ground) >= contrast(INK, ground) ? '#FFFFFF' : INK);
 export function contrastRows(colours) {
-  const c = COLOUR_SETS[colours];
+  const c = typeof colours === 'string' ? COLOUR_SETS[colours] : colours;
   return [['White text on the main colour', '#FFFFFF', c.primary], ['Dark text on the page', INK, c.secondary],
     ['Headings on the page', c.primary, c.secondary], ['Button text', c.onThird, c.third]]
     .map(([name, text, ground]) => { const ratio = contrast(text, ground); return { name, text, ground, ratio, pass: ratio >= 4.5 }; });
@@ -58,17 +63,21 @@ const blank = (v) => v === undefined || v === null || v === '';
 export function savedChoice(meta = {}) {
   const template = templateKey(meta.template) || DEFAULT_TEMPLATE;
   const t = TEMPLATES[template];
+  const custom = CUSTOM_COLOURS.test(meta.colours) && isColourSet(meta.colourSet);
   return {
     template,
-    colours: Object.hasOwn(COLOUR_SETS, meta.colours) ? meta.colours : t.colours,
+    colours: custom || Object.hasOwn(COLOUR_SETS, meta.colours) ? meta.colours : t.colours,
     font: Object.hasOwn(FONT_SETS, meta.font) ? meta.font : t.font,
+    ...(custom && { colourSet: meta.colourSet }),
   };
 }
 
 // A request's choice: { template, colours, font }, or { error }. Unknown values are rejected. A missing colour set or
 // font is the one the job already has for this template (saved), else the template's suggested one.
 // The old template keys are still accepted: the web app sends them until its picker is replaced.
-export function parseChoice(body = {}, saved = null) {
+// custom: { key: colour set } of the sets an admin added.
+export function parseChoice(body = {}, saved = null, custom = {}) {
+  const colourSets = { ...COLOUR_SETS, ...custom, ...(saved?.colourSet && { [saved.colours]: saved.colourSet }) };
   const bad = (field, keys) => ({ error: `${field} must be one of: ${Object.keys(keys).join(', ')}` });
   let template = saved?.template || DEFAULT_TEMPLATE;
   if (!blank(body.template)) {
@@ -77,11 +86,12 @@ export function parseChoice(body = {}, saved = null) {
   }
   const fallback = saved?.template === template ? saved : TEMPLATES[template];
   const out = { template };
-  for (const [field, keys] of [['colours', COLOUR_SETS], ['font', FONT_SETS]]) {
+  for (const [field, keys] of [['colours', colourSets], ['font', FONT_SETS]]) {
     const v = blank(body[field]) ? fallback[field] : body[field];
     if (typeof v !== 'string' || !Object.hasOwn(keys, v)) return bad(field, keys);
     out[field] = v;
   }
+  if (!Object.hasOwn(COLOUR_SETS, out.colours)) out.colourSet = colourSets[out.colours];
   return out;
 }
 

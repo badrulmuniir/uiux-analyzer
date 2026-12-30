@@ -51,6 +51,10 @@ const TEMPLATE = savedChoice({ template: argv.find((a) => a.startsWith("--templa
 // colour and font set of the new templates (shared/design.mjs); none given: the template's suggested ones
 const option = (name) => argv.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
 const LOOK = { colours: option("colours"), font: option("font") };
+// the values of a colour set an admin added are kept with the job
+if (job.workdir) {
+  try { LOOK.colourSet = JSON.parse(fs.readFileSync(path.join(job.workdir, "meta.json"), "utf8")).colourSet; } catch {}
+}
 const NO_PLAYGROUND = argv.includes("--no-playground") || (JOB && !argv.includes("--playground")); // web jobs do not wait for Playground
 const positional = argv.filter((a) => !a.startsWith("--"));
 let folder = positional[0] || "testing1/";

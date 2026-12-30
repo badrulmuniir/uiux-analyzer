@@ -18,6 +18,7 @@ import { jobStore } from "../lib/db/jobs.mjs";
 import { createAuth } from "../lib/auth/index.mjs";
 import { unlinkModules } from "../lib/agent5/build.mjs";
 import { adminEmails, adminRouter, syncRoles } from "../lib/admin/index.mjs";
+import { loadCatalog } from "../lib/admin/choices.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // JOBS_DIR: a separate jobs folder, so a second (test) server never touches the real one's jobs.
@@ -85,6 +86,29 @@ if (authOn) {
   if (!auth.googleReady) console.error("WARNING: GOOGLE_CLIENT_ID or GOOGLE_CLIENT_SECRET is not set, so nobody can sign in with Google.");
 }
 const ORIGIN = auth?.frontendOrigin ?? "http://localhost:5173";
+// what users can pick: the built-ins, with what an admin changed (lib/admin/choices.mjs). Read again after a change.
+let catalog = await loadCatalog(pool);
+const shownAdded = () => Object.fromEntries(catalog.colours.filter((c) => !c.builtIn && c.shown).map((c) => [c.key, { primary: c.primary, secondary: c.secondary, third: c.third, onThird: c.onThird }]));
+// A request's choice, limited to what is offered now. saved: what the job holds. keep: the job's own value stays usable
+// even when it is no longer offered (a rebuild). A field not asked for falls back to something that is offered.
+function chooseLook(body = {}, saved = null, keep = false) {
+  const added = Object.fromEntries(catalog.colours.filter((c) => !c.builtIn).map((c) => [c.key, { primary: c.primary, secondary: c.secondary, third: c.third, onThird: c.onThird }]));
+  const asked = (field) => body[field] !== undefined && body[field] !== null && body[field] !== "";
+  const offered = { template: catalog.templates, colours: catalog.colours, font: catalog.fonts };
+  let request = { ...body };
+  let choice = parseChoice(request, saved, added);
+  for (const field of ["template", "colours", "font"]) {
+    if (choice.error) return choice;
+    const shown = offered[field].filter((c) => c.shown);
+    if (shown.some((c) => c.key === choice[field]) || (keep && saved?.[field] === choice[field])) continue;
+    if (asked(field)) return { error: `This ${field === "colours" ? "colour set" : field} is not offered any more` };
+    request = { ...request, template: choice.template, [field]: shown[0].key };
+    choice = parseChoice(request, saved, added);
+  }
+  const renamed = catalog.templates.find((t) => t.key === choice.template);
+  // undefined entries leave meta.json: they clear what an earlier choice wrote
+  return { colourSet: undefined, ...choice, templateName: renamed && renamed.name !== TEMPLATES[choice.template].name ? renamed.name : undefined };
+}
 // copies a job's folder into its record; a database problem never stops a job
 const saveRecord = async (id) => {
   try { await db?.save(id, path.join(JOBS, id)); }
@@ -366,7 +390,8 @@ if (auth) {
     servePreview(req, res, id, template);
   });
   app.use(["/api/jobs", "/api/drafts"], auth.requireUser);
-  app.use("/api/admin", auth.requireUser, adminRouter({ pool, admins, jobs: adminJobs }));
+  app.use("/api/admin", auth.requireUser, adminRouter({ pool, admins, jobs: adminJobs, choices: { reload: async () => { catalog = await loadCatalog(pool); } } }));
+  app.use("/api/choices", auth.requireUser);
   app.use("/api/jobs/:id", async (req, res, next) => {
     if (await ownerOf(req.params.id) !== req.user.id) throw new HttpError(404, "Job not found");
     next();
@@ -382,7 +407,7 @@ async function ownerOf(id) {
 // Validate the zip, write the job folder, return its id. Nothing is left behind on failure.
 function createUpload(req, state = {}, extra = {}) {
   if (!req.file) throw new HttpError(400, 'No file uploaded: send a .zip in the multipart field "file"');
-  const choice = parseChoice(req.body); // template, colours, font
+  const choice = chooseLook(req.body); // template, colours, font
   if (choice.error) throw new HttpError(400, choice.error);
   const id = newId();
   const dir = path.join(JOBS, id);
@@ -428,6 +453,7 @@ const previewStatus = (id) => {
   if (st.state === "building" && previewRun?.id !== id) return { state: "error", ready: st.ready, error: "The preview build was interrupted" };
   // a draft from before the old templates were removed: its previews show those templates, so build them again
   if (st.state === "done" && !PREVIEW_TEMPLATES.every((t) => st.ready.includes(t))) return { state: "error", ready: [], error: "These previews were made by an older version" };
+  if (st.state === "done" && !Object.keys(shownAdded()).every((k) => st.colours?.includes(k))) return { state: "error", ready: [], error: "Colour sets have been added since these previews were made" };
   return st;
 };
 function buildPreviews(id, entry) {
@@ -435,6 +461,7 @@ function buildPreviews(id, entry) {
   previewRun?.child.kill(); // only the newest preview is wanted
   const file = previewStatusFile(id);
   writeJson((fs.mkdirSync(path.dirname(file), { recursive: true }), file), { state: "building", ready: [] });
+  writeJson(path.join(path.dirname(file), "looks.json"), shownAdded()); // the added colour sets the previews can show
   const child = spawn(process.execPath, ["lib/agent5/preview-build.mjs", jobDir(id), entry], { cwd: ROOT, stdio: "ignore", windowsHide: true, detached: process.platform !== "win32" });
   const run = (previewRun = { id, child });
   const end = (code) => {
@@ -491,7 +518,7 @@ app.post("/api/jobs/:id/start", express.json(), async (req, res) => {
   const { id } = req.params;
   const { meta, status } = await readJob(id);
   if (status?.state !== "draft") throw new HttpError(409, "This job has already been started");
-  const choice = parseChoice(req.body, savedChoice(meta));
+  const choice = chooseLook(req.body, savedChoice(meta));
   if (choice.error) throw new HttpError(400, choice.error);
   writeJson(path.join(jobDir(id), "meta.json"), { ...meta, createdAt: new Date().toISOString(), ...choice });
   writeJson(path.join(jobDir(id), "status.json"), baseStatus());
@@ -536,7 +563,7 @@ app.post("/api/jobs/:id/next", express.json(), async (req, res) => {
   if (req.body?.agent !== status.agent + 1) throw new HttpError(409, `The next agent is ${status.agent + 1}`);
   if (status.agent === 4) {
     if (!req.body.template) throw new HttpError(400, "Pick a template first: send template");
-    const choice = parseChoice(req.body, savedChoice(meta));
+    const choice = chooseLook(req.body, savedChoice(meta));
     if (choice.error) throw new HttpError(400, choice.error);
     writeJson(path.join(jobDir(id), "meta.json"), { ...meta, ...choice });
   }
@@ -597,12 +624,12 @@ app.post("/api/jobs/:id/rebuild", express.json(), async (req, res, next) => {
   const { meta, status, result } = job;
   if (status?.state !== "done" || !result?.react) throw new HttpError(409, "Only a finished job with a React site can be rebuilt");
   if (current || queue.length) throw new HttpError(409, "Another job is running. Try again when it has finished.");
-  const choice = parseChoice(req.body, savedChoice(meta));
+  const choice = chooseLook(req.body, savedChoice(meta), true);
   if (choice.error) throw new HttpError(400, choice.error);
   const dir = jobDir(id);
   current = id; // holds the queue: one build at a time
   let tail = "";
-  const child = spawn(process.execPath, ["rebuild.mjs", dir, drawnBy(choice.template), choice.colours, choice.font], { cwd: ROOT, stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
+  const child = spawn(process.execPath, ["rebuild.mjs", dir, drawnBy(choice.template), choice.colours, choice.font, ...(choice.colourSet ? [JSON.stringify(choice.colourSet)] : [])], { cwd: ROOT, stdio: ["ignore", "ignore", "pipe"], windowsHide: true });
   child.stderr.on("data", (b) => { tail = (tail + b).slice(-600); });
   child.on("error", (e) => { tail = e.message; });
   child.on("close", async (code) => {
@@ -634,6 +661,16 @@ app.get("/api/jobs", async (req, res) => {
   }
   out.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   res.json(out);
+});
+
+// what the template page offers: only what is shown
+app.get("/api/choices", (req, res) => {
+  const shown = (list, fields) => list.filter((c) => c.shown).map((c) => Object.fromEntries(fields.map((f) => [f, c[f]])));
+  res.json({
+    templates: shown(catalog.templates, ["key", "name", "description", "colours", "font"]),
+    colours: shown(catalog.colours, ["key", "name", "primary", "secondary", "third", "onThird"]),
+    fonts: shown(catalog.fonts, ["key", "name", "description"]),
+  });
 });
 
 // Read-only server settings for the Settings page. Never includes the key itself.

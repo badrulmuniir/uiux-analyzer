@@ -8,6 +8,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import AdmZip from 'adm-zip';
 import { randomBytes } from 'node:crypto';
 import pg from 'pg';
+import { buildHtml } from '../server/report.mjs';
 
 const URL_TEST = process.env.DATABASE_URL_TEST?.trim();
 const where = (u) => { const x = new URL(u); return `${x.hostname}:${x.port || 5432}${x.pathname}`.replace(/^(127\.0\.0\.1|\[::1\]):/, 'localhost:'); };
@@ -69,6 +70,7 @@ try {
   ok('only user and admin are roles', await refused("UPDATE users SET role = 'owner'"));
   ok('a template that needs review cannot be shown', await refused("INSERT INTO choices (kind, key, shown, status) VALUES ('template', 'u-1', true, 'needs_review')"));
   ok('a built-in override needs no status', !(await refused("INSERT INTO choices (kind, key, shown) VALUES ('font', 'strong', false)")));
+  await sql('DELETE FROM choices'); // the server reads this table when it starts
 
   // ---- a database that is behind is refused at start
   await db.query('ALTER TABLE jobs DROP COLUMN ai_runs');
@@ -242,6 +244,87 @@ try {
   ok('an error shown to an admin names no folder of this computer', !hidden2.includes(TMP) && !/[A-Z]:\\/.test(hidden2) && !hidden2.includes('\n') && /ENOENT/.test(hidden2), hidden2);
   await sql('UPDATE jobs SET progress = $2 WHERE id = $1', [four, JSON.stringify({ state: 'error', agent: 3, error: 'Failed to parse model output as JSON: "Dear customer, your password is..."' })]);
   ok('and nothing the model answered', (await row(four)).error === 'The AI answer could not be read');
+
+  // ---- templates, colour sets and fonts
+  const admin = (p, method = 'GET', body, who = boss) => call(`/api/admin/choices${p}`, { as: who.cookie, method, body });
+  const offered = async () => (await call('/api/choices', { as: sam.cookie })).data;
+  const keys = (list) => list.map((c) => c.key).join();
+  await post(`/api/admin/users/${sam.id}/unblock`, boss);
+  Object.assign(sam, await login('sam@example.com'));
+  const start = await offered();
+  ok('with no changes, users are offered the three built-ins of each', keys(start.templates) === 'floatbar,sidebar,bigname' && keys(start.colours) === 'moonlight,garden,fiesta' && keys(start.fonts) === 'strong,friendly,classic');
+  ok('a plain user gets 404, no sign-in 401', (await admin('', 'GET', undefined, sam)).status === 404 && (await admin('/colours', 'POST', { name: 'x' }, sam)).status === 404 && (await call('/api/choices')).status === 401);
+
+  const weak = await admin('/colours', 'POST', { name: 'Pale', primary: '#AAAAAA', secondary: '#FFFFFF', third: '#FFD400' });
+  ok('a colour set that is hard to read is refused, with the pairs', weak.status === 400 && /4\.5 to 1/.test(weak.data.error) && /main colour/.test(weak.data.error), weak.text);
+  ok('a bad colour or name is refused', (await admin('/colours', 'POST', { name: 'Bad', primary: 'red;}', secondary: '#FFFFFF', third: '#FFD400' })).status === 400
+    && (await admin('/colours', 'POST', { name: 'garden', primary: '#123456', secondary: '#FFFFFF', third: '#FFD400' })).status === 400);
+  const SEA = { name: 'Sea', primary: '#0B3D66', secondary: '#E8F1F8', third: '#FFB703' };
+  const sea = await admin('/colours', 'POST', SEA);
+  ok('a readable set is added, with a readable button text', sea.status === 201 && /^c-[a-z0-9]{8}$/.test(sea.data.key) && sea.data.onThird === '#1F1E1D' && (await offered()).colours.at(-1).name === 'Sea', sea.text);
+  const key = sea.data.key;
+
+  ok('hide a font', (await admin('/font/classic', 'POST', { shown: false })).status === 200 && keys((await offered()).fonts) === 'strong,friendly');
+  await admin('/font/friendly', 'POST', { shown: false });
+  const last = await admin('/font/strong', 'POST', { shown: false });
+  ok('the last one shown cannot be hidden', last.status === 409 && /at least one font/.test(last.data.error), last.text);
+  ok('an unknown choice is 404, and only colour sets can be removed', (await admin('/font/comic', 'POST', { shown: false })).status === 404 && (await admin('/colours/nope', 'DELETE')).status === 404 && (await admin('/template/floatbar', 'DELETE')).status === 404);
+  await admin('/template/floatbar', 'POST', { shown: false });
+  await admin('/template/sidebar', 'POST', { name: 'Side rail', description: 'Menu on the left' });
+  const changed = await offered();
+  ok('hide and rename a template', keys(changed.templates) === 'sidebar,bigname' && changed.templates[0].name === 'Side rail' && changed.templates[0].description === 'Menu on the left');
+
+  // hidden choices are refused; what is not asked for falls back to something offered
+  const send = async (fields) => {
+    const zip = new AdmZip();
+    zip.addLocalFolder('tests/fixtures/v3/tiny');
+    const form = new FormData();
+    form.append('file', new Blob([zip.toBuffer()]), 'sam-look.zip');
+    for (const [k, v] of Object.entries(fields)) form.append(k, v);
+    const res = await fetch(`${API}/api/jobs`, { method: 'POST', headers: { Cookie: sam.cookie }, body: form });
+    return { status: res.status, data: await res.json() };
+  };
+  const meta = (id) => JSON.parse(fs.readFileSync(path.join(JOBS, id, 'meta.json'), 'utf8'));
+  ok('a hidden template or font is refused', (await send({ template: 'floatbar' })).status === 400 && (await send({ font: 'classic' })).status === 400);
+  const made = (await send({ template: 'sidebar', colours: key })).data.id;
+  ok('the job keeps the values of an added set, and the new template name', meta(made).colours === key && meta(made).colourSet.primary === '#0B3D66' && meta(made).templateName === 'Side rail' && meta(made).font === 'strong', JSON.stringify(meta(made)));
+  const done = (await own2(made, sam)).data && await waitFor('full run', async () => { const j = (await own2(made, sam)).data; return ['done', 'error'].includes(j.status.state) && j; }, 400000);
+  const css = () => fs.readFileSync(path.join(JOBS, made, 'react-site', 'src', 'v3', 'look.css'), 'utf8');
+  ok('the added set reaches the built site', done.status.state === 'done' && done.result.react.checks.build === 'pass' && css().includes('--p:#0B3D66') && css().includes('--t:#FFB703'), done.status.error ?? '');
+  const report = buildHtml({ id: made, meta: meta(made), status: done.status, result: done.result, jobDir: path.join(JOBS, made) }).html;
+  ok('the report names the template as the admin did', report.includes('Template: Side rail.'));
+
+  // removed or hidden later: a finished job keeps what it has, nobody else can pick it
+  ok('remove the added set', (await admin(`/colours/${key}`, 'DELETE')).status === 200 && !keys((await offered()).colours).includes(key));
+  await admin('/template/sidebar', 'POST', { shown: false });
+  ok('a removed set cannot be picked for a new job', (await send({ colours: key })).status === 400);
+  const rebuild = (body) => call(`/api/jobs/${made}/rebuild`, { as: sam.cookie, method: 'POST', body });
+  await waitFor('queue', async () => !(await call('/api/settings')).data.queue.running);
+  const kept = await rebuild({});
+  ok('rebuild keeps the job\'s own set and template', kept.status === 200 && css().includes('--p:#0B3D66') && meta(made).colourSet.primary === '#0B3D66' && meta(made).template === 'sidebar', kept.text.slice(0, 200));
+  const other = await rebuild({ template: 'bigname', colours: 'garden' });
+  ok('rebuild with other choices drops the added values', other.status === 200 && meta(made).colours === 'garden' && !('colourSet' in meta(made)) && !('templateName' in meta(made)) && css().includes('--p:#0B6547'), JSON.stringify(meta(made)));
+  ok('a hidden template cannot be picked again', (await rebuild({ template: 'floatbar' })).status === 400);
+
+  const sky = (await admin('/colours', 'POST', { ...SEA, name: 'Sky' })).data.key;
+  const draft = await (async () => {
+    const zip = new AdmZip();
+    zip.addLocalFolder('tests/fixtures/v3/tiny');
+    const form = new FormData();
+    form.append('file', new Blob([zip.toBuffer()]), 'draft.zip');
+    return (await (await fetch(`${API}/api/drafts`, { method: 'POST', headers: { Cookie: sam.cookie }, body: form })).json()).id;
+  })();
+  const previews = async () => (await call(`/api/jobs/${draft}/previews`, { as: sam.cookie })).data;
+  await waitFor('previews', async () => (await previews()).state === 'done', 400000);
+  const driver = fs.readFileSync(path.join(JOBS, draft, 'preview', 'sidebar', 'preview-driver.js'), 'utf8');
+  ok('previews can show an added set', driver.includes(sky) && (await previews()).state === 'done');
+  await admin('/colours', 'POST', { ...SEA, name: 'Night' });
+  ok('a set added later makes the old previews out of date', (await previews()).state === 'error');
+
+  const actions = (await sql('SELECT action FROM admin_log ORDER BY id')).map((l) => l.action);
+  ok('changes to choices are logged', ['add colour set', 'hide font', 'hide template', 'edit template', 'remove colour set'].every((a) => actions.includes(a)));
+  await startServer({ ...on, ADMIN_EMAILS: ADMINS });
+  ok('the changes are still there after a restart', keys((await offered()).fonts) === 'strong' && keys((await offered()).templates) === 'bigname');
 
   // ---- taken off the list: demoted at the next start
   await startServer({ ...on, ADMIN_EMAILS: 'second@example.com' });

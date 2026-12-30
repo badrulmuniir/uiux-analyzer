@@ -144,7 +144,7 @@ export function buildHtml({ id, meta, status, result: r, jobDir }) {
 <tr><td>Accessibility score</td><td>${result(re.checks?.accessibility)}</td><td class="small">React site ${val(re.scoreReact)}, ${r.fixedSiteIsOriginal ? "original" : "fixed"} site ${val(re.scoreFixedSite)}</td></tr>
 <tr><td>Content kept</td><td>${result(re.checks?.content)}</td><td class="small">${val(re.contentKeptPct)}% of words, links and labels</td></tr>
 </tbody></table>
-<p class="small" style="margin-top:4px">Template: ${val(re.template && TEMPLATES[savedChoice(re).template].name)}. The React site was built from ${r.fixedSiteIsOriginal ? "the original site" : "the fixed site"}.</p>
+<p class="small" style="margin-top:4px">Template: ${val(re.template && (meta.templateName || TEMPLATES[savedChoice(re).template].name))}. The React site was built from ${r.fixedSiteIsOriginal ? "the original site" : "the fixed site"}.</p>
 ${list("Improvements", re.improvements || [])}
 ${list("Table warnings", re.tableWarnings || [])}
 ${re.missingPages ? list("Links to pages not in this upload", re.missingPages.map((m) => `${m.label || "(image)"} -> ${m.href} (${m.where}): ${m.reason}`)) : list("Page links skipped", re.pagesSkipped || [])}
