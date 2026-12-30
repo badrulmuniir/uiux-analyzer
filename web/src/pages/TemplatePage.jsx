@@ -57,6 +57,6 @@ export default function TemplatePage() {
     <PickTheme file={{ name: job.meta.originalName }} jobId={id} pages={job.result?.pageCount || 0} template={template} picked={picked} playing={playing} onPlaying={setPlaying}
       onTemplate={(key) => { if (key !== template) { setTemplate(key); setPicked({}); } }}
       onPick={(field, value) => setPicked((p) => ({ ...p, [field]: value }))}
-      onStart={build} startLabel="Build React site" busy={busy} error={error} />
+      onStart={build} busy={busy} error={error} />
   );
 }

@@ -35,20 +35,16 @@ const zipForm = (file, entry) => {
   if (entry) fd.append("entry", entry);
   return fd;
 };
-// Pick theme: upload without analysing, watch the previews being built, then start.
-export async function createDraft(file, entry) {
-  try { return await request("/api/drafts", { method: "POST", body: zipForm(file, entry) }); }
-  catch (e) {
-    if (e.status === 404) e.message = "The server is running an older version. Restart it, then try again.";
-    throw e;
-  }
+// Upload a site and start Agent 1; after it the job waits for the next step.
+export function createJob(file, entry) {
+  const fd = zipForm(file, entry);
+  fd.append("mode", "steps");
+  return request("/api/jobs", { method: "POST", body: fd });
 }
 const json = (body) => ({ method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
 export const getPreviews = (id, signal) => request(`/api/jobs/${id}/previews`, { signal });
 export const retryPreviews = (id) => request(`/api/jobs/${id}/previews`, { method: "POST" });
 export const themePreviewUrl = (id, template) => `/api/jobs/${id}/preview/${template}/`;
-export const startJob = (id, choice) => request(`/api/jobs/${id}/start`, json(choice)); // { template, colours, font }
-export const deleteDraft = (id) => request(`/api/jobs/${id}`, { method: "DELETE" });
 export const rebuildJob = (id, template) => request(`/api/jobs/${id}/rebuild`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ template }) });
 export const previewUrl = (id, name) => `/api/jobs/${id}/preview/${name}`;
 export const downloadUrl = (id, what) => `/api/jobs/${id}/download/${what}`;

@@ -4,9 +4,7 @@ Kept up to date during the port. "No server support" means the backend, which th
 
 ## Left out: no server support
 - **Admin board** (`Admin.dc.html`): no admin roles, user blocking, or stored templates, colours and fonts.
-- **Step-by-step agents**: no "Start Agent 2/3/4" buttons, no "Run again from Agent 2", no "Finish without new design". The server runs all five agents in one go.
-- **Template pick after Agent 4**: the template is still picked right after upload, so the upload button stays "Next: pick template".
-- **Results panel data**: page tree, outline, layout boxes, problem markers on the preview, counts of fixes by kind, per-step run lines from the server, file sizes, "Download all".
+- **Results panel data**: page tree, outline, layout boxes, problem markers on the preview, counts of fixes by kind, file sizes, "Download all".
 - **Settings "Apply fixes" switch**: the server decides this.
 
 ## Changed on purpose
@@ -36,32 +34,28 @@ Kept up to date during the port. "No server support" means the backend, which th
 - **Pipeline diagram** can be focused, so it can be scrolled with the keyboard on a narrow screen.
 
 ## Upload (`/app`, `/app/settings`)
-- **Button** says "Next: pick template" (board: "Upload and start Agent 1"), and the entry page list offers the pages found in the zip (board: "Let me pick after upload").
+- The entry page list offers the pages found in the zip (board: "Let me pick after upload").
 - **Size limit:** shows the real number when the server gives it ("Up to 50 MB."), the board's sentence until then.
 - **Sidebar:** no "Admin" link. The signed-in name opens "Sign out" (board: "Guest session" only).
 - **Added:** "Pause motion", top right, beside the background's own button.
 - **Settings:** no "Apply fixes" section.
 - **Narrow screens (640 px and less):** the sidebar starts closed and opens over the page.
 
-## Job page: Agents 1 to 4 and results (`/app/:id`, board Flow)
-- **No step buttons:** all agents run by themselves. So there are no "Start Agent N", "Pick a template", "Run again from Agent 2" or "Finish without new design" buttons.
-- **Run lines:** the eight real pipeline steps (the "Task list" with its progress bar) replace the board's three lines per agent; the server reports no progress inside an agent.
-- **Preview:** screenshots, not the live pages. Tabs are "Original", "After fix", "React site" (board: "New design"). No problem markers on the preview and no address notes.
-- **Score view:** the bars are in the left sidebar when the job is done (board: in the middle during Agent 4).
+## Job page: Agents 1 to 5 and results (`/app/:id`, board Flow)
+- **The flow is the board's:** each agent waits for its button. "Run again from Agent 2" works 3 times per job.
+- **Run lines:** the board's three per agent. Agents 1 to 4 report which line they are on; Agent 5 follows the pipeline's steps.
+- **Preview:** screenshots, not the live pages (no problem markers, no address notes). Tabs "Original", "After fix", "React site" (board: "New design").
+- **Agent 4's checks:** three of the four. "Words, links and images unchanged" does not exist yet.
 - **Results, 1 Analysis:** the problem list only; no Pages / Outline / Boxes views, and rows are not clickable.
-- **Results, 4 Validation:** no "New critical problems" row.
-- **Results, 5 Downloads:** no "Download all" and no file sizes.
-- **Text changed to stay true:** Agent 1 "Gives you" drops "Pages, outline, boxes and"; Agent 4 "Next" says the React site is built in the template already picked; finished-agent intros drop "then start Agent N"; the finished text names only the tabs that exist.
-- **Added:** "Problems: before and after" table and "Problems in the React site" under the preview; React site checks with rebuild and retry (in 4 Validation); notices; screenshot downloads; queued, failed and not-found states.
+- **Results while an agent runs:** hidden, as on the board.
+- **Finished page:** keeps the app's text and scores in the sidebar (board: "Compare Original, Fix and New design").
+- **Added, not on any board:** a failed agent ("Retry this agent"), queued, not found, fix rejected, nothing to fix, fixes off.
+- **Added:** "Problems: before and after" table, "Problems in the React site", React site checks with rebuild and retry, notices, screenshot downloads.
+- **Still there until the clean-up step:** the old "Task list" view, only for jobs started through the API with all agents at once.
 - **Narrow screens (760 px and less):** sidebars stack above and below the preview.
 
-## Pick template (second step of `/app`, board Template)
-- **Kept from the app:** the step bar, "Back", "Pause previews" and the button "Start analysis" (board: "Build React site"). All agents then run by themselves.
-- **Previews:** the server's real previews of your page, scrolling by themselves; they follow "Pause motion".
+## Pick template (`/app/:id/template`, board Template)
+- Opens from "Pick a template" after Agent 4. "Build React site" starts Agent 5.
+- **Added:** "Pause previews" (the previews scroll by themselves) and the network background with its pause button (SPEC 3.3).
 - **Colour and font choices** are radio buttons (arrow keys) with the board's look, not toggle buttons.
-- **Added:** the network background (SPEC 3.3).
-
-## Job page: Agent 5 (board FlowBuild)
-- Same page as Flow, in its Agent 5 state. The template was picked before Agent 1, so there is no pick step here.
-- The run lines are the real steps (Extract content, Build React site, Check the React site, Check the new site), not the board's three.
-- The preview under the running logo shows the screenshot of the original page.
+- **No way back on the page** (the board has none): the logo goes to Upload; the job stays in the sidebar list.

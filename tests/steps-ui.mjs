@@ -70,6 +70,21 @@ try {
   };
   const tabs = () => page.getByRole('tab').allInnerTexts().then((t) => t.join());
 
+  // ---- the upload screen starts Agent 1
+  const site = path.join(TMP, 'upload.zip');
+  const zipped = new AdmZip();
+  zipped.addFile('index.html', Buffer.from(HTML));
+  zipped.writeZip(site);
+  await page.goto(`${APP}/app`);
+  await axe('upload screen');
+  await page.locator('input[type=file]').setInputFiles(site);
+  await button('Upload and start Agent 1').click();
+  await page.waitForURL(/\/app\/[a-z0-9]{10}$/);
+  await heading('Analysis result');
+  const fromUi = page.url().split('/').pop();
+  ok('upload opens the job, which waits after Agent 1', JSON.parse(fs.readFileSync(path.join(JOBS, fromUi, 'meta.json'), 'utf8')).mode === 'steps' && await button('Start Agent 2').count() === 1);
+  ok('no preview build at upload', !fs.existsSync(path.join(JOBS, fromUi, 'preview')));
+
   // ---- one job, agent by agent
   const id = await newJob();
   await page.goto(`${APP}/app/${id}`);
