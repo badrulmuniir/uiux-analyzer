@@ -54,7 +54,11 @@ let db = null;
 let pool = null;
 if (useDb) {
   pool = openPool(process.env.DATABASE_URL);
-  try { await pool.query("SELECT 1 FROM jobs LIMIT 1"); }
+  // names what the newest migration added, so a database that is behind is refused at start, not at the first request
+  try {
+    await pool.query("SELECT ai_runs FROM jobs LIMIT 0");
+    for (const table of ["choices", "admin_log"]) await pool.query(`SELECT 1 FROM ${table} LIMIT 0`);
+  }
   catch (e) {
     console.error(`Cannot use the database: ${e.message}. Check DATABASE_URL, then run: npm run db:migrate`);
     process.exit(1);

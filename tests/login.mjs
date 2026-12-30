@@ -60,7 +60,7 @@ try {
     await admin.end();
   }
   db = new pg.Pool({ connectionString: URL_TEST });
-  await db.query('DROP TABLE IF EXISTS sessions, jobs, users, schema_migrations');
+  await db.query('DROP TABLE IF EXISTS admin_log, choices, sessions, jobs, users, schema_migrations');
   const migrated = spawnSync(process.execPath, ['db/migrate.mjs'], { env: env({ DATABASE_URL: URL_TEST }), encoding: 'utf8' });
   if (migrated.status !== 0) throw new Error(`migrate failed: ${migrated.stderr}`);
 

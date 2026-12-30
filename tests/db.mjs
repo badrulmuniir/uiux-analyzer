@@ -73,7 +73,7 @@ try {
     await admin.end();
   }
   db = new pg.Pool({ connectionString: URL_TEST });
-  await db.query('DROP TABLE IF EXISTS sessions, jobs, users, schema_migrations');
+  await db.query('DROP TABLE IF EXISTS admin_log, choices, sessions, jobs, users, schema_migrations');
 
   // ---- migrate
   const first = node(['db/migrate.mjs'], { DATABASE_URL: URL_TEST });
@@ -81,7 +81,7 @@ try {
   const again = node(['db/migrate.mjs'], { DATABASE_URL: URL_TEST });
   ok('migrate a second time changes nothing', again.status === 0 && /Nothing to apply/.test(again.stdout), again.stdout + again.stderr);
   const tables = (await db.query("SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' ORDER BY 1")).rows.map((r) => r.table_name);
-  ok('tables are users and jobs', tables.join() === 'jobs,schema_migrations,sessions,users', tables.join());
+  ok('tables are users and jobs', tables.join() === 'admin_log,choices,jobs,schema_migrations,sessions,users', tables.join());
 
   const none = node(['server/index.mjs'], { DATABASE_URL: 'postgres://nobody@127.0.0.1:1/none_test', JOBS_DIR: path.join(TMP, 'none'), ARCWISE_DB: '1' });
   ok('unreachable database: the server says so and stops', none.status === 1 && /Cannot use the database/.test(none.stderr) && !none.stderr.includes('postgres://'), none.stderr);

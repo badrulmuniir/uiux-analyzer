@@ -103,7 +103,7 @@ try {
     await admin.end();
   }
   db = new pg.Pool({ connectionString: URL_TEST });
-  await db.query('DROP TABLE IF EXISTS sessions, jobs, users, schema_migrations');
+  await db.query('DROP TABLE IF EXISTS admin_log, choices, sessions, jobs, users, schema_migrations');
   const migrated = node(['db/migrate.mjs'], { DATABASE_URL: URL_TEST });
   ok('migration 002 adds sessions', migrated.status === 0 && migrated.stdout.includes('002_sessions.sql'), migrated.stdout + migrated.stderr);
 

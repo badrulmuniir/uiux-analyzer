@@ -207,7 +207,7 @@ try {
   const DBJOBS = path.join(TMP, 'dbjobs');
   db = new pg.Client({ connectionString: URL_TEST });
   await db.connect();
-  await db.query('DROP TABLE IF EXISTS sessions, jobs, users, schema_migrations');
+  await db.query('DROP TABLE IF EXISTS admin_log, choices, sessions, jobs, users, schema_migrations');
   const migrated = spawnSync(process.execPath, ['db/migrate.mjs'], { env: env({ DATABASE_URL: URL_TEST }), encoding: 'utf8' });
   if (migrated.status !== 0) throw new Error(`migrate: ${migrated.stderr}`);
   const on = { JOBS_DIR: DBJOBS, DATABASE_URL: URL_TEST, ARCWISE_DB: '1', ARCWISE_AUTH: '1', ARCWISE_TEST_LOGIN: '1' };
