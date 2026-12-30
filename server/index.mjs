@@ -1,6 +1,6 @@
 // Web API: upload a site zip, run the pipeline (e2e.mjs --workdir) per job, one job at a time.
 // Start: npm run server   (port 3001).  SKIP_FIX=1 npm run server  -> free testing, no API calls.
-import { shellAuth } from "../lib/shell-env.mjs"; // before dotenv
+import { shellAuth, shellAdmins } from "../lib/shell-env.mjs"; // before dotenv
 import "dotenv/config"; // .env: ANTHROPIC_API_KEY (never logged, never sent to the browser)
 import express from "express";
 import { reactWarnings } from "../lib/agent5/outcome.mjs";
@@ -16,6 +16,7 @@ import { TEMPLATES, parseChoice, savedChoice, drawnBy } from "../shared/design.m
 import { openPool } from "../lib/db/connect.mjs";
 import { jobStore } from "../lib/db/jobs.mjs";
 import { createAuth } from "../lib/auth/index.mjs";
+import { adminEmails, adminRouter, syncRoles } from "../lib/admin/index.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 // JOBS_DIR: a separate jobs folder, so a second (test) server never touches the real one's jobs.
@@ -67,12 +68,15 @@ if (useDb) {
 }
 // Sign-in: on only with ARCWISE_AUTH=1. A server with its own JOBS_DIR takes it from the shell, never from .env.
 const authOn = (process.env.JOBS_DIR ? shellAuth : process.env.ARCWISE_AUTH) === "1";
+// Admins: the emails in ADMIN_EMAILS. A server with its own JOBS_DIR takes them from the shell, never from .env.
+const admins = adminEmails(process.env.JOBS_DIR ? shellAdmins : process.env.ADMIN_EMAILS);
 let auth = null;
 if (authOn) {
   try {
     if (!db) throw new Error("it needs the database (DATABASE_URL)");
     await pool.query("SELECT 1 FROM sessions LIMIT 1");
-    auth = createAuth({ pool });
+    auth = createAuth({ pool, admins });
+    await syncRoles(pool, admins);
   } catch (e) {
     console.error(`Cannot turn on sign-in: ${e.message}. Check .env, then run: npm run db:migrate`);
     process.exit(1);
@@ -289,6 +293,7 @@ if (auth) {
     servePreview(req, res, id, template);
   });
   app.use(["/api/jobs", "/api/drafts"], auth.requireUser);
+  app.use("/api/admin", auth.requireUser, adminRouter({ admins }));
   app.use("/api/jobs/:id", async (req, res, next) => {
     if (await ownerOf(req.params.id) !== req.user.id) throw new HttpError(404, "Job not found");
     next();

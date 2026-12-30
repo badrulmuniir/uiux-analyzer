@@ -74,6 +74,34 @@ try {
   const behind = run(['server/index.mjs'], on);
   ok('without the migration the server stops and says what to run', behind.status === 1 && /npm run db:migrate/.test(behind.stderr) && !behind.stderr.includes('postgres://'), behind.stderr);
   await db.query('ALTER TABLE jobs ADD COLUMN ai_runs integer');
+
+  // ---- who is an admin
+  const ADMINS = 'Boss@Example.com, second@example.com';
+  await startServer({ ...on, ADMIN_EMAILS: ADMINS });
+  const login = async (email) => {
+    const res = await call('/auth/test-login', { method: 'POST', body: { email } });
+    return { id: res.data.id, status: res.status, cookie: res.headers.getSetCookie().find((c) => c.startsWith('arcwise_session='))?.split(';')[0] };
+  };
+  const boss = await login('boss@example.com');
+  const pat = await login('pat@example.com');
+  const roleOf = async (email) => (await sql('SELECT role FROM users WHERE email = $1', [email]))[0]?.role;
+  ok('an email in ADMIN_EMAILS signs in as admin, whatever its capitals', await roleOf('boss@example.com') === 'admin' && await roleOf('pat@example.com') === 'user');
+  const me = async (who) => (await call('/api/me', { as: who.cookie })).data;
+  ok('/api/me says admin for an admin, and nothing for others', (await me(boss)).admin === true && !('admin' in (await me(pat))));
+  ok('no session: an admin address is 401', (await call('/api/admin/users')).status === 401);
+  const nowhere = await call('/api/admin/no-such-thing', { as: pat.cookie });
+  const hidden = await call('/api/admin/users', { as: pat.cookie });
+  ok('a plain user gets 404, like an address that does not exist', hidden.status === 404 && hidden.text === nowhere.text, `${hidden.status} ${hidden.text}`);
+  ok('a role written into the database gives nothing', (await sql("UPDATE users SET role = 'admin' WHERE email = 'pat@example.com' RETURNING id")).length === 1
+    && (await call('/api/admin/users', { as: pat.cookie })).status === 404 && !('admin' in (await me(pat))));
+
+  // ---- taken off the list: demoted at the next start
+  await startServer({ ...on, ADMIN_EMAILS: 'second@example.com' });
+  ok('removed from ADMIN_EMAILS: no longer admin after a restart', await roleOf('boss@example.com') === 'user' && !('admin' in (await me(boss))) && await roleOf('pat@example.com') === 'user');
+  await startServer(on);
+  ok('no ADMIN_EMAILS: nobody is an admin', (await sql("SELECT 1 FROM users WHERE role = 'admin'")).length === 0);
+  await startServer({ JOBS_DIR: JOBS, ADMIN_EMAILS: ADMINS });
+  ok('sign-in off: there is no admin address', (await call('/api/admin/users')).status === 404);
 } catch (e) {
   failed++;
   console.log(`FAIL stopped: ${e.message}`);
