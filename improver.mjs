@@ -140,14 +140,24 @@ function testEdits(file) {
   return data.attempts[Math.min(n, data.attempts.length - 1)];
 }
 
+// One line per Agent 3 attempt that goes to the model, written before the call so a failed one counts too. The server
+// names the file (in the job folder); a run without it counts nothing. One attempt is up to two requests (HTML, CSS).
+function countRun() {
+  if (!process.env.ARCWISE_AI_LOG) return;
+  try { fs.appendFileSync(process.env.ARCWISE_AI_LOG, `${new Date().toISOString()}\n`); }
+  catch (e) { console.warn(`Warning: could not count this AI run: ${e.code}`); }
+}
+
 export async function improveAll(issues, files, feedback = '') {
   if (process.env.ARCWISE_TEST_EDITS) {
+    countRun();
     console.warn('TEST: fixes come from ARCWISE_TEST_EDITS, not from the Claude API');
     return { edits: testEdits(process.env.ARCWISE_TEST_EDITS) };
   }
   const htmlIssues = issues.filter((i) => HTML_RULES.includes(i.id));
   const cssIssues = issues.filter((i) => CSS_RULES.includes(i.id));
   const work = { ...files }; // in-memory copy; never written to disk
+  if (htmlIssues.length || cssIssues.length) countRun();
 
   let pass1 = [];
   if (htmlIssues.length) {

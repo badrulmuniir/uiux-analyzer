@@ -142,6 +142,49 @@ try {
   ok('each change is logged once, with who and whom', log.map((l) => `${l.admin_email} ${l.action} ${l.target}`).join('; ') === 'boss@example.com block user pat@example.com; boss@example.com unblock user pat@example.com'
     && log.every((l) => l.admin_id === boss.id), JSON.stringify(log));
 
+  // ---- AI runs: Agent 3's attempts, with stand-in fixes instead of the model
+  const EDITS = path.join(TMP, 'edits.json');
+  fs.writeFileSync(EDITS, JSON.stringify({ edits: [] })); // fixes nothing, so all 3 attempts are used
+  await startServer({ ...on, ADMIN_EMAILS: ADMINS, SKIP_FIX: '', ARCWISE_TEST_EDITS: EDITS });
+  const PAGE = '<!doctype html><html><head><title>Shop</title><meta name="viewport" content="width=device-width"></head><body><main><h1>Shop</h1><img src="a.png"><button></button></main></body></html>';
+  const kim = await login('kim@example.com');
+  const bad = async () => {
+    const zip = new AdmZip();
+    zip.addFile('index.html', Buffer.from(PAGE));
+    const form = new FormData();
+    form.append('file', new Blob([zip.toBuffer()]), 'kim-site.zip');
+    form.append('mode', 'steps');
+    return (await (await fetch(`${API}/api/jobs`, { method: 'POST', headers: { Cookie: kim.cookie }, body: form })).json()).id;
+  };
+  const state = async (id, want) => waitFor(`${want}`, async () => { const s = (await call(`/api/jobs/${id}`, { as: kim.cookie })).data.status; return s.state === want && s; });
+  const next = (id, agent) => call(`/api/jobs/${id}/next`, { as: kim.cookie, method: 'POST', body: { agent } });
+  const jobRuns = async (id) => (await sql('SELECT ai_runs FROM jobs WHERE id = $1', [id]))[0]?.ai_runs;
+  const total = async () => (await find('kim@example.com')).aiRuns;
+  const counted = async (id, job, user) => waitFor('count', async () => (await jobRuns(id)) === job && (await total()) === user, 10000).then(() => true, () => false);
+  const walk = async (id, to) => { await state(id, 'waiting'); for (let n = 2; n <= to; n++) { await next(id, n); await state(id, 'waiting'); } };
+
+  const first = await bad();
+  await walk(first, 2);
+  ok('no AI run before Agent 3', await counted(first, 0, 0));
+  await next(first, 3); await state(first, 'waiting');
+  ok('Agent 3 is one run', await counted(first, 1, 1));
+  await next(first, 4); await state(first, 'waiting');
+  ok("Agent 4's retries of the fix count: 3 runs", await counted(first, 3, 3), `${await jobRuns(first)} ${await total()}`);
+  await call(`/api/jobs/${first}`, { as: kim.cookie });
+  ok('reading the job again adds nothing', await counted(first, 3, 3));
+
+  const fragile = await bad();
+  await walk(fragile, 2);
+  fs.writeFileSync(EDITS, 'not JSON: the call fails');
+  await next(fragile, 3); await state(fragile, 'error');
+  ok('a failed call counts too', await counted(fragile, 1, 4), `${await jobRuns(fragile)} ${await total()}`);
+  await call(`/api/jobs/${fragile}/retry`, { as: kim.cookie, method: 'POST' }); await state(fragile, 'error');
+  ok('and so does its retry', await counted(fragile, 2, 5), `${await jobRuns(fragile)} ${await total()}`);
+  await waitFor('delete all', async () => (await call('/api/jobs', { as: kim.cookie, method: 'DELETE' })).data.kept === 0 && (await sql('SELECT 1 FROM jobs WHERE user_id = $1', [kim.id])).length === 0, 30000);
+  ok('"Delete all" keeps the total', await total() === 5, `${await total()}`);
+  ok("a job from before the count has none, not 0", (await sql("INSERT INTO jobs (id, site_name, status, created_at, meta) VALUES ('oldjob0000', 'old.zip', 'done', now(), '{}') RETURNING ai_runs"))[0].ai_runs === null);
+  await sql("DELETE FROM jobs WHERE id = 'oldjob0000'");
+
   // ---- taken off the list: demoted at the next start
   await startServer({ ...on, ADMIN_EMAILS: 'second@example.com' });
   ok('removed from ADMIN_EMAILS: no longer admin after a restart', await roleOf('boss@example.com') === 'user' && !('admin' in (await me(boss))) && await roleOf('pat@example.com') === 'user');

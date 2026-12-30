@@ -204,7 +204,7 @@ function runJob(id) {
       }
       setStatus(id, { state: "running", step: 0, stepName: "starting" });
       const log = fs.createWriteStream(path.join(dir, "server.log"), { flags: meta.mode === "steps" ? "a" : "w" }); // every agent
-      const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], windowsHide: true });
+      const child = spawn(process.execPath, args, { cwd: ROOT, stdio: ["ignore", "pipe", "pipe"], windowsHide: true, env: { ...process.env, ARCWISE_AI_LOG: path.join(dir, "ai-runs.log") } });
       const onData = (b) => {
         log.write(b);
         const lines = b.toString().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
@@ -322,6 +322,7 @@ function createUpload(req, state = {}, extra = {}) {
     }
     writeJson(path.join(dir, "meta.json"), { originalName: req.file.originalname, createdAt: new Date().toISOString(), entry, ...choice, ...extra, ...(req.user && { userId: req.user.id }) });
     writeJson(path.join(dir, "status.json"), { ...baseStatus(), ...state });
+    fs.writeFileSync(path.join(dir, "ai-runs.log"), ""); // Agent 3's calls are counted here (improver.mjs)
     return { id, entry };
   } catch (e) {
     fs.rmSync(dir, { recursive: true, force: true });
