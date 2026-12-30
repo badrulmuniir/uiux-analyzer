@@ -1,14 +1,16 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, NavLink, useParams } from "react-router-dom";
 import { adminBlock, adminCancelJob, adminDeleteJob, adminJobs, adminUsers, adminUnblock } from "../api.js";
 import Header from "../components/Header.jsx";
 import { useUser } from "../RequireSignIn.jsx";
+import { useList } from "../useList.js";
+import { Looks, Templates } from "./AdminChoices.jsx";
 import "../styles/admin.css";
 
 // The Admin area: design/arcwise-v3/source/Admin.dc.html. The server answers its routes to admins only; this page
 // is not what protects them.
 const AGENTS = ["Analysis", "Evaluate", "Improver", "Validate", "Design"];
-const VIEWS = [["jobs", "/admin", "Jobs"], ["users", "/admin/users", "Users"]];
+const VIEWS = [["jobs", "/admin", "Jobs"], ["users", "/admin/users", "Users"], ["templates", "/admin/templates", "Templates"], ["looks", "/admin/looks", "Colours and fonts"]];
 // queued and waiting jobs are not finished: they are counted with the running ones
 const FILTERS = [["all", "All", () => true], ["running", "Running", (j) => ["running", "queued", "waiting"].includes(j.state)],
   ["done", "Done", (j) => j.state === "done"], ["failed", "Failed", (j) => j.state === "error"]];
@@ -36,22 +38,6 @@ function when(iso) {
 }
 
 const score = (j) => (j.scoreBefore == null ? "none" : j.scoreAfter == null ? String(j.scoreBefore) : `${j.scoreBefore} to ${j.scoreAfter}`);
-
-// The list from the server, read again every 5 seconds and after each change.
-function useList(load) {
-  const [state, setState] = useState({ rows: null, error: "" });
-  const reload = useCallback(async (signal) => {
-    try { setState({ rows: await load(signal), error: "" }); }
-    catch (e) { if (e.name !== "AbortError") setState((s) => ({ ...s, error: e.message })); }
-  }, [load]);
-  useEffect(() => {
-    const ctl = new AbortController();
-    reload(ctl.signal);
-    const timer = setInterval(() => reload(ctl.signal), 5000);
-    return () => { ctl.abort(); clearInterval(timer); };
-  }, [reload]);
-  return { ...state, reload };
-}
 
 // A native modal dialog: focus stays inside, Escape closes, the page behind is inert.
 function Confirm({ title, text, back, ok, onBack, onOk }) {
@@ -137,7 +123,7 @@ function Jobs({ ask, act }) {
   );
 }
 
-function Users({ ask, act }) {
+function Users({ ask, act, change }) {
   const { rows, error, reload } = useList(adminUsers);
   const block = (u) => ask({ title: `Block ${u.name || u.email}?`, text: "They are signed out, their queued and running jobs stop, and they cannot sign in again until you unblock them.", back: "Cancel", ok: "Block" },
     () => act(() => adminBlock(u.id), "User blocked.", reload));
@@ -170,7 +156,7 @@ function Users({ ask, act }) {
                   <td>
                     {u.role !== "admin" && (
                       <button type="button" className="btn btn-sm" aria-label={`${u.blocked ? "Unblock" : "Block"} ${u.name || u.email}, ${u.email}`}
-                        onClick={() => (u.blocked ? act(() => adminUnblock(u.id), `${u.name || u.email} can sign in again.`, reload) : block(u))}>{u.blocked ? "Unblock" : "Block"}</button>
+                        onClick={() => (u.blocked ? change(() => adminUnblock(u.id), `${u.name || u.email} can sign in again.`, reload) : block(u))}>{u.blocked ? "Unblock" : "Block"}</button>
                     )}
                   </td>
                 </tr>
@@ -191,7 +177,7 @@ export default function Admin() {
   const from = useRef(null); // the button that opened the dialog gets the focus back
   const main = useRef(null);
 
-  useEffect(() => { document.title = `${view === "users" ? "Users" : "Jobs"} · ArcWise admin`; }, [view]);
+  useEffect(() => { document.title = `${VIEWS.find(([k]) => k === view)?.[2]} · ArcWise admin`; }, [view]);
   useEffect(() => {
     if (!message) return undefined;
     const t = setTimeout(() => setMessage(null), 4000);
@@ -215,6 +201,11 @@ export default function Admin() {
     await reload();
     giveBack();
   }
+  // a change with no dialog: the focus stays on the control that made it
+  const change = (call, done, reload) => { from.current = document.activeElement; return act(call, done, reload); };
+  const say = (text) => setMessage({ text });
+  const props = { ask, act, change, say };
+  const View = { jobs: Jobs, users: Users, templates: Templates, looks: Looks }[view];
 
   return (
     <div className="adm">
@@ -227,7 +218,7 @@ export default function Admin() {
           {VIEWS.map(([k, to, label]) => <NavLink key={k} to={to} end>{label}</NavLink>)}
         </nav>
         <main id="main" className="adm-main" ref={main}>
-          {view === "users" ? <Users ask={ask} act={act} /> : <Jobs ask={ask} act={act} />}
+          <View key={view} {...props} />
         </main>
       </div>
       <div className="adm-toast" role="status">{message && <span className={message.bad ? "bad" : ""}>{message.text}</span>}</div>

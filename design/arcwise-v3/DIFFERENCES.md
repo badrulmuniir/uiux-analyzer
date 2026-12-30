@@ -3,7 +3,8 @@
 Kept up to date during the port. "No server support" means the backend, which this task does not change.
 
 ## Left out: no server support
-- **Admin board, "Add font"**: left out by the owner. Fonts can only be shown or hidden.
+- **Admin board, "Add font"**: left out by the owner. Fonts can only be shown or hidden (no Remove either).
+- **Admin board, "Add template" and template "Delete"**: not built yet. The three built-in templates can be hidden and renamed, not deleted.
 - **Results panel data**: page tree, outline, layout boxes, problem markers on the preview, counts of fixes by kind, file sizes, "Download all".
 - **Settings "Apply fixes" switch**: the server decides this.
 

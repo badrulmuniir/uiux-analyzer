@@ -1,4 +1,4 @@
-// npm run test:admin-ui -> the Admin page (Jobs and Users) by clicking, with axe, dark and light, and a phone's width.
+// npm run test:admin-ui -> the Admin page (and the template page with its choices) by clicking, with axe, dark and light, and a phone's width.
 // Own server (3109) and web (5281), DATABASE_URL_TEST (which it empties), a throw-away jobs folder, no fixes and no
 // Google or Claude calls. Screenshots: tests/.out-pick/admin-ui/
 import 'dotenv/config';
@@ -102,7 +102,7 @@ try {
   await page.goto(`${APP}/app`);
   await page.getByRole('link', { name: 'Admin', exact: true }).click();
   await heading('Jobs');
-  ok('an admin has the link, and it opens Jobs', page.url() === `${APP}/admin` && (await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link').allInnerTexts()).join() === 'Jobs,Users');
+  ok('an admin has the link, and it opens Jobs', page.url() === `${APP}/admin` && (await page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link').allInnerTexts()).join() === 'Jobs,Users,Templates,Colours and fonts');
 
   // ---- jobs
   await page.locator('.adm-table').waitFor();
@@ -186,6 +186,104 @@ try {
   await waitFor('unblocked', async () => /Active/.test(await person('pat@example.com').innerText()));
   ok('Unblock gives the account back', (await pat.context.request.post(`${APP}/auth/test-login`, { data: { email: 'pat@example.com' } })).ok());
 
+  // ---- templates, colours and fonts
+  const nav = (name) => page.getByRole('navigation', { name: 'Admin sections' }).getByRole('link', { name, exact: true });
+  const sw = (name) => page.getByRole('switch', { name: `Show ${name} to users`, exact: true });
+  const checked = (name) => sw(name).getAttribute('aria-checked');
+  await nav('Templates').click();
+  await heading('Templates');
+  await sw('Floatbar').waitFor();
+  ok('the three templates, all shown, with no Add or Delete', (await page.getByRole('switch').count()) === 3 && (await page.getByRole('button', { name: /^(Add|Delete)/ }).count()) === 0);
+  await shot('templates');
+  await axe('Templates, dark');
+  await sw('Floatbar').focus();
+  await page.keyboard.press('Space');
+  await toast('Floatbar is now hidden.');
+  await sleep(200);
+  ok('a switch hides a template and keeps the focus', await checked('Floatbar') === 'false' && await focused() === 'Show Floatbar to users', await focused());
+  await button('Edit Sidebar').click();
+  const form = page.getByRole('form', { name: 'Edit Sidebar' });
+  await form.getByLabel('Name').fill('Big name');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  await waitFor('name refused', async () => /This name is in use/.test(await form.innerText()));
+  await form.getByLabel('Name').fill('Side rail');
+  await form.getByLabel('Short description').fill('Menu on the left');
+  await form.getByRole('button', { name: 'Save changes' }).click();
+  await toast('Saved Side rail.');
+  await sleep(200);
+  ok('Edit renames a template and returns the focus', /Side rail\s+Menu on the left/.test(await page.locator('.adm-list').innerText()) && await focused() === 'Edit Side rail', await focused());
+
+  await nav('Colours and fonts').click();
+  await heading('Colours and fonts');
+  await sw('Moonlight').waitFor();
+  await button('Add colour set').click();
+  const add = page.getByRole('form', { name: 'Add a colour set' });
+  await add.getByLabel('Name').fill('Sea');
+  await add.getByLabel('Main colour').fill('#aaaaaa');
+  await add.getByRole('button', { name: 'Save colour set' }).click();
+  await waitFor('refused', async () => /4\.5 to 1/.test(await add.innerText()));
+  ok('a set that is hard to read is refused with the reason', /Too hard to read/.test(await add.innerText()));
+  await axe('add colour set');
+  await add.getByLabel('Main colour').fill('#0b3d66');
+  await add.getByLabel('Soft background').fill('#e8f1f8');
+  await add.getByLabel('Accent').fill('#ffb703');
+  await add.getByRole('button', { name: 'Save colour set' }).click();
+  await toast('Saved Sea.');
+  await sleep(200);
+  ok('the set is added, and the focus returns to the button', (await sw('Sea').count()) === 1 && await focused() === 'Add colour set', await focused());
+  await sw('Moonlight').click();
+  await toast('Moonlight is now hidden.');
+  await sw('Classic').click();
+  await toast('Classic is now hidden.');
+  await sw('Friendly').click();
+  await toast('Friendly is now hidden.');
+  await sw('Strong').click();
+  await toast('Keep at least one font shown.');
+  ok('the last font stays shown, and fonts have no Remove', await checked('Strong') === 'true' && (await button('Remove Strong').count()) === 0);
+  await shot('looks');
+  await axe('Colours and fonts, dark');
+
+  // what the user sees on the template page
+  const draft = await upload('draft.zip', 'steps');
+  await waitFor('agent 1', async () => (await (await pat.context.request.get(`${APP}/api/jobs/${draft}`)).json()).status.state === 'waiting', 300000);
+  for (const n of [2, 3, 4]) {
+    const res = await pat.context.request.post(`${APP}/api/jobs/${draft}/next`, { data: { agent: n } });
+    if (!res.ok()) throw new Error(`agent ${n}: ${await res.text()}`);
+    await waitFor(`agent ${n}`, async () => { const s = (await (await pat.context.request.get(`${APP}/api/jobs/${draft}`)).json()).status; return s.state === 'waiting' && s.agent === n; }, 300000);
+  }
+  const user = pat.page;
+  await user.goto(`${APP}/app/${draft}/template`);
+  await user.getByRole('heading', { level: 1, name: 'Pick a template for your new site' }).waitFor({ timeout: 60000 });
+  ok('the hidden template is not offered, the renamed one has its new name', (await user.locator('.tcard>strong').allInnerTexts()).join() === 'Side rail,Big name');
+  const radios = async (name) => user.locator(`input[name=${name}]`).evaluateAll((els) => els.map((e) => `${e.value.startsWith('c-') ? 'added' : e.value}${e.checked ? '*' : ''}`).join());
+  ok('colour sets and fonts as the admin set them', await radios('colours') === 'garden*,fiesta,added' && await radios('font') === 'strong*', `${await radios('colours')} | ${await radios('font')}`);
+  ok('the text does not call a stand-in set suggested', /This template starts with: Garden and Strong\./.test(await user.locator('.look').innerText()), await user.locator('.look>p').innerText());
+  await user.locator('.opt', { hasText: 'Sea' }).click();
+  await waitFor('previews', async () => (await user.locator('.tcard iframe').count()) === 2, 400000);
+  ok('the previews are asked for the added set', /colours=c-/.test(await user.locator('.tcard iframe').first().getAttribute('src')));
+  await user.waitForTimeout(2000);
+  await user.screenshot({ path: path.join(OUT, 'pick.png'), fullPage: true });
+  await axe('template page', user);
+  await user.getByRole('button', { name: 'Build React site' }).click();
+  await waitFor('agent 5', async () => (await (await pat.context.request.get(`${APP}/api/jobs/${draft}`)).json()).status.state === 'done', 400000);
+  const built = await (await pat.context.request.get(`${APP}/api/jobs/${draft}`)).json();
+  ok('the site is built with the renamed template and the added set', built.meta.templateName === 'Side rail' && built.meta.colourSet?.primary === '#0B3D66' && built.result.react.checks.build === 'pass');
+  await user.goto(`${APP}/app/${draft}`);
+  const rebuilds = user.locator('button', { hasText: /^Rebuild with/ }); // in a section that may be closed
+  await user.locator('button', { hasText: 'Rebuild with Big name' }).waitFor({ state: 'attached', timeout: 60000 });
+  ok('the job page uses the new name, and offers shown templates only', /Side rail/.test(await user.locator('body').textContent()) && (await rebuilds.count()) === 1, (await rebuilds.allTextContents()).join());
+
+  // removing the set
+  await page.goto(`${APP}/admin/looks`);
+  await sw('Sea').waitFor();
+  await button('Remove Sea').click();
+  ok('Remove asks first', /Sites already built keep their look/.test(await dialog.innerText()));
+  await dialog.getByRole('button', { name: 'Remove', exact: true }).click();
+  await toast('Colour set removed.');
+  await waitFor('gone', async () => (await sw('Sea').count()) === 0);
+  await sleep(200);
+  ok('removed: the row goes and the focus moves to the heading', await focused() === 'Colours and fonts', await focused());
+
   // ---- light theme and a phone's width
   await page.evaluate(() => localStorage.setItem('arcwise-theme', 'light'));
   await page.goto(`${APP}/admin`);
@@ -195,10 +293,16 @@ try {
   await page.goto(`${APP}/admin/users`);
   await page.locator('.adm-users').waitFor();
   await axe('Users, light');
-  await page.setViewportSize({ width: 360, height: 780 });
-  for (const [url, name] of [['/admin', 'phone-jobs'], ['/admin/users', 'phone-users']]) {
+  for (const [url, name] of [['/admin/templates', 'templates-light'], ['/admin/looks', 'looks-light']]) {
     await page.goto(APP + url);
-    await page.locator('.adm-table').waitFor();
+    await page.locator('.adm-item').first().waitFor();
+    await shot(name);
+    await axe(name);
+  }
+  await page.setViewportSize({ width: 360, height: 780 });
+  for (const [url, name] of [['/admin', 'phone-jobs'], ['/admin/users', 'phone-users'], ['/admin/templates', 'phone-templates'], ['/admin/looks', 'phone-looks']]) {
+    await page.goto(APP + url);
+    await page.locator('.adm-table, .adm-item').first().waitFor();
     ok(`360px ${url}: the page itself does not scroll sideways`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await shot(name);
     await axe(`360px ${url}`);

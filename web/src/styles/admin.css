@@ -62,6 +62,42 @@
 .adm-toast span{display:block;padding:10px 18px;border-radius:99px;background:var(--panel2);border:1px solid var(--line2);font-weight:500}
 .adm-toast span.bad{background:var(--bad-bg);color:var(--bad);border-color:var(--bad)}
 
+/* templates, colour sets and fonts */
+.adm-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.adm-item{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+.adm-what{min-width:0;flex:1 1 220px;display:flex;flex-direction:column;overflow-wrap:anywhere}
+.adm-what strong{font-size:14px}
+.adm-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.adm-sub h2{font-size:20px}
+.adm-show{display:flex;align-items:center;gap:6px}
+.adm-show>span{min-width:44px;text-align:right}
+.adm-sw{width:44px;height:44px;padding:0;border:0;background:transparent;display:flex;align-items:center;justify-content:center}
+.adm-sw span{position:relative;width:38px;height:22px;border-radius:99px;background:var(--line2);box-shadow:inset 0 0 0 1px var(--nline)}
+.adm-sw span::after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#FFFFFF;box-shadow:0 0 0 1px rgba(0,0,0,.35);transition:left .15s}
+.adm-sw[aria-checked="true"] span{background:#EC4899}
+.adm-sw[aria-checked="true"] span::after{left:19px}
+.adm-thumb{width:72px;height:48px;flex:none;border-radius:6px;background:#F4F1E6;position:relative;overflow:hidden}
+.adm-thumb i{position:absolute;background:#1F3A2B;border-radius:2px;left:8px;height:5px}
+.adm-thumb.floatbar i:first-child{right:8px;top:6px;height:7px}
+.adm-thumb.floatbar i:last-child{top:20px;width:30px}
+.adm-thumb.sidebar i:first-child{left:0;top:0;width:18px;height:48px;border-radius:0}
+.adm-thumb.sidebar i:last-child{left:26px;top:10px;width:34px}
+.adm-thumb.bigname i:first-child{top:8px;width:44px;height:12px}
+.adm-thumb.bigname i:last-child{top:28px;width:30px}
+.adm-rounds{display:flex;flex:none}
+.adm-rounds i{width:32px;height:32px;border-radius:50%;border:2px solid var(--panel);box-shadow:0 0 0 1px var(--line2)}
+.adm-rounds i+i{margin-left:-8px}
+.adm-sample{width:120px;flex:none;font-size:24px;line-height:1.2;white-space:nowrap;overflow:hidden}
+.adm-form{flex-basis:100%;display:flex;flex-direction:column;align-items:stretch;gap:14px}
+.adm-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:16px}
+.adm-fields label,.adm-picks label{display:flex;flex-direction:column;gap:6px;color:var(--muted)}
+.adm-in{width:100%;min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--nline);background:var(--bg);color:var(--text)}
+.adm-picks{display:flex;gap:20px;flex-wrap:wrap}
+.adm-picks span{display:flex;align-items:center;gap:10px;color:var(--text)}
+.adm-picks input{width:56px;height:44px;padding:2px;border-radius:10px;border:1px solid var(--nline);background:var(--bg);cursor:pointer}
+.adm-form-b{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.adm-form-b .err{margin-right:auto}
+
 /* narrow screens: the sections go on top, the tables scroll sideways in their own box */
 @media (max-width:720px){
   .adm-body{flex-direction:column}

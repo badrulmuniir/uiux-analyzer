@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { downloadUrl, getJob, previewUrl, rebuildJob } from "../api.js";
-import { themeName, THEMES } from "../util.js";
+import { jobTemplateName, useChoices } from "../choices.js";
 import { CheckIcon } from "../icons.jsx";
 import Header from "../components/Header.jsx";
 import Logo from "../components/Logo.jsx";
@@ -19,13 +19,13 @@ const STEPS = [
   ["Fix issues", () => "AI improver: HTML pass, then CSS pass"],
   ["Validate fixes", () => "Re-scoring the edited copy. Kept only if the score goes up."],
   ["Extract content", () => "Text, links, images and form fields, section by section"],
-  ["Build React site", (j) => `Your content in a clean template (${themeName(j.meta.template)})`],
+  ["Build React site", (j) => `Your content in a clean template (${jobTemplateName(j.meta, j.meta.template)})`],
   ["Check the React site", () => "Build, accessibility score and content kept"],
   ["Check the new site", () => "Accessibility score of the built React site"],
 ];
 
 // result.react.sections is { hero, section, other }: the note shows their sum.
-function reactNote({ react, fixedSiteIsOriginal }) {
+function reactNote({ react, fixedSiteIsOriginal }, meta) {
   const n = react.sections ? Object.values(react.sections).reduce((a, b) => a + b, 0) : null;
   const parts = [n != null && count(n, "section"), react.rawCount != null && `${react.rawCount} shown as plain content`].filter(Boolean).join(", ");
   // the "every word is kept" sentence is only true when the content check passed
@@ -35,7 +35,7 @@ function reactNote({ react, fixedSiteIsOriginal }) {
       ? `Every word and image description is kept. ${count(dead, "link")} with no target ${dead === 1 ? "is" : "are"} shown as plain text.`
       : "Every word, link and image description is kept."
     : "The content check did not pass: some content may be missing.";
-  return `The React site built from your ${fixedSiteIsOriginal ? "original" : "fixed"} site in the ${themeName(react.template)} template. ${kept}${parts ? ` ${parts}.` : ""}`;
+  return `The React site built from your ${fixedSiteIsOriginal ? "original" : "fixed"} site in the ${jobTemplateName(meta, react.template)} template. ${kept}${parts ? ` ${parts}.` : ""}`;
 }
 
 const CHECK_TAG = { pass: ["Pass", "tag-ok"], fail: ["Fail", "tag-bad"] };
@@ -52,8 +52,10 @@ function ReactFailed({ react, onRetry, retrying, error }) {
   );
 }
 
-function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildError, gone }) {
+function ReactChecks({ id, meta, react, source, onRebuild, rebuilding, rebuildError, gone }) {
   const c = react.checks || {};
+  const entry = meta.entry;
+  const { templates } = useChoices();
   const boxes = [
     ["Build", c.build, c.build === "fail" && react.stopReason ? react.stopReason : "npm run build"],
     ["Accessibility", c.accessibility, react.scoreReact != null ? `Score ${react.scoreReact}, ${source} site ${react.scoreFixedSite ?? NR}` : NR],
@@ -81,14 +83,14 @@ function ReactChecks({ id, entry, react, source, onRebuild, rebuilding, rebuildE
       </div>
       {react.checks?.build === "pass" && (<>
       <p className="tpl-note">
-        <strong>Template: {themeName(react.template)}</strong>, with its font bundled in the site.{" "}
+        <strong>Template: {jobTemplateName(meta, react.template)}</strong>, with its font bundled in the site.{" "}
         1 page converted ({entry}). {count(skipped, "page link")} not converted. {count(scripts, "script")} dropped and {count(forms, "form")} need{forms === 1 ? "s" : ""} a server, listed in the report.
       </p>
       {!gone && (<>
       <a className="tpl-link" href={downloadUrl(id, "report")} download>Full lists in the report</a>
       <div className="rebuild">
-        {Object.keys(THEMES).filter((t) => t !== react.template).map((t) => (
-          <button key={t} type="button" className="btn" onClick={() => onRebuild(t)} disabled={rebuilding} aria-busy={rebuilding}>{rebuilding ? "Rebuilding…" : `Rebuild with ${THEMES[t].name}`}</button>
+        {templates.filter((t) => t.key !== react.template).map((t) => (
+          <button key={t.key} type="button" className="btn" onClick={() => onRebuild(t.key)} disabled={rebuilding} aria-busy={rebuilding}>{rebuilding ? "Rebuilding…" : `Rebuild with ${t.name}`}</button>
         ))}
         <span className="frame-note">Uses the already fixed pages. Takes about a minute.</span>
       </div>
@@ -349,12 +351,12 @@ function Done({ id, job, problem, onJob }) {
   const states = [["", "done"], ["", "done"], r.fixSkipped ? ["skipped", "done"] : ["", "done"], r.fixSkipped ? ["skipped", "done"] : ["", "done"], !react ? ["skipped", "done"] : reactFailed ? ["failed", "done"] : ["", "done"]];
 
   const cur = tabs.some(([k]) => k === tab) ? tab : "before";
-  const chip = cur === "before" ? [`${found} problem${found === 1 ? "" : "s"}`, "tag-bad"] : cur === "after" ? [`${remainingN} problem${remainingN === 1 ? "" : "s"}`, remainingN ? "tag-warn" : "tag-ok"] : reactFailed ? ["Not made", "tag-bad"] : [`${themeName(react.template)} template`, "tag-ok"];
+  const chip = cur === "before" ? [`${found} problem${found === 1 ? "" : "s"}`, "tag-bad"] : cur === "after" ? [`${remainingN} problem${remainingN === 1 ? "" : "s"}`, remainingN ? "tag-warn" : "tag-ok"] : reactFailed ? ["Not made", "tag-bad"] : [`${jobTemplateName(job.meta, react.template)} template`, "tag-ok"];
   const note = cur === "before"
     ? "Your original site as it was uploaded."
     : cur === "after"
       ? "Same site after the AI fixes."
-      : reactFailed ? "The React step failed. The rest of the job finished." : reactNote(r);
+      : reactFailed ? "The React step failed. The rest of the job finished." : reactNote(r, job.meta);
 
   const bySev = ["critical", "serious", "moderate", "minor"].map((s) => [s, rows.filter((x) => x.sev === s).length]).filter(([, c]) => c);
   const fixedRows = rows.filter((x) => x.fixed);
@@ -387,7 +389,7 @@ function Done({ id, job, problem, onJob }) {
     <Section {...section(4)} name="Validation" sum={r.fixSkipped ? "Skipped" : fixApplied || nothing ? "Pass" : "No fix"}>
       {fixApplied && <ul className="lis"><Row label="Result"><b className="ok">Pass</b></Row><Row label="Accepted on attempt">{attempts} of 3</Row></ul>}
       {reportCard}
-      {react && <ReactChecks id={id} entry={job.meta.entry} react={react} source={r.fixedSiteIsOriginal ? "original" : "fixed"} onRebuild={rebuild} rebuilding={rebuilding} rebuildError={rebuildError} gone={gone} />}
+      {react && <ReactChecks id={id} meta={job.meta} react={react} source={r.fixedSiteIsOriginal ? "original" : "fixed"} onRebuild={rebuild} rebuilding={rebuilding} rebuildError={rebuildError} gone={gone} />}
     </Section>
     <Section {...section(5)} name="Downloads" sum={gone ? "Deleted" : "Ready"}>
       {gone ? <p className="muted">{GONE_FILES}</p> : (<>
