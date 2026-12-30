@@ -1,0 +1,99 @@
+{
+ "v": 3,
+ "attachments": {},
+ "boards": {
+  "Main.dc.html": {
+   "expand": "fill",
+   "h": 3190,
+   "is_interactive": true,
+   "title": "1 Home",
+   "w": 1280,
+   "x": 0,
+   "y": 0
+  },
+  "Upload.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "title": "2 Upload a site",
+   "w": 1280,
+   "x": 1360,
+   "y": 0
+  },
+  "Flow.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "title": "3 Agents 1 to 5",
+   "w": 1280,
+   "x": 2720,
+   "y": 0
+  },
+  "Template.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "title": "4 Pick a template",
+   "w": 1280,
+   "x": 4080,
+   "y": 0
+  },
+  "FlowBuild.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "title": "5 Agent 5 builds",
+   "w": 1280,
+   "x": 5440,
+   "y": 0
+  },
+  "Admin.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "title": "6 Admin",
+   "w": 1280,
+   "x": 6800,
+   "y": 0
+  },
+  "Login.dc.html": {
+   "expand": "fill",
+   "h": 900,
+   "is_interactive": true,
+   "title": "7 Sign in",
+   "w": 1280,
+   "x": 8160,
+   "y": 0
+  }
+ },
+ "createdOnFiles": {
+  "at": "2026-12-29T10:15:00Z",
+  "v": 1
+ },
+ "designSystems": [],
+ "launch": {
+  "view": "canvas"
+ },
+ "notes": {
+  "t": {
+   "kind": "title1",
+   "maxW": 3840,
+   "text": "ArcWise: Home, Upload, then Agents 1 to 5",
+   "w": 240,
+   "x": 0,
+   "y": -300
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Upload.dc.html",
+  "Flow.dc.html",
+  "Template.dc.html",
+  "FlowBuild.dc.html",
+  "Admin.dc.html",
+  "Login.dc.html"
+ ],
+ "pages": [],
+ "title": "ArcWise v3",
+ "note": "ArcWise: Home, Upload, Agents 1 to 4, Pick a template, Agent 5, Admin, Sign in"
+}

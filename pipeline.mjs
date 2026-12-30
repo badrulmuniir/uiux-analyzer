@@ -22,7 +22,7 @@ const State = Annotation.Root({
   candidateDir: Annotation({ reducer: replace, default: () => 'candidate' }), // where the fixed copy is written
 });
 
-const MAX_ATTEMPTS = 3;
+export const MAX_ATTEMPTS = 3;
 
 async function analyzerNode(state) {
   return { issues: runAnalyzer(path.join(state.dir, state.entry)) };
@@ -35,7 +35,7 @@ async function evaluatorNode(state) {
   return update;
 }
 
-function listFiles(root) {
+export function listFiles(root) {
   const out = [];
   for (const d of fs.readdirSync(root, { withFileTypes: true })) {
     const p = path.join(root, d.name);

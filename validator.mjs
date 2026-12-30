@@ -8,7 +8,8 @@ import { parseJobArgs } from './jobkit.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
-export function validate(edits, dir = 'sample', entry = 'index.html', candidateDir = 'candidate') {
+// Agent 3's half: a fresh copy of the site in candidateDir, with the edits applied. Nothing is judged.
+export function applyEdits(edits, dir = 'sample', candidateDir = 'candidate') {
   const srcDir = path.resolve(HERE, dir);
   const candDir = path.resolve(HERE, candidateDir);
 
@@ -38,8 +39,13 @@ export function validate(edits, dir = 'sample', entry = 'index.html', candidateD
     editResults.push({ index: i, file: e.file, applied: true, reason: '' });
   }
 
+  return editResults;
+}
+
+// Agent 4's half: score the original and the copy, and decide.
+export function judge(dir = 'sample', entry = 'index.html', candidateDir = 'candidate') {
   const before = evaluate(runAnalyzer(path.join(dir, entry)));
-  const after = evaluate(runAnalyzer(path.join(candDir, entry)));
+  const after = evaluate(runAnalyzer(path.join(path.resolve(HERE, candidateDir), entry)));
   const scoreBefore = before.score;
   const scoreAfter = after.score;
 
@@ -51,7 +57,12 @@ export function validate(edits, dir = 'sample', entry = 'index.html', candidateD
   if (newCritical.length) reasons.push(`new critical issue(s): ${newCritical.map((i) => i.id).join(', ')}`);
   const accepted = reasons.length === 0;
 
-  return { accepted, scoreBefore, scoreAfter, reason: reasons.join('; '), editResults };
+  return { accepted, scoreBefore, scoreAfter, reason: reasons.join('; ') };
+}
+
+export function validate(edits, dir = 'sample', entry = 'index.html', candidateDir = 'candidate') {
+  const editResults = applyEdits(edits, dir, candidateDir);
+  return { ...judge(dir, entry, candidateDir), editResults };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

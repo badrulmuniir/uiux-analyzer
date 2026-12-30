@@ -1,13 +1,27 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link, NavLink, Outlet } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { listJobs } from "../api.js";
 import { timeAgo } from "../util.js";
 import { PlusIcon, SidebarIcon } from "../icons.jsx";
+import Logo from "../components/Logo.jsx";
+import Wordmark from "../components/Wordmark.jsx";
+import { useUser } from "../RequireSignIn.jsx";
+import UserMenu from "../UserMenu.jsx";
 
 export default function AppLayout() {
+  const user = useUser();
   const [jobs, setJobs] = useState(null); // null = loading
   const [offline, setOffline] = useState(false);
-  const [sideOpen, setSideOpen] = useState(true);
+  const narrow = () => window.matchMedia("(max-width:640px)").matches;
+  const [sideOpen, setSideOpen] = useState(() => !narrow()); // narrow screens: closed, opens over the page
+  const { pathname } = useLocation();
+  useEffect(() => { if (narrow()) setSideOpen(false); }, [pathname]);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width:640px)");
+    const on = () => setSideOpen(!mq.matches);
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   const refresh = useCallback(async (signal) => {
     try {
@@ -39,8 +53,8 @@ export default function AppLayout() {
       {!sideOpen && <div className="rail">{toggle}</div>}
       <aside id="sidebar" className="side" aria-label="Sidebar" hidden={!sideOpen}>
         <div className="side-top">
-          <Link to="/" className="brand h" aria-label="ArcWise home">
-            <img src="/logo-pink.png" alt="" /><span className="wordmark">ArcWise</span>
+          <Link to="/" className="brand" aria-label="ArcWise home">
+            <Logo small size={42} style={{ margin: -6 }} /><Wordmark size={19} />
           </Link>
           {sideOpen && toggle}
         </div>
@@ -66,7 +80,8 @@ export default function AppLayout() {
         </nav>
         <div className="side-foot">
           <NavLink to="/app/settings" className="side-row">Settings</NavLink>
-          <div className="guest"><span aria-hidden="true">G</span>Guest session</div>
+          {user?.admin && <Link to="/admin" className="side-row">Admin</Link>}
+          {user ? <UserMenu user={user} /> : <div className="guest"><span aria-hidden="true">G</span>Guest session</div>}
         </div>
       </aside>
       <div className="content">

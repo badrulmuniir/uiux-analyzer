@@ -41,16 +41,18 @@ try {
   // ---- upload and previews
   await page.goto(`${APP}/app`);
   await page.setInputFiles('input[type=file]', ZIP);
-  await page.getByRole('button', { name: 'Next: pick theme' }).click();
-  await page.getByRole('heading', { name: 'Pick a theme for your new site' }).waitFor();
+  await page.getByRole('button', { name: 'Upload and start Agent 1' }).click();
+  for (const n of [2, 3, 4]) await page.getByRole('button', { name: `Start Agent ${n}` }).click({ timeout: 300000 });
+  await page.getByRole('link', { name: 'Pick a template' }).click({ timeout: 300000 });
+  await page.getByRole('heading', { name: 'Pick a template for your new site' }).waitFor();
   ok('loading state, no "Not found"', /Building a preview/.test(await page.locator('main').innerText()) && !/not found/i.test(await page.locator('main').innerText()));
   const id = await waitFor('draft job', () => fs.readdirSync(JOBS).find((d) => /^[a-z0-9]{10}$/.test(d)), 10000);
-  ok('a draft is not listed as a job', (await get(`${API}/api/jobs`)).length === 0);
+  ok('the job is listed as waiting', (await get(`${API}/api/jobs`))[0]?.state === 'waiting');
   await waitFor('previews', async () => (await get(`${API}/api/jobs/${id}/previews`)).state === 'done');
-  ok('cached in jobs/<id>/preview/', ['minimal', 'sidebar', 'pill'].every((t) => fs.existsSync(path.join(JOBS, id, 'preview', t, 'index.html'))));
+  ok('cached in jobs/<id>/preview/', ['bigname', 'sidebar', 'floatbar'].every((t) => fs.existsSync(path.join(JOBS, id, 'preview', t, 'index.html'))));
 
   const checkUrls = async (label) => {
-    for (const t of ['minimal', 'sidebar', 'pill']) {
+    for (const t of ['bigname', 'sidebar', 'floatbar']) {
       const url = `${APP}/api/jobs/${id}/preview/${t}/`;
       const res = await fetch(url);
       const p = await browser.newPage();
@@ -58,7 +60,7 @@ try {
       const text = await p.locator('body').innerText();
       await sleep(1500);
       const media = await p.evaluate(async () => { await document.fonts.ready; return { images: document.images.length, broken: [...document.images].filter((i) => !i.complete || !i.naturalWidth).length, fonts: [...document.fonts].filter((f) => f.status === 'loaded').map((f) => f.family) }; });
-      ok(`${label}: ${t} preview pictures and font load`, media.images > 0 && media.broken === 0 && media.fonts.some((f) => f.includes(t === 'minimal' ? 'Inter' : 'DM Sans')), JSON.stringify(media));
+      ok(`${label}: ${t} preview pictures and font load`, media.images > 0 && media.broken === 0 && media.fonts.some((f) => f.includes(t === 'bigname' ? 'Roboto Serif' : t === 'floatbar' ? 'Archivo' : 'Bricolage')), JSON.stringify(media));
       await p.close();
       ok(`${label}: ${t} preview 200 with the site's words`, res.status === 200 && WORDS.every((w) => text.includes(w)), `status ${res.status}`);
     }
@@ -69,21 +71,21 @@ try {
   api = server();
   await waitFor('server after restart', async () => (await fetch(`${API}/api/settings`)).ok, 60000);
   await checkUrls('after a server restart');
-  ok('draft survives the restart', (await get(`${API}/api/jobs/${id}`)).status.state === 'draft');
+  ok('the waiting job survives the restart', (await get(`${API}/api/jobs/${id}`)).status.state === 'waiting');
 
   // ---- gallery
-  const cards = page.locator('.gallery > .gcard');
+  const cards = page.locator('.gallery .gcard');
   await waitFor('gallery frames', async () => (await page.locator('.gallery .pv-wait').count()) === 0, 60000);
   const scrollOf = (t) => page.frames().find((f) => f.url().endsWith(`/preview/${t}/`)).evaluate(() => Math.round(scrollY));
-  const moving = async () => { await sleep(300); const a = await scrollOf('minimal'); await sleep(700); return (await scrollOf('minimal')) !== a; };
+  const moving = async () => { await sleep(300); const a = await scrollOf('bigname'); await sleep(700); return (await scrollOf('bigname')) !== a; };
   await page.mouse.move(2, 2);
   await page.getByRole('heading', { level: 1 }).focus();
   ok('cards hold only the preview', (await cards.allInnerTexts()).every((t) => !t.trim()) && (await page.locator('.gallery button').count()) === 3);
   const labels = await page.locator('.gopen').evaluateAll((b) => b.map((x) => x.getAttribute('aria-label')));
-  ok('card labels, minimal chosen by default', labels[0] === 'Light minimal theme, chosen. Open full preview.' && labels[1] === 'Sidebar theme. Open full preview.' && labels[2] === 'Pill theme. Open full preview.', labels.join(' | '));
+  ok('card labels, Floatbar chosen by default', labels[0] === 'Floatbar: Menu floats on top. See the whole site.' && labels[1] === 'Sidebar: Menu in a side panel. See the whole site.' && labels[2] === 'Big name: Your name fills the top. See the whole site.' && (await page.locator('.gopen').first().getAttribute('aria-pressed')) === 'true', labels.join(' | '));
   ok('one tick', (await page.locator('.tick').count()) === 1);
   ok('gallery scrolls', await moving());
-  await cards.first().hover(); ok('hover pauses', !(await moving()));
+  await cards.last().hover(); ok('hover pauses', !(await moving()));
   await page.mouse.move(2, 2); ok('leave resumes', await moving());
   await sleep(2500);
   await page.screenshot({ path: path.join(OUT, '1-gallery.png') });
@@ -106,14 +108,14 @@ try {
   await page.getByRole('button', { name: 'Close preview' }).click();
   ok('Close returns focus to the card', await side.evaluate((b) => b === document.activeElement));
   await side.click();
+  ok('the clicked card, Sidebar, is marked as chosen', (await dialog.getAttribute('aria-label')).startsWith('Sidebar') && (await page.getByRole('button', { name: 'Chosen', exact: true }).getAttribute('aria-pressed')) === 'true');
   const seen = [];
-  for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: /Show the next theme/ }).click(); seen.push((await dialog.getAttribute('aria-label')).split(' theme')[0]); }
-  ok('next arrow cycles through all three', seen.join() === 'Pill,Light minimal,Sidebar', seen.join());
-  await page.getByRole('button', { name: 'Show the previous theme: Light minimal' }).click();
-  ok('arrows switch theme', (await dialog.getAttribute('aria-label')).startsWith('Light minimal') && (await page.getByRole('button', { name: 'Chosen', exact: true }).getAttribute('aria-pressed')) === 'true');
-  await page.getByRole('button', { name: 'Open Sidebar theme full preview' }).click();
-  await page.getByRole('button', { name: 'Choose this theme' }).click();
-  ok('Choose closes and sets the theme', (await dialog.count()) === 0 && (await side.getAttribute('aria-label')).includes(', chosen'));
+  for (let i = 0; i < 3; i++) { await page.getByRole('button', { name: /Show the next template/ }).click(); seen.push((await dialog.getAttribute('aria-label')).split(' template')[0]); }
+  ok('next arrow cycles through all three', seen.join() === 'Big name,Floatbar,Sidebar', seen.join());
+  await page.getByRole('button', { name: 'Show the previous template: Floatbar' }).click();
+  ok('arrows switch theme', (await dialog.getAttribute('aria-label')).startsWith('Floatbar') && (await page.getByRole('button', { name: 'Choose this template' }).getAttribute('aria-pressed')) === 'false');
+  await page.getByRole('button', { name: 'Choose this template' }).click();
+  ok('Choose closes and sets the theme', (await dialog.count()) === 0 && (await page.locator('.gopen').first().getAttribute('aria-pressed')) === 'true');
 
   // ---- phone and reduced motion, on the same draft
   await page.setViewportSize({ width: 390, height: 800 });
@@ -125,7 +127,7 @@ try {
   await page.getByRole('button', { name: 'Close preview' }).click();
   await page.setViewportSize({ width: 1280, height: 900 });
   const calm = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
-  for (const t of ['minimal', 'sidebar', 'pill']) {
+  for (const t of ['bigname', 'sidebar', 'floatbar']) {
     for (const q of ['', '?full']) {
       await calm.goto(`${APP}/api/jobs/${id}/preview/${t}/${q}`);
       await sleep(800);
@@ -135,11 +137,12 @@ try {
   }
 
   // ---- the chosen template is the one built
-  await page.getByRole('button', { name: 'Start analysis' }).click();
+  await page.getByRole('button', { name: 'Build React site' }).click();
   await waitFor('job done', async () => ['done', 'error'].includes((await get(`${API}/api/jobs/${id}`)).status.state), 400000);
   const job = await get(`${API}/api/jobs/${id}`);
   const built = JSON.parse(fs.readFileSync(path.join(JOBS, id, 'react-site', 'src', 'content.json'), 'utf8'));
   ok('final build uses the chosen template', job.status.state === 'done' && job.meta.template === 'sidebar' && job.result.react.template === 'sidebar' && built.site.template === 'sidebar', `${job.status.state} ${job.result?.react?.template}`);
+  ok('the job holds the suggested colours and font', job.meta.colours === 'garden' && job.meta.font === 'friendly', `${job.meta.colours} ${job.meta.font}`);
   ok('the job is now listed', (await get(`${API}/api/jobs`)).length === 1);
   await waitFor('queue idle', async () => !(await get(`${API}/api/settings`)).queue.running, 60000); // 'done' is written just before the job's process exits
   await fetch(`${API}/api/jobs`, { method: 'DELETE' });

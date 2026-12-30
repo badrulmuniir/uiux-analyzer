@@ -1,0 +1,19 @@
+/* Motion. data-motion="off" on <html> means reduced motion (src/motion.jsx). */
+[data-motion="off"] *,[data-motion="off"] *::before,[data-motion="off"] *::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important}}
+
+/* wordmark: flips like a card every 10 s */
+.wordmark{color:var(--text)}
+.wmflip{display:inline-grid;perspective:420px;vertical-align:middle}
+.wmflip .wi{grid-area:1/1;display:grid;transform-style:preserve-3d;animation:wmf 10s cubic-bezier(.45,1.25,.5,1) infinite}
+.wmflip .wf,.wmflip .wb{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;white-space:nowrap;display:flex;align-items:center}
+.wmflip .wb{transform:rotateX(180deg)}
+.wmflip .wb::before{content:"ArcWise"} /* drawn, not written: the page says the name once */
+@keyframes wmf{0%,62%{transform:rotateX(0)}70%,90%{transform:rotateX(180deg)}98%,100%{transform:rotateX(360deg)}}
+
+/* logo iframe and header */
+.logo-frame{flex:none;border:0;background:transparent;color-scheme:dark;pointer-events:none}
+.app-head{display:flex;align-items:center;gap:14px;padding:0 20px;min-height:60px;flex:none;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+.app-head-home{display:flex;align-items:center;gap:8px;min-height:44px;text-decoration:none}
+.app-head-end{margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.net-frame{position:absolute;inset:0;width:100%;height:100%;border:0;z-index:0;background:transparent;color-scheme:normal} /* as its page: a mismatch paints it white */

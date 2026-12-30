@@ -1,0 +1,122 @@
+/* Home (design/arcwise-v3/source/Main.dc.html) */
+.home{font-size:16px;line-height:normal}
+.home :focus-visible{outline-offset:3px}
+.home .wrap{max-width:1120px;margin:0 auto;padding-left:32px;padding-right:32px}
+.home .l-header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);border-bottom:1px solid var(--line)}
+.home .l-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:64px;flex-wrap:wrap}
+.home .l-brand{display:flex;align-items:center;gap:10px;min-height:44px;text-decoration:none}
+.home .l-nav{display:flex;align-items:center;gap:22px;font-size:13px;font-weight:500;flex-wrap:wrap}
+.home .l-nav a{text-decoration:none;color:var(--muted);min-height:44px;display:inline-flex;align-items:center;transition:color .15s}
+.home .l-nav a:hover{color:var(--text)}
+.home .themeb{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 10px;border:0;border-radius:8px;background:transparent;color:var(--muted);font:500 13px Inter,sans-serif;transition:background-color .15s,color .15s}
+.home .themeb:hover{background:var(--panel2);color:var(--text)}
+.home .hero{padding-top:96px;padding-bottom:48px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px}
+.home .hero h1{font-size:44px;line-height:1.05;max-width:860px}
+.home .hero p{margin:0;font-size:16px;line-height:1.55;color:var(--muted);max-width:620px}
+.home .hero-cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:8px}
+.home .hero-cta .btn{padding:0 24px;font-size:14px}
+
+/* windows and demos */
+.home .win{background:var(--panel);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.home .bar{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--line);background:var(--panel2)}
+.home .dot{width:10px;height:10px;border-radius:99px;background:var(--line2)}
+.home .bar-t{margin-left:10px;font-size:12px;color:var(--muted)}
+.home #demo{padding-bottom:40px;scroll-margin-top:80px}
+.home .demo-bar{padding:2px 6px 2px 14px;min-height:49px}
+.home .example{margin-left:auto;padding:2px 10px;border:1px solid var(--line2);border-radius:99px;font-size:12px;color:var(--muted)}
+.home .demo-bar .example+.demo-pp{margin-left:0}
+.home .demo-pp{margin-left:auto;min-width:44px;justify-content:center}
+.home .demo-body{display:flex;min-height:440px}
+.home .agl{width:220px;flex:none;border-right:1px solid var(--line);padding:18px 14px;display:flex;flex-direction:column;gap:4px}
+.home .agl-file{font-size:13px;color:var(--muted);padding:0 12px 8px}
+.home .ag{display:flex;align-items:center;justify-content:space-between;min-height:40px;padding:0 12px;border-radius:10px;font-size:13px;color:var(--muted)}
+.home .ag.now{background:var(--panel2);color:var(--text);font-weight:600}
+.home .ag.was{color:var(--ok)}
+.home .demo-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center}
+.home .demo-start{display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center;padding:24px}
+.home .demo-start p{font-size:24px;line-height:1.2}
+.home .demo-scene{max-width:640px;width:100%;margin:0 auto}
+.home .demo-scene .stg{min-height:0}
+.home .playb{display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 26px;border:0;border-radius:99px;background:#FFFFFF;color:#14205C;font:600 15px Inter,sans-serif}
+.home .playb:hover{background:#BFD2FF}
+.home .stg{display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:270px;padding:24px}
+.home .hd{display:flex;align-items:baseline;justify-content:space-between;gap:12px;font-size:13px;color:var(--muted)}
+.home .hd b{font:400 32px 'Source Serif 4',Georgia,serif;letter-spacing:-0.02em;color:var(--text)}
+.home .br{height:6px;border-radius:99px;background:var(--line);overflow:hidden}
+.home .br i{display:block;height:100%;border-radius:99px;background:var(--accent)}
+.home .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel2);font-size:12px}
+.home .rowx{font-size:13px;padding:12px 16px}
+.home .crit{background:var(--bad-bg);color:var(--bad)}
+.home .seri{background:var(--warn-bg);color:var(--warn)}
+.home .good{background:var(--ok-bg);color:var(--ok)}
+.home .plain{color:var(--muted);font-weight:500}
+.home .stg-note{margin:0;font-size:13px;color:var(--muted)}
+.home .shot{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:top}
+.home .stg .shot{border-radius:10px}
+.home .ctl{display:flex;flex-wrap:wrap;gap:2px;margin-top:12px;padding:3px;border:1px solid var(--line);border-radius:26px;background:var(--panel);width:fit-content;max-width:100%}
+.home .ctl button{min-height:44px;padding:0 16px;border:0;border-radius:99px;background:transparent;color:var(--muted);font:500 13px Inter,sans-serif;transition:background-color .15s,color .15s}
+.home .ctl button:hover{background:var(--panel2);color:var(--text)}
+.home .ctl button[aria-pressed="true"]{background:#FFFFFF;color:#14205C}
+.home .ctl button[aria-pressed="true"]:hover{background:#BFD2FF}
+.home .ctl .pp{min-width:72px;color:var(--text)}
+[data-theme="light"] .home .playb,[data-theme="light"] .home .ctl button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--line2)}
+
+/* features */
+.home .feat{display:flex;flex-wrap:wrap;align-items:center;gap:56px;padding:64px 0}
+.home .feat.rev{flex-direction:row-reverse}
+.home .feat-t{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:18px}
+.home .feat-t h2{font-size:28px;line-height:1.15}
+.home .feat-t p{margin:0;color:var(--muted);font-size:15px;line-height:1.6}
+.home .feat-m{flex:1.2 1 440px;min-width:0}
+.home .li{display:flex;align-items:center;gap:10px;font-size:13px;min-height:28px}
+.home .li i{width:8px;height:8px;border-radius:3px;background:var(--accent);flex:none}
+.home .more{font-weight:600;font-size:13px;text-decoration:none;display:inline-flex;align-items:center;align-self:flex-start;min-height:44px}
+.home .more:hover{text-decoration:underline;text-underline-offset:4px}
+
+/* how the agents work together: the dashed loop goes from Agent 4 back to Agent 3 */
+.home .pipe{padding-top:48px;padding-bottom:64px;display:flex;flex-direction:column;gap:20px}
+.home .pipe h2{font-size:28px;line-height:1.15;text-align:center}
+.home .pipe>p{margin:0 auto 20px;color:var(--muted);font-size:15px;line-height:1.6;text-align:center;max-width:660px}
+.home .pl-scroll{overflow-x:auto}
+.home .pl{position:relative;min-width:780px;padding:8px 0}
+.home .pn{position:relative;z-index:1;display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+.home .pnode{margin:0 9px;min-height:104px;padding:16px 10px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);text-align:center;display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:13px;color:var(--muted);line-height:1.4}
+.home .pnode b{color:var(--text);font-size:14px;font-weight:600}
+.home .pnode.loop-end{border-color:var(--accent)}
+.home .pline{position:absolute;left:8.333%;right:8.333%;top:59px;height:2px;background:var(--line2)}
+.home .pd{position:absolute;top:-4px;left:100%;width:10px;height:10px;margin-left:-5px;border-radius:99px;background:#F9A8D4}
+.home .ploop-row{position:relative;height:72px}
+.home .ploop{position:absolute;left:58.333%;width:16.667%;top:0;height:36px;border:2px dashed var(--accent);border-top:0;border-radius:0 0 14px 14px}
+.home .ld{position:absolute;left:0;top:100%;width:9px;height:9px;margin:-4px;border-radius:99px;background:var(--accent)}
+.home .ploop-text{position:absolute;left:41.667%;width:50%;top:46px;text-align:center;font-size:13px;color:var(--muted)}
+
+.home .faq{padding-bottom:48px;display:flex;flex-wrap:wrap;gap:20px}
+.home .faq .win{flex:1 1 300px;padding:26px;display:flex;flex-direction:column;gap:8px}
+.home .faq h3{font-size:17px}
+.home .faq p{margin:0;color:var(--muted);line-height:1.6}
+@media (max-width:640px){
+  .home .agl{display:none}
+  .home .l-header{position:static} /* the wrapped header is too tall to stay over a phone screen */
+  .home .l-nav{column-gap:14px}
+}
+
+/* motion (SPEC.md 3.7). data-motion="off" stops all of it (styles/motion.css). */
+.home .pa>*{animation:ua .45s both}
+.home .pb>*{animation:ub .45s both}
+.home .pa>*:nth-child(2),.home .pb>*:nth-child(2){animation-delay:.12s}
+.home .pa>*:nth-child(3),.home .pb>*:nth-child(3){animation-delay:.24s}
+.home .pa>*:nth-child(4),.home .pb>*:nth-child(4){animation-delay:.36s}
+.home .pa .br i{animation:ga 1.4s ease-out both}
+.home .pb .br i{animation:gb 1.4s ease-out both}
+.home .pd{animation:pd 8s linear infinite}
+.home .ld{animation:ld 4s linear infinite}
+@supports (animation-timeline:view()){
+  .home .rv{animation:rv linear both;animation-timeline:view();animation-range:entry 0% entry 55%}
+}
+@keyframes ua{from{opacity:0;transform:translateY(10px)}}
+@keyframes ub{from{opacity:0;transform:translateY(10px)}}
+@keyframes ga{from{width:0}}
+@keyframes gb{from{width:0}}
+@keyframes pd{from{left:0}to{left:100%}}
+@keyframes ld{0%{left:100%;top:0}25%{left:100%;top:100%}75%{left:0;top:100%}100%{left:0;top:0}}
+@keyframes rv{from{opacity:0;transform:translateY(32px)}}

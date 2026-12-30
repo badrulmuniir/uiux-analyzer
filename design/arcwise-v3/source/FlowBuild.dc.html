@@ -1,0 +1,590 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ArcWise app</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Fraunces:ital,wght@1,300&family=Source+Serif+4:wght@400&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.fe{color-scheme:dark;--bg:#0E1426;--panel:#151D36;--panel2:#1B2544;--line:#26304F;--line2:#37425F;--text:#EEF1F8;--muted:#9FA8C4;--accent:#EC4899;--accent-bg:#3A1228;--ok:#4ADE80;--warn:#FBBF24;--bad:#F87171;--bad-bg:#3A1A1D;--warn-bg:#3A2C12;--ok-bg:#10301D;--sbg:#0B1020;--dim:#7F89A8;--pbg:#0B1020;--pline:#26304F;--nline:#55618A;--nbg:#1E2948}
+.fe[data-theme="light"]{color-scheme:light;--bg:#FAF9F7;--panel:#FFFFFF;--panel2:#F1EFEA;--line:#E4E0D8;--line2:#CFCAC0;--text:#0E1426;--muted:#5F5C55;--accent:#BE185D;--accent-bg:#FCE7F3;--ok:#166534;--warn:#92400E;--bad:#B42318;--bad-bg:#FDE8E8;--warn-bg:#FEF0D8;--ok-bg:#DCF5E5;--sbg:#F4F2EE;--dim:#6F6B63;--pbg:#F4F2EE;--pline:#E4E0D8;--nline:#8A857B;--nbg:#ECE9E3}
+.fe *{box-sizing:border-box}
+.fe button{font:inherit;color:inherit;cursor:pointer}
+.fe :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.h{font-family:'Source Serif 4',Georgia,serif;font-weight:400;letter-spacing:-0.02em;margin:0}
+.wordmark{font-family:'Fraunces',Georgia,serif;font-style:italic;font-weight:300}.wordmark{color:var(--text)}.wmflip{display:inline-grid;perspective:420px;vertical-align:middle}.wmflip .wi{grid-area:1/1;display:grid;transform-style:preserve-3d;animation:wmf 10s cubic-bezier(.45,1.25,.5,1) infinite}.wmflip .wf,.wmflip .wb{grid-area:1/1;backface-visibility:hidden;-webkit-backface-visibility:hidden;white-space:nowrap;display:flex;align-items:center}.wmflip .wb{transform:rotateX(180deg)}@keyframes wmf{0%,62%{transform:rotateX(0)}70%,90%{transform:rotateX(180deg)}98%,100%{transform:rotateX(360deg)}}@media (prefers-reduced-motion:reduce){.wmflip .wi{animation:none}}
+.fe .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-weight:600;font-size:13px;border:1px solid var(--line2);background:transparent}
+.fe .btn:hover{background:var(--panel2)}.fe .btn.tgl{transition:background .18s ease,color .18s ease,border-color .18s ease,scale .18s cubic-bezier(.2,.9,.3,1.3)}.fe .btn.tgl:hover{scale:1.14;background:#BFD2FF!important;color:#14205C!important;border-color:#BFD2FF!important}.fe .btn.tgl:active{scale:.94}.fe[data-theme="light"] .btn.tgl:hover{background:#D6E2FF!important;color:#24357F!important;border-color:#5B73D6!important}
+.fe .pinkb{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;font-weight:600;font-size:14px;border:0;background:#FFFFFF;color:#14205C;width:100%}
+.fe .pinkb:hover{background:#BFD2FF}
+[data-theme="light"] .pinkb,[data-theme="light"] .playb,[data-theme="light"] .ctl button[aria-pressed="true"]{box-shadow:inset 0 0 0 1px var(--line2)}
+.fe .seg{display:flex;gap:2px;background:var(--panel2);border-radius:10px;padding:3px}
+.fe .seg button{flex:1;min-height:34px;border:0;border-radius:8px;font-size:12px;font-weight:500;background:transparent;color:var(--muted)}
+.fe .row{display:flex;gap:8px;align-items:center;width:100%;min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid transparent;background:transparent;text-align:left}
+.fe .row:hover{background:var(--panel2)}
+.fe .mk{position:absolute;width:24px;height:24px;border-radius:50%;background:#EC4899;color:#fff;font-size:12px;font-weight:600;display:flex;align-items:center;justify-content:center;border:2px solid #fff;padding:0}
+.fe .card{background:var(--panel);border:1px solid var(--line);border-radius:14px}
+.fe .pill{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 12px;border-radius:99px;font-size:12px;font-weight:500}
+.fe .side{display:flex;align-items:center;gap:8px;min-height:40px;padding:0 10px;border-radius:10px;border:0;background:transparent;width:100%;text-align:left;color:var(--muted)}
+.fe .sh{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;border:0;background:transparent;text-align:left}
+.fe .sh:hover{background:linear-gradient(90deg,rgba(191,210,255,.26),rgba(191,210,255,.10));box-shadow:inset 0 0 0 1px rgba(191,210,255,.6)}.fe .sh:hover>span:first-child{translate:4px 0;color:#FFFFFF}.fe .sh>span:first-child{transition:translate .2s cubic-bezier(.2,.9,.3,1.3),color .2s ease}.fe .sh svg{transition:translate .2s cubic-bezier(.2,.9,.3,1.3),scale .2s ease}.fe .sh:hover svg{translate:0 2px;scale:1.3}.fe .sh:not(.cur):hover::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.28) 50%,transparent 70%);transform:translateX(-120%);animation:shsweep .9s ease-out 1 both;pointer-events:none}.fe[data-theme="light"] .sh:hover{background:linear-gradient(90deg,rgba(91,115,214,.2),rgba(91,115,214,.06));box-shadow:inset 0 0 0 1px rgba(91,115,214,.6)}.fe[data-theme="light"] .sh:hover>span:first-child{color:#14205C}.fe .sh.cur:hover>span:first-child{color:#14205C}.fe .sh.cur:hover>span:first-child,.fe .sh.cur>span:first-child{translate:none}.fe .sh.cur:hover svg{translate:none;scale:1}.fe .sh.cur:hover{background:#D6E2FF;box-shadow:inset 0 0 0 2px #FFFFFF}.fe .sh:focus-visible{outline:2px solid #BFD2FF;outline-offset:-2px}@media (prefers-reduced-motion:reduce){.fe .sh:hover::after{animation:none!important}.fe .sh>span:first-child,.fe .sh svg{transition:none}}@keyframes shin{0%{filter:brightness(1.35);transform:translateX(-10px)}60%{transform:translateX(2px)}100%{filter:none;transform:none}}@keyframes shpulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,255,255,0)}50%{box-shadow:inset 0 0 0 2px rgba(255,255,255,.7)}}@keyframes shsweep{0%{transform:translateX(-120%)}60%,100%{transform:translateX(120%)}}.fe .sh{position:relative;overflow:hidden;transition:background .2s ease,color .2s ease}.fe .sh.cur,.fe .sh.cur:hover{background:#BFD2FF;color:#14205C;animation:none}.fe .sh.cur span{color:#14205C!important}.fe .sh.cur::after{content:none}.fe[data-theme="light"] .sh.cur,.fe[data-theme="light"] .sh.cur:hover{background:#D6E2FF}@media (prefers-reduced-motion:reduce){.fe .sh.cur,.fe .sh.cur::after{animation:none!important}}
+.fe .fcard{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;border:1px solid var(--pline);background:var(--panel)}
+.fe .fic{width:36px;height:36px;border-radius:8px;background:var(--pbg);display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:600;color:var(--dim);flex:none}
+.fe .fnm{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.fe .fnm b{font-size:13px;font-weight:600}
+.fe .fnm i{font-style:normal;font-size:12px;color:var(--muted)}
+.fe .fdl{margin-left:auto;display:flex;align-items:center;gap:6px;background:transparent;border:1px solid var(--pline);color:var(--text);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer;font-family:inherit}
+.fe .fdl:hover{background:var(--pbg)}
+.fe .sc{scrollbar-width:thin;scrollbar-color:transparent transparent}
+.fe .sc:hover{scrollbar-color:var(--line2) transparent}
+.fe .fsb{position:absolute;bottom:14px;right:24px;z-index:6;width:34px;height:34px;border-radius:10px;border:1px solid var(--pline);background:var(--bg);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.fe .fsb:hover{background:var(--pbg)}
+.fe .asd .lp{position:absolute;top:0;bottom:0;left:0;width:272px;display:flex;flex-direction:column;gap:6px;padding:10px;box-sizing:border-box;background:var(--bg);border-right:1px solid var(--line);overflow:hidden;transition:width .22s ease,box-shadow .22s ease}
+.fe .asd .tgrow{display:flex;justify-content:flex-start;align-items:center;flex:none}
+.fe .asd .dots2{opacity:1;visibility:visible;transition:opacity .18s ease .06s,visibility 0s linear 0s}
+.fe .asd.cl:not(:hover) .dots2{opacity:0;visibility:hidden;transition:opacity .1s ease,visibility 0s linear .2s}
+.fe .asd.cl .lp{width:56px}
+.fe .asd.cl:hover .lp{width:272px;transition-delay:.06s;border-right:1px solid var(--line);box-shadow:10px 0 28px rgba(0,0,0,.4)}
+.fe .asd .ex{max-height:1400px;opacity:1;visibility:visible;transition:max-height .24s ease,opacity .18s ease .06s,padding .24s ease,margin .24s ease,min-height .24s ease,visibility 0s linear 0s}
+.fe .asd.cl:not(:hover) .ex{max-height:0!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;margin-top:0!important;border-width:0!important;opacity:0;overflow:hidden;visibility:hidden;transition:max-height .2s ease,opacity .1s ease,padding .2s ease,margin .2s ease,min-height .2s ease,visibility 0s linear .2s}
+.fe .asd .wait{min-height:48px}
+.fe .asd .dots{max-height:260px;opacity:1;transition:max-height .2s ease,opacity .12s ease,padding .2s ease}
+.fe .asd.cl:hover .dots{max-height:0;opacity:0;overflow:hidden;padding-top:0!important;padding-bottom:0!important;pointer-events:none}
+.fe .asd .mini{max-height:60px;opacity:1;transition:max-height .2s ease,opacity .12s ease}
+.fe .asd:not(.cl) .mini,.fe .asd.cl:hover .mini{max-height:0;opacity:0;overflow:hidden;min-height:0!important;pointer-events:none}
+.fe .asd2 .rp{position:absolute;top:0;bottom:0;right:0;width:320px;display:flex;flex-direction:column;background:var(--sbg);border-left:1px solid var(--line);overflow:hidden;box-sizing:border-box;transition:width .22s ease,box-shadow .22s ease}
+.fe .asd2.cl .rp{width:56px}
+.fe .asd2.cl:hover .rp{width:320px;transition-delay:.06s;box-shadow:-10px 0 28px rgba(0,0,0,.4)}
+.fe .asd2 .rx,.fe .asd2 .rl{opacity:1;visibility:visible;transition:opacity .18s ease .06s,visibility 0s linear 0s}
+.fe .asd2.cl:not(:hover) .rx,.fe .asd2.cl:not(:hover) .rl{opacity:0;visibility:hidden;transition:opacity .1s ease,visibility 0s linear .2s}
+@keyframes nbpop{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes nbring{0%{box-shadow:0 0 0 0 rgba(191,210,255,.65)}100%{box-shadow:0 0 0 10px rgba(191,210,255,0)}}@keyframes nbgo{0%{transform:scale(.55) translateX(-14px);opacity:.3}55%{transform:scale(1.22) translateX(2px);opacity:1}100%{transform:scale(1) translateX(0)}}.fe .nb.run,.fe .nb.cu{background:#FFFFFF!important;color:#14205C!important;border-color:#FFFFFF!important;font-weight:600}.fe .nb.dn{border-color:#7F9CFF;color:#BFD2FF}.fe[data-theme="light"] .nb.run,.fe[data-theme="light"] .nb.cu{background:#24357F!important;color:#FFFFFF!important;border-color:#24357F!important}.fe[data-theme="light"] .nb.dn{border-color:#5B73D6;color:#24357F}
+.fe .nb{animation:nbpop .3s cubic-bezier(.2,.8,.3,1.2) both;transition:background .18s ease,border-color .18s ease,transform .15s ease}
+.fe .nb{transition:background .18s ease,border-color .18s ease,color .18s ease,scale .18s cubic-bezier(.2,.9,.3,1.3),box-shadow .18s ease}.fe .nb:hover,.fe .nb.run:hover,.fe .nb.cu:hover,.fe .nb.dn:hover{scale:1.18;background:#BFD2FF!important;color:#14205C!important;border-color:#BFD2FF!important;box-shadow:0 0 0 4px rgba(191,210,255,.25)}.fe .nb:active{scale:.94}.fe[data-theme="light"] .nb:hover,.fe[data-theme="light"] .nb.run:hover,.fe[data-theme="light"] .nb.cu:hover,.fe[data-theme="light"] .nb.dn:hover{background:#D6E2FF!important;color:#24357F!important;border-color:#5B73D6!important;box-shadow:0 0 0 4px rgba(91,115,214,.2)}.fe .nb:focus-visible{outline:2px solid #BFD2FF;outline-offset:2px}
+.fe .nb.run{animation:nbgo .6s cubic-bezier(.2,.9,.3,1.2) both,nbring 1.5s ease-out .6s infinite}
+@keyframes nbbreath{0%,100%{scale:1}50%{scale:1.12}}@keyframes pcglow{0%{box-shadow:0 0 0 0 rgba(191,210,255,.5)}100%{box-shadow:0 0 0 9px rgba(191,210,255,0)}}@keyframes pcgo{0%{transform:translateX(-26px) scale(.82);opacity:.4}55%{transform:translateX(3px) scale(1.08);opacity:1}100%{transform:translateX(0) scale(1)}}@keyframes pcsweep{0%{transform:translateX(-120%)}60%,100%{transform:translateX(120%)}}.fe .nb.cu{animation:nbring 1.6s ease-out infinite,nbbreath 2.4s ease-in-out infinite}.fe .nb.run{animation:nbgo .6s cubic-bezier(.2,.9,.3,1.2) both,nbring 1.5s ease-out .6s infinite,nbbreath 2.4s ease-in-out .6s infinite}.fe .nb:hover{animation:none!important}.fe button.pill{transition:background .18s ease,color .18s ease,border-color .18s ease,scale .18s cubic-bezier(.2,.9,.3,1.3)}.fe button.pill:hover,.fe button.pill.pc:hover{scale:1.06;background:#BFD2FF!important;color:#14205C!important;border-color:#BFD2FF!important;animation:none}.fe button.pill:active{scale:.96}.fe button.pill:focus-visible{outline:2px solid #BFD2FF;outline-offset:2px}.fe[data-theme="light"] button.pill:hover,.fe[data-theme="light"] button.pill.pc:hover{background:#D6E2FF!important;color:#24357F!important;border-color:#5B73D6!important}.fe .pill.pc{position:relative;overflow:hidden;background:#FFFFFF!important;color:#14205C!important;border-color:#FFFFFF!important;font-weight:600;animation:pcgo .6s cubic-bezier(.2,.9,.3,1.2) both,pcglow 1.8s ease-out .6s infinite}.fe .pill.pc::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(127,156,255,.45) 50%,transparent 70%);transform:translateX(-120%);animation:pcsweep 2.2s ease-in-out infinite;pointer-events:none}.fe[data-theme="light"] .pill.pc{background:#24357F!important;color:#FFFFFF!important;border-color:#24357F!important}.fe[data-theme="light"] .pill.pc::after{background:linear-gradient(100deg,transparent 30%,rgba(191,210,255,.4) 50%,transparent 70%)}@media (prefers-reduced-motion:reduce){.fe .nb,.fe .nb.run,.fe .nb.cu,.fe .pill.pc,.fe .pill.pc::after{animation:none!important;transition:none}}
+.fe .skipb{min-height:44px;border-radius:99px;border:1px solid var(--line2);background:transparent;color:var(--text);font:inherit;cursor:pointer;padding:0 16px}
+.fe .skipb:hover{background:var(--panel2)}
+@keyframes lgfloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-16px) rotate(4deg)}}
+@keyframes lgshadow{0%,100%{transform:scaleX(1);opacity:.35}50%{transform:scaleX(.65);opacity:.18}}
+.fe .lgwrap{animation:lgfloat 2.2s ease-in-out infinite;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35))}
+.fe .lgshade{width:54px;height:8px;border-radius:50%;background:#000;animation:lgshadow 2.2s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.fe .lgwrap,.fe .lgshade{animation:none}}
+.fe .li{display:flex;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:var(--panel)}
+</style>
+</helmet>
+<div class="fe" data-theme="{{theme}}" style="display:flex;width:100%;height:100vh;min-height:520px;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;font-size:13px;line-height:1.45;overflow:hidden">
+
+
+
+<div style="flex:1;min-width:0;display:flex;flex-direction:column">
+
+<header style="display:flex;align-items:center;gap:14px;padding:0 20px;height:60px;flex:none;border-bottom:1px solid var(--line)">
+<a href="Upload.dc.html" aria-label="ArcWise home" style="display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--accent)"><iframe srcdoc="{{logoSmall}}" title="ArcWise logo animation" tabindex="-1" aria-hidden="true" style="flex:none;width:42px;height:42px;margin:-6px;border:0;background:transparent;color-scheme:dark;pointer-events:none"></iframe><span class="wordmark wmflip" style="font-size:20px"><span style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap">ArcWise</span><span class="wi" aria-hidden="true"><span class="wf">ArcWise</span><span class="wb">ArcWise</span></span></span></a>
+<span style="color:var(--muted);padding-left:14px;border-left:1px solid var(--line)">{{fileLabel}}</span>
+<nav aria-label="Agents" style="margin-left:auto;display:flex;gap:6px;align-items:center">
+<sc-for list="{{agentPills}}" as="a" hint-placeholder-count="5">
+<sc-if value="{{a.clickable}}" hint-placeholder-val="{{ false }}"><button type="button" class="pill {{a.cls}}" aria-pressed="{{a.selected}}" aria-label="{{a.aria}}" onClick="{{a.pick}}" style="border:1px solid {{a.border}};background:{{a.bg}};color:{{a.color}};cursor:pointer">{{a.label}}<span style="font-weight:400">{{a.state}}</span></button></sc-if>
+<sc-if value="{{a.fixed}}" hint-placeholder-val="{{ true }}"><span class="pill {{a.cls}}" style="border:1px solid {{a.border}};background:{{a.bg}};color:{{a.color}}">{{a.label}}<span style="font-weight:400">{{a.state}}</span></span></sc-if>
+</sc-for>
+</nav>
+</header>
+
+<div style="flex:1;min-height:0;display:flex">
+
+<aside aria-label="Agent step" class="asd {{leftCls}}" style="width:{{leftW}};flex:none;position:relative;display:flex;flex-direction:column;box-sizing:border-box;transition:width .2s ease;z-index:5">
+<div class="lp">
+
+<div class="tgrow"><button type="button" class="btn tgl" aria-label="Toggle step sidebar" aria-expanded="{{left}}" onClick="{{toggleLeft}}" style="width:36px;min-height:36px;padding:0;flex:none;display:flex;align-items:center;justify-content:center;border-color:transparent;background:transparent;color:var(--muted)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11" rx="2"/><rect x="2.5" y="3.5" width="5.5" height="11" rx="2" fill="currentColor" stroke="none"/></svg></button>
+<div class="dots2" style="display:flex;gap:6px;align-items:center;margin-left:8px"><sc-for list="{{leftDots}}" as="d" hint-placeholder-count="5">
+<button type="button" class="nb {{d.cls}}" onClick="{{d.pick}}" aria-label="{{d.aria}}" aria-current="{{d.cur}}" style="width:28px;height:28px;border-radius:50%;border:1px solid var(--nline);color:var(--text);background:{{d.bg}};display:flex;align-items:center;justify-content:center;font-size:12px;cursor:{{d.cursor}};padding:0;flex:none">{{d.n}}</button>
+</sc-for></div></div>
+
+<div class="sc" style="flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;display:flex;flex-direction:column;gap:6px">
+
+<sc-if value="{{closedLeft}}" hint-placeholder-val="{{ false }}">
+<div class="dots" style="display:flex;flex-direction:column;gap:6px;align-items:center;padding:4px 0">
+<sc-for list="{{leftDots}}" as="d" hint-placeholder-count="5">
+<button type="button" class="nb {{d.cls}}" onClick="{{d.pick}}" aria-label="{{d.aria}}" aria-current="{{d.cur}}" style="width:28px;height:28px;border-radius:50%;border:1px solid var(--nline);color:var(--text);background:{{d.bg}};display:flex;align-items:center;justify-content:center;font-size:12px;cursor:{{d.cursor}};padding:0">{{d.n}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<div class="ex" style="padding:14px 6px 0;display:{{exDisp}};flex-direction:column;gap:14px;min-width:240px">
+<div style="display:flex;flex-direction:column;gap:2px">
+<span style="color:var(--muted);font-size:12px">{{stepKicker}}</span>
+<h1 class="h" style="font-size:24px;line-height:1.15">{{stepTitle}}</h1>
+<p style="margin:4px 0 0;color:var(--muted)">{{stepIntro}}</p>
+</div>
+
+<div style="display:flex;flex-direction:column;gap:12px;font-size:13px;line-height:1.5">
+<div><div style="font-size:12px;font-weight:600;margin-bottom:3px">What it does</div><div style="color:var(--muted)">{{info.did}}</div></div>
+<div><div style="font-size:12px;font-weight:600;margin-bottom:3px">Gives you</div><div style="color:var(--muted)">{{info.gave}}</div></div>
+<div><div style="font-size:12px;font-weight:600;margin-bottom:3px">Next</div><div style="color:var(--muted)">{{info.next}}</div></div>
+</div>
+
+
+<sc-if value="{{isRunning}}" hint-placeholder-val="{{ false }}">
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{runLines}}" as="r" hint-placeholder-count="3">
+<li class="li"><span>{{r.text}}</span><span style="color:{{r.color}}">{{r.state}}</span></li>
+</sc-for>
+</ul>
+</sc-if>
+</div>
+
+</div>
+<div style="flex:none;display:flex;flex-direction:column;gap:8px;align-items:stretch;padding:10px 0 4px;background:var(--bg)">
+<sc-if value="{{showBtnOpen}}" hint-placeholder-val="{{ true }}"><button type="button" class="pinkb ex" onClick="{{act}}">{{actionLabel}}</button></sc-if>
+<sc-if value="{{showLinkOpen}}" hint-placeholder-val="{{ false }}"><a href="Template.dc.html" class="pinkb ex" style="text-decoration:none">{{actionLabel}}</a></sc-if>
+<sc-if value="{{showSkip}}" hint-placeholder-val="{{ false }}"><button type="button" class="ex skipb" onClick="{{rerun}}">Run again from Agent 2</button></sc-if>
+<sc-if value="{{showSkip}}" hint-placeholder-val="{{ false }}"><button type="button" class="ex skipb" onClick="{{skipDesign}}">Finish without new design</button></sc-if>
+<sc-if value="{{showBtnMini}}" hint-placeholder-val="{{ false }}"><button type="button" class="pinkb mini" aria-label="{{actionLabel}}" onClick="{{act}}" style="width:36px;min-height:36px;padding:0;align-self:center">{{miniLabel}}</button></sc-if>
+<sc-if value="{{showLinkMini}}" hint-placeholder-val="{{ false }}"><a href="Template.dc.html" class="pinkb mini" aria-label="{{actionLabel}}" style="text-decoration:none;width:36px;min-height:36px;padding:0;align-self:center">{{miniLabel}}</a></sc-if>
+<sc-if value="{{showWait}}" hint-placeholder-val="{{ false }}"><div class="ex wait" style="align-items:center;justify-content:center;color:var(--muted);border:1px solid var(--line);border-radius:99px;min-width:200px;display:flex">{{waitLabel}}</div></sc-if>
+</div>
+</div>
+</aside>
+
+<main style="flex:1;min-width:0;padding:16px;display:flex;flex-direction:column;gap:12px">
+
+<div class="card" style="flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden;{{fsStyle}}">
+<sc-if value="{{multiTabs}}" hint-placeholder-val="{{ false }}">
+<div style="padding:8px 12px;border-bottom:1px solid var(--line)">
+<div class="seg" role="group" aria-label="Preview of">
+<sc-for list="{{tabs}}" as="t" hint-placeholder-count="2">
+<button type="button" aria-pressed="{{t.on}}" onClick="{{t.pick}}" style="background:{{t.bg}};color:{{t.color}};padding:0 14px">{{t.label}}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<div style="position:relative;flex:1;min-height:0;overflow:hidden;background:var(--panel2)">
+<sc-if value="{{isRunning}}" hint-placeholder-val="{{ false }}"><div role="status" aria-live="polite" style="position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:rgba(9,13,28,.6);pointer-events:none"><iframe srcdoc="{{runDoc}}" title="ArcWise logo animation" tabindex="-1" aria-hidden="true" style="flex:none;width:200px;height:200px;margin:0px;border:0;background:transparent;color-scheme:dark;pointer-events:none"></iframe><div style="color:#fff;font-size:15px;margin-top:6px">{{stepTitle}}</div></div></sc-if>
+<sc-if value="{{showFsBtn}}" hint-placeholder-val="{{ true }}"><button type="button" class="fsb" aria-label="{{fsLabel}}" aria-pressed="{{full}}" onClick="{{toggleFull}}"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{fsPath}}"/></svg></button></sc-if>
+
+<sc-if value="{{showScore}}" hint-placeholder-val="{{ false }}">
+<div class="sc" style="position:absolute;inset:0;background:var(--panel);padding:26px 32px;overflow:auto;display:flex;flex-direction:column;gap:22px">
+<div style="display:flex;flex-direction:column;gap:12px">
+<div style="display:flex;align-items:center;gap:14px"><span style="width:110px;color:var(--muted)">Original</span><span style="flex:1;height:14px;border-radius:99px;background:var(--panel2);overflow:hidden"><span style="display:block;height:100%;width:54%;background:var(--bad)"></span></span><span style="width:60px;text-align:right;font-weight:600">54</span></div>
+<div style="display:flex;align-items:center;gap:14px"><span style="width:110px;color:var(--muted)">After fix</span><span style="flex:1;height:14px;border-radius:99px;background:var(--panel2);overflow:hidden"><span style="display:block;height:100%;width:{{barAfter}};background:var(--ok)"></span></span><span style="width:60px;text-align:right;font-weight:600;color:{{afterColor}}">{{afterText}}</span></div>
+</div>
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:8px">
+<sc-for list="{{checks}}" as="k" hint-placeholder-count="4">
+<li class="li" style="background:var(--panel2);padding:14px 16px"><span>{{k.text}}</span><span style="color:{{k.color}};font-weight:600">{{k.state}}</span></li>
+</sc-for>
+</ul>
+</div>
+</sc-if>
+
+<sc-if value="{{showEmpty}}" hint-placeholder-val="{{ false }}">
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:40px">Your site appears here after upload, and stays here until the end.</div>
+</sc-if>
+
+<sc-if value="{{showOrig}}" hint-placeholder-val="{{ true }}">
+<div class="sc" style="position:absolute;inset:0;padding:22px 32px;background:#24264a;color:#fff;overflow:auto">
+<div style="display:flex;gap:10px;justify-content:flex-end;margin-bottom:30px"><span style="background:#fff;color:#24264a;border-radius:99px;padding:5px 16px">Menu</span><span style="background:#fff;color:#24264a;border-radius:99px;padding:5px 16px">Hours</span></div>
+<div style="font-size:56px;font-weight:600;line-height:1.05;letter-spacing:-.02em">Crumb &amp; Co</div>
+<div style="color:#6b6d96;font-size:16px;margin:12px 0 26px;max-width:380px">Fresh bread and kuih, baked every morning in Kuala Perlis.</div>
+<div style="display:flex;gap:18px;align-items:flex-end">
+<div style="width:240px;height:150px;border-radius:12px;background:#3a3d70;display:flex;align-items:flex-end;padding:10px;color:#9a9cc8;font-size:12px">sourdough.jpg</div>
+<div><div style="font-size:14px;margin-bottom:10px">Fresh today</div><span style="background:#d63a3a;color:#fff;border-radius:99px;padding:9px 22px;display:inline-block">Order now</span></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:40px"><div style="padding:18px;border-radius:12px;background:#2e3160;font-size:16px">Sourdough</div><div style="padding:18px;border-radius:12px;background:#2e3160;font-size:16px">Kuih lapis</div><div style="padding:18px;border-radius:12px;background:#2e3160;font-size:16px">Curry puff</div></div><div style="margin-top:44px;padding-bottom:70px"><div style="font-size:22px;font-weight:600;margin-bottom:8px">Hours</div><div style="color:#6b6d96;font-size:16px">Open every day, 6 a.m. until sold out.</div></div>
+<sc-for list="{{markers}}" as="m" hint-placeholder-count="4">
+<button type="button" class="mk" onClick="{{m.pick}}" aria-label="{{m.label}}" style="left:{{m.left}};top:{{m.top}};opacity:{{m.opacity}};outline:{{m.ring}};outline-offset:2px;display:{{m.show}}">{{m.n}}</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{showFixed}}" hint-placeholder-val="{{ false }}">
+<div class="sc" style="position:absolute;inset:0;padding:22px 32px;background:#24264a;color:#fff;overflow:auto">
+<div style="display:flex;gap:10px;justify-content:flex-end;margin-bottom:30px"><span style="background:#fff;color:#24264a;border-radius:99px;padding:5px 16px">Menu</span><span style="background:#fff;color:#24264a;border-radius:99px;padding:5px 16px">Hours</span></div>
+<h1 style="margin:0;font-size:56px;font-weight:600;line-height:1.05;letter-spacing:-.02em">Crumb &amp; Co</h1>
+<p style="color:#d6d8f5;font-size:16px;margin:12px 0 26px;max-width:380px">Fresh bread and kuih, baked every morning in Kuala Perlis.</p>
+<div style="display:flex;gap:18px;align-items:flex-end">
+<div role="img" aria-label="A loaf of sourdough on a wooden board" style="width:240px;height:150px;border-radius:12px;background:#3a3d70;display:flex;align-items:flex-end;padding:10px;color:#c9cbee;font-size:12px">sourdough.jpg</div>
+<div><h2 style="margin:0 0 10px;font-size:20px;font-weight:600">Fresh today</h2><a href="#" style="background:#fff;color:#24264a;border-radius:99px;padding:9px 22px;display:inline-block;text-decoration:none;font-weight:600">Order bread now</a></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:40px"><div style="padding:18px;border-radius:12px;background:#2e3160;font-size:16px">Sourdough</div><div style="padding:18px;border-radius:12px;background:#2e3160;font-size:16px">Kuih lapis</div><div style="padding:18px;border-radius:12px;background:#2e3160;font-size:16px">Curry puff</div></div><div style="margin-top:44px;padding-bottom:70px"><h2 style="margin:0 0 8px;font-size:22px;font-weight:600">Hours</h2><p style="margin:0;color:#d6d8f5;font-size:16px">Open every day, 6 a.m. until sold out.</p></div>
+
+</div>
+</sc-if>
+
+<sc-if value="{{showReact}}" hint-placeholder-val="{{ false }}">
+<div class="sc" style="position:absolute;inset:0;background:#F4F1E6;color:#1F3A2B;display:flex;flex-direction:{{reactDir}};overflow:auto">
+<sc-if value="{{tplSide}}" hint-placeholder-val="{{ false }}">
+<div style="width:150px;flex:none;background:#1F3A2B;color:#F4F1E6;padding:22px 16px;display:flex;flex-direction:column;gap:12px"><div style="font-weight:600">Crumb &amp; Co</div><div>Menu</div><div>Hours</div><div>Order</div></div>
+</sc-if>
+<div style="flex:1;min-width:0;padding:22px 32px">
+<sc-if value="{{tplFloat}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:14px;align-items:center;justify-content:space-between;padding:8px 18px;border-radius:99px;background:#fff;border:1px solid #cfd8c6;margin-bottom:30px"><span style="font-weight:600">Crumb &amp; Co</span><span style="display:flex;gap:16px"><span>Menu</span><span>Hours</span><span>Order</span></span></div>
+</sc-if>
+<div style="font-size:{{nameSize}};font-weight:600;line-height:1;letter-spacing:-.03em">Crumb &amp; Co</div>
+<p style="margin:12px 0 22px;max-width:380px;font-size:16px">Fresh bread and kuih, baked every morning in Kuala Perlis.</p>
+<div style="display:flex;gap:18px;align-items:flex-end">
+<div style="width:220px;height:140px;border-radius:12px;background:#cfd8c6;display:flex;align-items:flex-end;padding:10px;font-size:12px">sourdough.jpg</div>
+<div><div style="font-size:18px;font-weight:600;margin-bottom:10px">Fresh today</div><span style="background:#1F3A2B;color:#F4F1E6;border-radius:99px;padding:9px 22px;display:inline-block">Order bread now</span></div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:36px"><div style="padding:18px;border-radius:12px;background:#E3E8D6;font-size:16px">Sourdough</div><div style="padding:18px;border-radius:12px;background:#E3E8D6;font-size:16px">Kuih lapis</div><div style="padding:18px;border-radius:12px;background:#E3E8D6;font-size:16px">Curry puff</div></div><div style="margin-top:44px;padding-bottom:70px"><div style="font-size:22px;font-weight:600;margin-bottom:8px">Hours</div><div style="font-size:16px">Open every day, 6 a.m. until sold out.</div></div>
+</div>
+</div>
+</sc-if>
+
+</div>
+</div>
+
+</main>
+<aside aria-label="Results" class="asd2 {{rightCls}}" style="width:{{rightW}};flex:none;position:relative;box-sizing:border-box;transition:width .2s ease;z-index:5">
+<div class="rp">
+<div style="position:relative;display:flex;align-items:center;height:52px;padding:0 10px;flex:none">
+<span class="rl" style="position:absolute;left:16px;font-weight:600;font-size:14px;white-space:nowrap">Results</span>
+<button type="button" class="btn tgl" aria-label="Toggle results sidebar" aria-expanded="{{panel}}" onClick="{{togglePanel}}" style="margin-left:auto;width:36px;min-height:36px;padding:0;flex:none;display:flex;align-items:center;justify-content:center;border-color:transparent;background:transparent;color:var(--muted)"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2.5" y="3.5" width="13" height="11" rx="2"/><rect x="10" y="3.5" width="5.5" height="11" rx="2" fill="currentColor" stroke="none"/></svg></button>
+</div>
+<div class="sc rx" style="flex:1;min-height:0;width:320px;box-sizing:border-box;overflow:auto;padding:12px;display:{{exDisp}};flex-direction:column;gap:8px">
+<sc-if value="{{noSections}}" hint-placeholder-val="{{ false }}"><div style="color:var(--muted);padding:12px">Results appear here as each agent finishes. Open or close each one.</div></sc-if>
+<sc-if value="{{d1}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow:hidden">
+<button type="button" class="sh {{sc1}}" aria-expanded="{{o1}}" onClick="{{t1}}"><span style="font-weight:600">1 Analysis</span><span style="color:var(--muted);display:flex;gap:8px;align-items:center">{{sum1}}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate({{rot1}})"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></button>
+<sc-if value="{{o1}}" hint-placeholder-val="{{ false }}">
+<div style="padding:4px 12px 14px;display:flex;flex-direction:column;gap:10px">
+
+<div style="display:flex;flex-direction:column;gap:12px">
+<div class="seg" role="group" aria-label="Structure view">
+<sc-for list="{{views}}" as="v" hint-placeholder-count="3">
+<button type="button" aria-pressed="{{v.on}}" onClick="{{v.pick}}" style="background:{{v.bg}};color:{{v.color}}">{{v.label}}</button>
+</sc-for>
+</div>
+<sc-if value="{{vTree}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:2px">
+<div style="display:flex;justify-content:space-between;padding:8px 10px;background:var(--panel2);border-radius:10px"><span>index.html</span><span style="color:var(--muted)">5 problems</span></div>
+<div style="display:flex;justify-content:space-between;padding:8px 10px 8px 26px;color:var(--muted)"><span>menu.html</span><span>6</span></div>
+<div style="display:flex;justify-content:space-between;padding:8px 10px 8px 26px;color:var(--muted)"><span>hours.html</span><span>3</span></div>
+<div style="display:flex;justify-content:space-between;padding:8px 10px 8px 26px;color:var(--muted)"><span>order.html</span><span>4</span></div>
+</div>
+</sc-if>
+<sc-if value="{{vOut}}" hint-placeholder-val="{{ false }}">
+<div style="display:flex;flex-direction:column;gap:6px;padding:4px 6px">
+<div>h1 Crumb &amp; Co</div>
+<div style="padding-left:16px;color:var(--warn)">h3 Fresh today (h2 skipped)</div>
+<div style="padding-left:16px;color:var(--muted)">nav, 2 links</div>
+<div style="padding-left:16px;color:var(--muted)">main, 1 image</div>
+<div style="padding-left:16px;color:var(--muted)">footer</div>
+</div>
+</sc-if>
+<sc-if value="{{vBox}}" hint-placeholder-val="{{ false }}">
+<div role="img" aria-label="Page layout boxes" style="display:flex;flex-direction:column;gap:6px;padding:4px 0">
+<div style="height:20px;background:var(--panel2);border-radius:6px"></div>
+<div style="height:54px;background:var(--panel2);border-radius:6px;border:1px dashed var(--accent)"></div>
+<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px"><div style="height:44px;background:var(--panel2);border-radius:6px"></div><div style="height:44px;background:var(--panel2);border-radius:6px"></div><div style="height:44px;background:var(--panel2);border-radius:6px"></div></div>
+<div style="height:14px;background:var(--panel2);border-radius:6px"></div>
+</div>
+</sc-if>
+<div style="border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px">
+<div style="display:flex;justify-content:space-between"><span style="font-weight:600">Problems</span><span style="color:var(--muted)">4 types, 18 found</span></div>
+<div style="display:flex;flex-direction:column;gap:2px">
+<sc-for list="{{problems}}" as="p" hint-placeholder-count="4">
+<button type="button" class="row" aria-pressed="{{p.on}}" onClick="{{p.pick}}" style="background:{{p.bg}};border-color:{{p.border}}">
+<span style="font-size:11px;padding:2px 8px;border-radius:99px;background:{{p.sevBg}};color:{{p.sevColor}}">{{p.sev}}</span>
+<span style="flex:1">{{p.text}}</span>
+<span style="color:var(--muted)">{{p.count}}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{d2}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow:hidden">
+<button type="button" class="sh {{sc2}}" aria-expanded="{{o2}}" onClick="{{t2}}"><span style="font-weight:600">2 Score</span><span style="color:var(--muted);display:flex;gap:8px;align-items:center">{{sum2}}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate({{rot2}})"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></button>
+<sc-if value="{{o2}}" hint-placeholder-val="{{ false }}">
+<div style="padding:4px 12px 14px;display:flex;flex-direction:column;gap:10px">
+
+<div style="display:flex;flex-direction:column;gap:14px">
+<div style="display:flex;flex-direction:column;gap:6px">
+<div class="li"><span>Serious problems</span><span style="color:var(--bad)">11 found</span></div>
+<div class="li"><span>Moderate problems</span><span style="color:var(--warn)">7 found</span></div>
+<div class="li"><span>Score, 0 to 100</span><span style="font-weight:600">54</span></div>
+</div>
+</div>
+
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{d3}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow:hidden">
+<button type="button" class="sh {{sc3}}" aria-expanded="{{o3}}" onClick="{{t3}}"><span style="font-weight:600">3 Fixes</span><span style="color:var(--muted);display:flex;gap:8px;align-items:center">{{sum3}}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate({{rot3}})"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></button>
+<sc-if value="{{o3}}" hint-placeholder-val="{{ false }}">
+<div style="padding:4px 12px 14px;display:flex;flex-direction:column;gap:10px">
+
+<ul style="margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{changes}}" as="c" hint-placeholder-count="4">
+<li class="li"><span>{{c.text}}</span><span style="color:var(--muted)">{{c.n}}</span></li>
+</sc-for>
+</ul>
+<div class="fcard"><span class="fic">ZIP</span><span class="fnm"><b>Fixed site</b><i>Zip · 24 MB</i></span><button type="button" class="fdl" aria-label="Download Fixed site"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v7M4 6.5L7 9.5l3-3M2.5 11.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button></div>
+
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{d4}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow:hidden">
+<button type="button" class="sh {{sc4}}" aria-expanded="{{o4}}" onClick="{{t4}}"><span style="font-weight:600">4 Validation</span><span style="color:var(--muted);display:flex;gap:8px;align-items:center">{{sum4}}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate({{rot4}})"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></button>
+<sc-if value="{{o4}}" hint-placeholder-val="{{ false }}">
+<div style="padding:4px 12px 14px;display:flex;flex-direction:column;gap:10px">
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<div class="li"><span>Result</span><span style="color:var(--ok);font-weight:600">Pass</span></div>
+<div class="li"><span>Accepted on attempt</span><span>1 of 3</span></div>
+<div class="li"><span>New critical problems</span><span>0</span></div>
+</div>
+<div class="fcard"><span class="fic">PDF</span><span class="fnm"><b>Accessibility report</b><i>PDF · 1 MB</i></span><button type="button" class="fdl" aria-label="Download Accessibility report"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v7M4 6.5L7 9.5l3-3M2.5 11.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button></div>
+
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{d5}}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow:hidden">
+<button type="button" class="sh {{sc5}}" aria-expanded="{{o5}}" onClick="{{t5}}"><span style="font-weight:600">5 Downloads</span><span style="color:var(--muted);display:flex;gap:8px;align-items:center">{{sum5}}<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" style="transform:rotate({{rot5}})"><path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></span></button>
+<sc-if value="{{o5}}" hint-placeholder-val="{{ false }}">
+<div style="padding:4px 12px 14px;display:flex;flex-direction:column;gap:10px">
+
+<div style="display:flex;flex-direction:column;gap:6px">
+<sc-if value="{{hasReact}}" hint-placeholder-val="{{ true }}"><div class="fcard"><span class="fic">ZIP</span><span class="fnm"><b>React site</b><i>Zip · 3 MB</i></span><button type="button" class="fdl" aria-label="Download React site"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v7M4 6.5L7 9.5l3-3M2.5 11.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button></div></sc-if><div class="fcard"><span class="fic">ZIP</span><span class="fnm"><b>Fixed site</b><i>Zip · 24 MB</i></span><button type="button" class="fdl" aria-label="Download Fixed site"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v7M4 6.5L7 9.5l3-3M2.5 11.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button></div><div class="fcard"><span class="fic">PDF</span><span class="fnm"><b>Accessibility report</b><i>PDF · 1 MB</i></span><button type="button" class="fdl" aria-label="Download Accessibility report"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 2v7M4 6.5L7 9.5l3-3M2.5 11.5h9" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Download</button></div><sc-if value="{{hasReact}}" hint-placeholder-val="{{ true }}"><div class="li"><span>Content kept</span><span style="color:var(--ok)">100% pass</span></div></sc-if>
+<button type="button" class="pinkb" style="width:100%;margin-top:4px">Download all</button>
+<sc-if value="{{showDoneBtn}}" hint-placeholder-val="{{ true }}"><button type="button" class="skipb" style="width:100%" onClick="{{askDone}}">Done</button></sc-if>
+
+</div>
+
+</div>
+</sc-if>
+</div>
+</sc-if>
+</div>
+</div>
+</aside>
+<sc-if value="{{showConfirm}}" hint-placeholder-val="{{ false }}"><div style="position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box"><button type="button" aria-label="Close" onClick="{{cancelDone}}" style="position:absolute;inset:0;width:100%;height:100%;border:0;padding:0;background:rgba(0,0,0,.6);cursor:default"></button><div role="alertdialog" aria-modal="true" aria-label="Finish this job" style="position:relative;width:min(420px,100%);background:var(--panel);border:1px solid var(--line2);border-radius:20px;padding:24px;display:flex;flex-direction:column;gap:16px;box-shadow:0 24px 64px rgba(0,0,0,.5)"><h2 class="h" style="font-size:24px;line-height:1.2;margin:0">Finish this job?</h2><p style="margin:0;color:var(--muted);line-height:1.5">Make sure you have downloaded your files.</p><div style="display:flex;gap:10px"><button type="button" class="skipb" style="flex:1" onClick="{{cancelDone}}">Cancel</button><a href="Upload.dc.html" class="pinkb" style="flex:1;text-decoration:none;min-height:44px;padding:0 12px">Yes, I am done</a></div></div></div></sc-if>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","default":"dark","options":["dark","light"]},"$preview":{"width":1280,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { p: 9, view: 'tree', prob: 0, tab: 'react', tpl: 'floatbar', auto: false, panel: false, open: 0, left: true, look: 0, full: false, skip: false, confirmDone: false };
+    this.t = null;
+  }
+  componentDidMount() { this.lp = this.state.p; this.la = this.state.auto; this.sched(); }
+  componentDidUpdate() {
+    if (this.lp !== this.state.p || this.la !== this.state.auto) {
+      this.lp = this.state.p; this.la = this.state.auto; this.sched();
+    }
+  }
+  componentWillUnmount() { clearTimeout(this.t); }
+  sched() {
+    clearTimeout(this.t);
+    const p = this.state.p;
+    if (p < 1 || p > 9) return;
+    if (p % 2 === 1) this.t = setTimeout(() => this.go(p + 1), 2200);
+    else if (this.state.auto) this.t = setTimeout(() => this.go(p + 1), 1500);
+  }
+  go(n) {
+    const tab = n >= 9 ? 'react' : (n === 5 || n === 6 ? 'fixed' : 'orig');
+    this.setState({ p: n, look: 0, tab, prob: 0, open: n % 2 === 0 ? n / 2 : this.state.open, panel: n % 2 === 0 ? true : this.state.panel });
+  }
+  arcDoc(n, light, small) {
+    const page = "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>ArcWise logo<\/title><style>:root{color-scheme:dark}html,body{margin:0;height:100%;background:transparent;overflow:hidden}body{position:relative}#halo{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle,rgba(92,122,255,.34) 0%,rgba(60,80,220,.12) 44%,transparent 68%);transition:opacity .4s}svg{position:absolute;inset:0;width:100%;height:100%;filter:__F__}<\/style><\/head><body><div id=\"halo\"><\/div><svg viewBox=\"-10 -10 120 120\" aria-hidden=\"true\"><defs><linearGradient id=\"g\" gradientUnits=\"userSpaceOnUse\" x1=\"20\" y1=\"82\" x2=\"80\" y2=\"18\"><stop offset=\"0\" stop-color=\"__A__\"/><stop offset=\"1\" stop-color=\"__B__\"/><\/linearGradient><\/defs><circle id=\"rip\" cx=\"50\" cy=\"50\" r=\"8\" fill=\"none\" stroke-width=\"1\" opacity=\"0\"/><circle id=\"rip2\" cx=\"50\" cy=\"50\" r=\"8\" fill=\"none\" stroke-width=\".6\" opacity=\"0\"/><g id=\"grp\"><path id=\"arc\" d=\"M80.3 34.6A34 34 0 1 1 65.4 19.7\" fill=\"none\" stroke=\"url(#g)\" stroke-width=\"__W__\" stroke-linecap=\"round\" pathLength=\"100\" stroke-dasharray=\"100\" stroke-dashoffset=\"100\"/><path id=\"sweep\" d=\"M80.3 34.6A34 34 0 1 1 65.4 19.7\" fill=\"none\" stroke-width=\"__W__\" stroke-linecap=\"round\" pathLength=\"100\" stroke-dasharray=\"14 100\" opacity=\"0\"/><g id=\"tr\"><\/g><g id=\"bd\"><\/g><\/g><ellipse id=\"core\" cx=\"50\" cy=\"50\" rx=\"8\" ry=\"8\"/><\/svg><script>(function(){var N=__N__,LIGHT=__L__,SM=__S__,NS='http://www.w3.org/2000/svg',R=34,A0=-27,LEN=12.2;\nvar C=LIGHT?{on:'#24357F',off:'#A9B6E8',tr:'#5B73D6',pk:'#BE185D',sw:'#14205C',rp:'#5B73D6'}:{on:'#F4F7FF',off:'#3C4D8E',tr:'#9DB2FF',pk:'#F9A8D4',sw:'#F4F7FF',rp:'#AFC0FF'};\nvar RM=matchMedia('(prefers-reduced-motion: reduce)').matches;\nfunction cl(v){return Math.max(0,Math.min(1,v))}function eo(x){return 1-Math.pow(1-x,3)}function ei(x){return x*x*x}function eio(x){return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2}function back(x){var c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)}function lerp(a,b,k){return a+(b-a)*k}\nfunction ang(i){return(A0+18+i*72)*Math.PI/180}function pt(a,r){r=r||R;return[50+r*Math.cos(a),50+r*Math.sin(a)]}\nvar $=function(i){return document.getElementById(i)},grp=$('grp'),arc=$('arc'),sweep=$('sweep'),core=$('core'),rip=$('rip'),rip2=$('rip2'),halo=$('halo');\ncore.setAttribute('fill',C.on);sweep.setAttribute('stroke',C.sw);rip.setAttribute('stroke',C.rp);rip2.setAttribute('stroke',C.on);\nvar beads=[],trail=[],lit=[0,0,0,0,0],fl=[0,0,0,0,0],P=0,lx=0,ly=0,i,c;\nfor(i=0;i<5;i++){c=document.createElementNS(NS,'circle');var p0=pt(ang(i));c.setAttribute('cx',p0[0]);c.setAttribute('cy',p0[1]);$('bd').appendChild(c);beads.push(c)}\nfor(i=0;i<8;i++){c=document.createElementNS(NS,'circle');c.setAttribute('fill',C.tr);$('tr').appendChild(c);trail.push(c)}\nvar sched=[[4.4,0],[5.15,1],[5.9,2],[6.65,3],[7.3,'r'],[7.85,3],[8.45,4],[9.05,'d']],hold=[4.8,5.5,6.3,7.0,8.8];\nfunction work(t){var s=null;for(var j=0;j<sched.length;j++)if(t>=sched[j][0])s=sched[j][1];return s}\nfunction draw(t,clk,dt){var k=1-Math.exp(-dt*8),cy=50,rx=8,ry=8,drawP=cl((t-1.2)/1.1),rot=0,sy=1,sc=1,j;\nif(t<.55){var p=eo(t/.55);cy=50-38*p;rx=ry=lerp(8,4.5,p)}\nelse if(t<1.2){p=ei((t-.55)/.65);cy=12+38*p;rx=4.5-1.2*p;ry=4.5+3*p}\nelse if(t<1.5){p=(t-1.2)/.3;rx=lerp(9,6,eo(p));ry=lerp(5,6,eo(p))}else{rx=ry=6}\nif(t>=2.4&&t<4.4){p=eio((t-2.4)/2);rot=360*p;sy=1-.68*Math.sin(Math.PI*p)}\nif(t>=9.7&&t<10.8){p=ei(cl((t-9.7)/1.1));sc=1-p;rot=-540*p}\nif(t>=10.8){sc=0;p=(t-10.8)/1.4;rx=ry=6+2.2*Math.sin(Math.PI*cl(p))}\nif(N>0){rot=Math.sin(clk*.8)*18;sy=1-.3*Math.abs(Math.sin(clk*.8))}\ngrp.setAttribute('transform','translate(50 50) rotate('+rot.toFixed(2)+') scale('+sc.toFixed(3)+' '+(sc*sy).toFixed(3)+') translate(-50 -50)');\narc.setAttribute('stroke-dashoffset',(100*(1-eo(drawP))).toFixed(2));\nvar w=work(t),tl=[0,0,0,0,0],tg=P,show=0;\nif(t>=4.4&&t<9.05&&w!==null){show=1;if(w==='r'){tg=2.4;for(j=0;j<3;j++)tl[j]=1;if(fl[3]<.05&&t<7.4)fl[3]=1}else{tg=w;for(j=0;j<=w;j++)tl[j]=1}}\nif(t>=9.05&&t<10.8){tl=[1,1,1,1,1];tg=4}\nif(N>0){show=1;tl=[0,0,0,0,0];for(j=0;j<N;j++)tl[j]=1;var cyc=(clk%2.4)/2.4,a0=Math.max(0,N-2);tg=N>1?a0+eio(cyc)*(N-1-a0):0}\nif(t<4.4)P=0;P=lerp(P,tg,1-Math.exp(-dt*10));\nfor(j=0;j<5;j++){var pop=t<1.5?0:back(cl((t-1.5-j*.13)/.45));lit[j]=lerp(lit[j],tl[j],k);fl[j]=lerp(fl[j],0,1-Math.exp(-dt*2.4));\nvar act=show&&Math.round(P)===j?.7+.6*Math.abs(Math.sin(clk*7)):0,dn=t>=9.05&&t<9.7?1.2*Math.sin(Math.PI*cl((t-9.05-j*.06)/.5)):0;\nbeads[j].setAttribute('r',(Math.max(0,pop)*(2.5+2.3*lit[j]+act+2.4*fl[j]+dn)*SM).toFixed(2));beads[j].setAttribute('fill',fl[j]>.3?C.pk:lit[j]>.55?C.on:C.off)}\nvar head=ang(Math.max(0,P));\nfor(j=0;j<8;j++){var q=pt(head-j*.06*(show?1:0));trail[j].setAttribute('cx',q[0].toFixed(2));trail[j].setAttribute('cy',q[1].toFixed(2));trail[j].setAttribute('r',((j?3.3-j*.35:3.8)*SM).toFixed(2));trail[j].setAttribute('opacity',(show*(1-j/8)*.9).toFixed(2))}\nvar swP=t>=2.4&&t<4.4?(t-2.4)/2:(t>=9.05&&t<9.7?(t-9.05)/.65:-1);if(N>0)swP=-1;\nif(swP>=0){sweep.setAttribute('stroke-dashoffset',(-eio(swP)*100+14).toFixed(2));sweep.setAttribute('opacity',(Math.sin(Math.PI*swP)*.9).toFixed(2))}else sweep.setAttribute('opacity','0');\nvar gx=0,gy=0;if(show){var h=pt(head);gx=(h[0]-50)*.12;gy=(h[1]-50)*.12}else if(t>1.5&&t<9){gx=Math.sin(clk*1.3)*2.5;gy=Math.sin(clk*.9+1)*1.8}\nlx=lerp(lx,gx,k);ly=lerp(ly,gy,k);\ncore.setAttribute('cx',(50+(t>=1.2?lx:0)).toFixed(2));core.setAttribute('cy',(cy+(t>=1.2?ly:0)).toFixed(2));\ncore.setAttribute('rx',(rx*SM).toFixed(2));core.setAttribute('ry',(ry*SM).toFixed(2));\nvar r1=t>=1.2&&t<2.3?(t-1.2)/1.1:(t>=9.05&&t<10.2?(t-9.05)/1.15:-1),r2=t>=9.3&&t<10.5?(t-9.3)/1.2:-1;\nif(N>0){r1=(clk%2.4)/2.4;r2=-1}\nrip.setAttribute('r',(8+eo(Math.max(0,r1))*44).toFixed(2));rip.setAttribute('opacity',(r1>=0?(1-r1)*.9:0).toFixed(2));\nrip2.setAttribute('r',(8+eo(Math.max(0,r2))*46).toFixed(2));rip2.setAttribute('opacity',(r2>=0?(1-r2)*.7:0).toFixed(2));\nhalo.style.opacity=LIGHT?0:(t>=9.05&&t<10?.95:.6)}\nvar t=0,clk=0,last=performance.now();\nif(N>0)t=hold[N-1];\nif(RM){t=N>0?hold[N-1]:9.3;for(i=0;i<40;i++)draw(t,0,.05);return}\nfor(i=0;i<3;i++)draw(t,0,.05);\nrequestAnimationFrame(function f(now){var dt=Math.min(.05,(now-last)/1000);last=now;clk+=dt;if(N===0){t+=dt;if(t>=LEN)t=0}draw(t,clk,dt);requestAnimationFrame(f)})})();<\/script><\/body><\/html>";
+    return page.replace('__N__', String(n)).replace('__L__', String(!!light)).replace('__S__', small ? '1.3' : '1').replace('__W__', small ? '5' : '3')
+      .replace('__A__', light ? '#5B73D6' : '#5D74C9').replace('__B__', light ? '#24357F' : '#AFC0FF')
+      .replace('__F__', light ? 'none' : small ? 'drop-shadow(0 0 1.5px #7F9CFF)' : 'drop-shadow(0 0 3px #7F9CFF) drop-shadow(0 0 10px rgba(70,100,255,.5))');
+  }
+  renderVals() {
+    const v = this.pageVals();
+    const light = v.theme === 'light';
+    return { ...v, logoSmall: this.arcDoc(0, light, true), logoBig: this.arcDoc(0, light, false), runDoc: this.arcDoc(Math.max(1, Math.min(5, Math.ceil(this.state.p / 2))), false, false) };
+  }
+  pageVals() {
+    const st = this.state, p = st.p;
+    const pp = st.look ? 2 * st.look : p;
+    const vp = p;
+    const set = (o) => this.setState(o);
+    const INFO = [
+      { did: 'Opens each page in a real browser and runs 17 accessibility checks. It only reads. Your original is not changed.', used: ['Playwright', 'axe-core', 'Own checks', 'No AI'], gave: 'Pages, outline, boxes and a list of problems. See Results on the right.', next: 'Agent 2 turns the problems into a score from 0 to 100.' },
+      { did: 'Takes the problems Agent 1 found with Playwright and axe-core, weighs them by how serious they are under WCAG 2.2 AA, and gives the site a score from 0 to 100.', used: ['Agent 1 results', 'WCAG 2.2 AA', 'Scoring rules', 'No AI'], gave: 'A score, and the problems that cost the most points.', next: 'Agent 3 fixes the problems with AI.' },
+      { did: 'Asks the AI to fix each problem on a copy of your site. Your original is not changed.', used: ['Claude API', 'The only AI step'], gave: 'A fixed copy of your site and a list of what changed.', next: 'Agent 4 checks that the fixes worked.' },
+      { did: 'Runs the same checks on the fixed copy and scores it again. If it fails, it tries again, up to 3 times.', used: ['Same checks', 'New score', 'No AI'], gave: 'Pass or fail, and the new score.', next: 'You pick a template and Agent 5 builds a React site, or you finish here without a new design.' },
+      { did: 'Rebuilds the fixed site as a React site with the template, colours and font you picked, then checks that your content was kept.', used: ['React', 'Template', 'Content check'], gave: 'A React site, the fixed site and an accessibility report to download.', next: 'You are done. Download your files.' }
+    ];
+    const ai = Math.min(4, Math.max(0, Math.ceil(Math.max(p, 1) / 2) - 1));
+    const names = ['Analyse', 'Score', 'Fix', 'Validate', 'Design'];
+    const agentPills = names.map((nm, i) => {
+      const n = i + 1;
+      const skipped = st.skip && n === 5, done = p >= 2 * n && !skipped, run = p === 2 * n - 1;
+      const next = p === 2 * n - 2 && p % 2 === 0;
+      const curP = Math.min(st.skip ? 4 : 5, Math.max(1, Math.ceil(p / 2)));
+      return { cls: n === curP ? 'pc' : '', label: n + ' ' + nm + ' ', state: skipped ? 'skipped' : (done ? '' : (run ? 'running' : '')),
+        border: done ? 'var(--muted)' : (run ? 'var(--nline)' : 'var(--pline)'),
+        bg: done ? 'var(--pbg)' : (run ? 'var(--nbg)' : 'var(--pbg)'),
+        color: done ? 'var(--text)' : (run ? 'var(--text)' : 'var(--dim)'),
+        clickable: done, fixed: !done, selected: st.panel && st.open === n, aria: 'Show the result of Agent ' + n,
+        pick: () => set({ panel: true, open: n }) };
+    });
+    const views = [['tree', 'Pages'], ['out', 'Outline'], ['box', 'Boxes']].map(([k, l]) => ({
+      label: l, on: st.view === k, pick: () => set({ view: k }),
+      bg: st.view === k ? 'var(--line)' : 'transparent', color: st.view === k ? 'var(--text)' : 'var(--muted)' }));
+    const pdefs = [
+      [1, 'serious', 'Image has no alt text', 6, '262px', '212px'],
+      [2, 'serious', 'Text contrast too low', 5, '430px', '146px'],
+      [3, 'moderate', 'Heading level skipped', 3, '396px', '270px'],
+      [4, 'moderate', 'Link says only "Order now"', 4, '470px', '318px']
+    ];
+    const problems = pdefs.map(([id, sev, text, count]) => {
+      const on = st.prob === id, bad = sev === 'serious';
+      return { sev, text, count, on, pick: () => set({ prob: on ? 0 : id, tab: 'orig' }),
+        bg: on ? 'var(--accent-bg)' : 'transparent', border: on ? 'var(--accent)' : 'transparent',
+        sevBg: bad ? 'var(--bad-bg)' : 'var(--warn-bg)', sevColor: bad ? 'var(--bad)' : 'var(--warn)' };
+    });
+    const markShow = pp >= 2 ? 'flex' : 'none';
+    const markers = pdefs.map(([id, , text, , left, top]) => ({
+      n: id, left, top, label: 'Problem ' + id + ': ' + text, show: markShow,
+      opacity: st.prob && st.prob !== id ? '0.25' : '1',
+      ring: st.prob === id ? '3px solid #fff' : 'none',
+      pick: () => set({ prob: st.prob === id ? 0 : id }) }));
+    const tabDefs = pp <= 4 ? [['orig', 'Original']] : (pp <= 6 ? [['orig', 'Original'], ['fixed', 'After fix']] : (pp <= 8 ? [] : (st.skip ? [['orig', 'Original'], ['fixed', 'Fix']] : [['orig', 'Original'], ['fixed', 'Fix'], ['react', 'New design']])));
+    const tabs = tabDefs.map(([k, l]) => ({
+      label: l, on: st.tab === k, pick: () => set({ tab: k }),
+      bg: st.tab === k ? 'var(--line)' : 'transparent', color: st.tab === k ? 'var(--text)' : 'var(--muted)' }));
+    const tpls = [['floatbar', 'Floatbar', 'A floating menu bar over a calm page.'], ['sidebar', 'Sidebar', 'Menu on the left, content on the right.'], ['bigname', 'Big name', 'Your name very large on top.']].map(([k, n, s]) => ({
+      name: n, sub: s, on: st.tpl === k, pick: () => set({ tpl: k }),
+      border: st.tpl === k ? '2px solid var(--accent)' : '1px solid var(--line)' }));
+    const changes = [
+      { text: 'Added a description to images', n: '6' },
+      { text: 'Raised text contrast', n: '5' },
+      { text: 'Fixed the heading order', n: '3' },
+      { text: 'Made link text say where it goes', n: '4' }
+    ];
+    const done4 = pp >= 8;
+    const checks = ['No new critical problem', 'Score went up, 54 to 91', 'Words, links and images unchanged', 'Accepted on attempt 1'].map((text) => ({
+      text, state: done4 ? 'Pass' : 'Checking', color: done4 ? 'var(--ok)' : 'var(--warn)' }));
+    const runInfo = {
+      1: ['Reading the pages', 'Running 17 checks', 'Taking the first look'],
+      3: ['Weighing each problem', 'Calculating the score', 'Saving the result'],
+      5: ['Pass 1: HTML edits', 'Pass 2: CSS edits', 'Writing the fixed copy'],
+      7: ['Scoring the fixed copy', 'Comparing with the original', 'Checking the words'],
+      9: ['Pouring content into the template', 'Building the React site', 'Checking the built site']
+    };
+    const lines = (runInfo[vp] || []).map((text, i) => ({ text, state: i === 0 ? 'done' : (i === 1 ? 'working' : 'waiting'),
+      color: i === 0 ? 'var(--ok)' : (i === 1 ? 'var(--warn)' : 'var(--muted)') }));
+    const heads = {
+      0: ['Step 0', 'Upload your site', 'The original is never changed. Every agent works on a copy.'],
+      1: ['Agent 1 of 5', 'Analysing', 'A real browser opens each page and runs the checks.'],
+      2: ['Agent 1 of 5, finished', 'Analysis result', 'This is what Agent 1 found. Look at it, then start Agent 2.'],
+      3: ['Agent 2 of 5', 'Scoring', 'Turns the problems into a score from 0 to 100.'],
+      4: ['Agent 2 of 5, finished', 'Your score', 'This is the score before any fix. Start Agent 3 to repair the site.'],
+      5: ['Agent 3 of 5', 'Fixing', 'Claude edits a copy of your site. Your upload stays as it is.'],
+      6: ['Agent 3 of 5, finished', 'What was fixed', 'Open the After fix tab to see the result. Then start Agent 4.'],
+      7: ['Agent 4 of 5', 'Validating', 'Checks that every fix is safe and the score went up.'],
+      8: ['Agent 4 of 5, finished', 'Validation result', 'All checks passed. Pick a template to build a React site, or finish here without a new design.'],
+      9: ['Agent 5 of 5', 'Building the React site', 'Your words, links and images, in the template you picked.'],
+      10: ['Finished', 'Your site is ready', 'Compare Original, Fix and New design in the preview, then download.']
+    };
+    const h = (vp === 10 && st.skip) ? ['Finished', 'Your fixed site is ready', 'Compare Original and Fix in the preview, then download.'] : heads[vp];
+    const acts = { 0: 'Upload and start Agent 1', 2: 'Start Agent 2', 4: 'Start Agent 3', 6: 'Start Agent 4', 8: 'Pick a template' };
+    const hasAction = acts[p] !== undefined;
+    const running = p % 2 === 1 && p < 10;
+    const addrs = { orig: 'Original site, index.html', fixed: 'Fixed copy, index.html', react: 'React site, ' + st.tpl + ' template' };
+    const notes = {
+      0: 'Nothing uploaded yet.',
+      1: 'This is your original site. Problem markers appear when Agent 1 finishes.',
+      2: 'Click a problem to see where it is on your page.',
+      3: 'Agent 2 is scoring. The preview stays open.',
+      4: 'Original site and score so far. Nothing is changed yet.',
+      5: 'The preview shows the fixed copy as Agent 3 builds it.',
+      6: 'Compare Original and After fix with the tabs above.',
+      7: 'Agent 4 shows its score checks as it works.',
+      8: 'Fixes accepted. The template you pick is used by Agent 5.',
+      9: 'The React site is being built from the fixed copy.',
+      10: 'Before is your original site. After is the new React site.'
+    };
+    return {
+      theme: this.props.theme ?? 'dark',
+      agentPills, views, problems, markers, tabs, tpls, changes, checks,
+      runLines: lines,
+      fileLabel: p === 0 ? 'No file yet' : 'crumb-and-co.zip, 4 pages',
+      auto: st.auto, autoBg: st.auto ? '#EC4899' : '#37425F', autoLeft: st.auto ? '14px' : '2px',
+      toggleAuto: () => set({ auto: !st.auto }),
+      canCancel: p > 0, cancel: () => { this.setState({ skip: false, p: 0, tab: 'orig', prob: 0, tpl: 'floatbar' }); },
+      stepKicker: h[0], stepTitle: h[1], stepIntro: h[2],
+      isRunning: vp % 2 === 1 && vp < 10, showTpl: false,
+      info: (p === 10 && st.skip) ? { did: 'You chose to finish without a new design. Your fixed site and its accessibility report are ready.', gave: 'The fixed site and an accessibility report to download.', next: 'You are done. Download your files.' } : INFO[ai],
+      closedLeft: !st.left, leftDots: Array.from({ length: Math.min(st.skip ? 4 : 5, Math.max(1, Math.ceil(p / 2))) }, (_, i) => i + 1).map((k) => {
+        const curK = Math.min(st.skip ? 4 : 5, Math.max(1, Math.ceil(p / 2))), isCur = k === curK, sel = st.look ? st.look === k : isCur;
+        const tabFor = k === 3 ? 'fixed' : (k === 5 ? 'react' : 'orig');
+        return { n: String(k), cls: (isCur && p % 2 === 1 && p < 10) ? 'run' : (isCur ? 'cu' : (k < curK ? 'dn' : '')), aria: (isCur ? 'Current step, agent ' : 'Look at agent ') + k + ' ' + names[k - 1], cur: sel ? 'step' : 'false',
+          bg: sel ? 'var(--nbg)' : 'transparent', cursor: 'pointer',
+          pick: isCur ? () => set({ look: 0, tab: p >= 9 ? 'react' : (p === 5 || p === 6 ? 'fixed' : 'orig') }) : () => set({ look: k, tab: tabFor, prob: 0, panel: true, open: k }) };
+      }),
+      leftW: st.left ? '272px' : '56px', leftCls: st.left ? '' : 'cl', leftOver: st.left ? 'auto' : 'hidden', leftJust: st.left ? 'flex-end' : 'center', labOp: st.left ? 1 : 0,
+      stepRows: [1, 2, 3, 4, 5].map((k) => {
+        const done = p >= 2 * k, run = p === 2 * k - 1, cur = run || (p === 2 * k && p < 10 ? false : false) || (p === 2 * k - 2 && p % 2 === 0) || (p === 10 && k === 5);
+        return { name: names[k - 1], dot: done ? '\u2713' : String(k), cur: cur ? 'step' : 'false',
+          dotLine: done ? 'var(--ok)' : (run ? 'var(--nline)' : 'var(--pline)'), dotColor: done ? 'var(--ok)' : 'var(--text)',
+          bg: cur ? 'var(--nbg)' : 'transparent', color: cur ? 'var(--text)' : 'var(--muted)',
+          cursor: done ? 'pointer' : 'default', aria: 'Agent ' + k + ' ' + names[k - 1] + (done ? ', done' : ''),
+          pick: done ? () => set({ panel: true, open: k, left: true }) : () => {} };
+      }),
+      hasReact: !st.skip, rerun: () => this.go(3), exDisp: running ? 'none' : 'flex', showDoneBtn: !st.confirmDone, showConfirm: st.confirmDone, askDone: () => set({ confirmDone: true }), cancelDone: () => set({ confirmDone: false }), showSkip: p === 8, skipDesign: () => this.setState({ skip: true, p: 10, look: 0, tab: 'fixed', prob: 0, panel: true, open: 5 }),
+      showBtnOpen: hasAction && p !== 8, showBtnMini: hasAction && p !== 8 && !st.left,
+      showLinkOpen: hasAction && p === 8, showLinkMini: hasAction && p === 8 && !st.left,
+      showWait: false, miniLabel: p === 10 ? '\u2193' : (p === 8 ? '\u2192' : String(p / 2 + 1)),
+      closedLeft: !st.left, left: st.left, toggleLeft: () => set({ left: !st.left }),
+      rightW: st.panel ? '320px' : '56px', rightCls: st.panel ? '' : 'cl', rightJust: st.panel ? 'space-between' : 'center', closedPanel: !st.panel,
+      resDots: [1, 2, 3, 4, 5].filter((k) => p >= 2 * k).map((k) => ({ n: String(k), aria: 'Open result of agent ' + k, pick: () => set({ panel: true, open: k }) })),
+      panel: st.panel, panelFill: st.panel ? 1 : 0, togglePanel: () => set({ panel: !st.panel }), closePanel: () => set({ panel: false }),
+      noSections: p < 2,
+      d1: p >= 2, d2: p >= 4, d3: p >= 6, d4: p >= 8, d5: p >= 10,
+      o1: st.open === 1, o2: st.open === 2, o3: st.open === 3, o4: st.open === 4, o5: st.open === 5,
+      rot1: st.open === 1 ? '180deg' : '0deg', rot2: st.open === 2 ? '180deg' : '0deg', rot3: st.open === 3 ? '180deg' : '0deg', rot4: st.open === 4 ? '180deg' : '0deg', rot5: st.open === 5 ? '180deg' : '0deg',
+      t1: () => set({ open: st.open === 1 ? 0 : 1 }), t2: () => set({ open: st.open === 2 ? 0 : 2 }), t3: () => set({ open: st.open === 3 ? 0 : 3 }), t4: () => set({ open: st.open === 4 ? 0 : 4 }), t5: () => set({ open: st.open === 5 ? 0 : 5 }),
+      sc1: st.open === 1 ? 'cur' : '', sc2: st.open === 2 ? 'cur' : '', sc3: st.open === 3 ? 'cur' : '', sc4: st.open === 4 ? 'cur' : '', sc5: st.open === 5 ? 'cur' : '', 
+      sum1: '18 problems', sum2: '54 / 100', sum3: '18 fixes', sum4: 'Pass', sum5: 'Ready',
+      vTree: st.view === 'tree', vOut: st.view === 'out', vBox: st.view === 'box',
+      hasBtn: hasAction && p !== 8, hasLink: hasAction && p === 8, hasAction, actionLabel: acts[p] || '', act: () => this.go(p === 10 ? 10 : p + 1),
+      hasWait: running, waitLabel: 'Agent ' + Math.ceil(p / 2) + ' is working...',
+      showScore: pp === 7 || pp === 8, showEmpty: p === 0,
+      showOrig: p > 0 && pp !== 7 && pp !== 8 && st.tab === 'orig', showFixed: p > 0 && pp !== 7 && pp !== 8 && st.tab === 'fixed', showReact: p > 0 && pp !== 7 && pp !== 8 && st.tab === 'react',
+      full: st.full, toggleFull: () => set({ full: !st.full }), showFsBtn: p > 0, fsLabel: st.full ? 'Exit full screen' : 'Full screen',
+      fsPath: st.full ? 'M6 2v4H2M10 14v-4h4M14 6h-4V2M2 10h4v4' : 'M2 6V2h4M14 10v4h-4M10 2h4v4M6 14H2v-4',
+      fsStyle: st.full ? 'position:fixed;inset:0;z-index:60;border-radius:0;border:0;' : '',
+      multiTabs: tabs.length > 1, hasTabs: tabs.length > 0, barAfter: pp >= 8 ? '91%' : '0%', afterText: pp >= 8 ? '91' : '...', afterColor: pp >= 8 ? 'var(--ok)' : 'var(--muted)',
+      hasPill: pp >= 2 && pp !== 7 && pp !== 8, pillText: st.tab === 'orig' ? '18 problems' : (st.tab === 'fixed' ? '18 fixes' : st.tpl + ' template'), pillBg: st.tab === 'orig' ? 'var(--accent-bg)' : 'var(--ok-bg)', pillColor: st.tab === 'orig' ? 'var(--accent)' : 'var(--ok)',
+      hasJob: p > 0, newBg: p === 0 ? 'var(--panel2)' : 'transparent',
+      tplFloat: st.tpl === 'floatbar', tplSide: st.tpl === 'sidebar',
+      reactDir: st.tpl === 'sidebar' ? 'row' : 'column', nameSize: st.tpl === 'bigname' ? '78px' : '48px',
+      score1: p >= 4 ? '54 / 100' : (p === 3 ? 'Scoring...' : 'Waiting'), c1: p >= 4 ? 'var(--text)' : 'var(--muted)',
+      score2: p >= 6 ? '91 / 100' : (p === 5 ? 'Fixing...' : 'Waiting'), c2: p >= 6 ? 'var(--ok)' : 'var(--muted)',
+      score3: p >= 10 ? '100 / 100' : (p === 9 ? 'Building...' : 'Waiting'), c3: p >= 10 ? 'var(--ok)' : 'var(--muted)',
+      fixBadge: pp >= 8 ? '18 fixes applied and checked' : (pp >= 6 ? '18 fixes applied, not checked yet' : 'Fixes being applied'),
+      addr: p === 0 ? 'No site' : (pp === 7 || pp === 8 ? 'Score check, original against fixed copy' : addrs[st.tab]),
+      liveLabel: p === 0 ? 'Waiting' : 'Live', liveColor: p === 0 ? 'var(--muted)' : 'var(--ok)',
+      previewNote: st.look ? 'You are looking at the past result of Agent ' + st.look + '. Click the current step to go back.' : notes[p]
+    };
+  }
+}
+</script>
+</body>
+</html>

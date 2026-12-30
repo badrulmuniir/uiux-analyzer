@@ -129,10 +129,35 @@ function findCssRange(content, find) {
   return { hit, blocks, inline, idx };
 }
 
+// Tests only: ARCWISE_TEST_EDITS names a JSON file that stands in for the model, so no test ever calls the Claude API.
+// { "edits": [...] } is used for every attempt; { "attempts": [[...], [...]] } one list per attempt, the last one repeating.
+function testEdits(file) {
+  const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (!data.attempts) return data.edits;
+  const count = `${file}.count`;
+  const n = fs.existsSync(count) ? Number(fs.readFileSync(count, 'utf8')) : 0;
+  fs.writeFileSync(count, String(n + 1));
+  return data.attempts[Math.min(n, data.attempts.length - 1)];
+}
+
+// One line per Agent 3 attempt that goes to the model, written before the call so a failed one counts too. The server
+// names the file (in the job folder); a run without it counts nothing. One attempt is up to two requests (HTML, CSS).
+function countRun() {
+  if (!process.env.ARCWISE_AI_LOG) return;
+  try { fs.appendFileSync(process.env.ARCWISE_AI_LOG, `${new Date().toISOString()}\n`); }
+  catch (e) { console.warn(`Warning: could not count this AI run: ${e.code}`); }
+}
+
 export async function improveAll(issues, files, feedback = '') {
+  if (process.env.ARCWISE_TEST_EDITS) {
+    countRun();
+    console.warn('TEST: fixes come from ARCWISE_TEST_EDITS, not from the Claude API');
+    return { edits: testEdits(process.env.ARCWISE_TEST_EDITS) };
+  }
   const htmlIssues = issues.filter((i) => HTML_RULES.includes(i.id));
   const cssIssues = issues.filter((i) => CSS_RULES.includes(i.id));
   const work = { ...files }; // in-memory copy; never written to disk
+  if (htmlIssues.length || cssIssues.length) countRun();
 
   let pass1 = [];
   if (htmlIssues.length) {
